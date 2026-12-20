@@ -1,0 +1,806 @@
+// Motor del planeta de @planetadesdecero (ver cuentas/planetadesdecero/SERIE.md): un planeta en pixel art partido en dos,
+// una cara siempre de día (desiertos, mesetas, oasis, salinas, ciudades y naves) y otra siempre de noche (bosque azul,
+// campos de cristal, pantanos de setas, lagos oscuros, magia), con el palacio del Señor Emperador en una de las dos
+// fronteras y unas ruinas misteriosas en la otra. Las personitas viven en tiempo real: andan, trabajan, hablan.
+// Grande a propósito: 960×420 baldosas (7.680×3.360 px). El fondo se pinta por trozos de 512 px según se necesitan
+// (así vale en un móvil) y el mapa da la vuelta en horizontal (es un planeta).
+// Lo usan la sección «Planeta» del panel (panel/js/planeta.js) y, más adelante, los vídeos (misma semilla, mismo mundo).
+//   const m = PlanetaMotor.crear({ estado, semilla });  m.paso(dt);  m.dibujar(ctx, cam, W, H);  m.quien(x, y)
+(function () {
+  const T = 8;                        // baldosa en píxeles del mundo
+  const MW = 960, MH = 420;           // baldosas (el ancho da la vuelta)
+  const PW = MW * T, PH = MH * T, CH = 512; // trozos del fondo
+  const DIA_X = MW * 0.25, NOCHE_X = MW * 0.75, FRONTERA = MW * 0.5; // centros de cada cara; el palacio en la frontera
+
+  // ── azar con semilla ──
+  function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+  function hash3(x, y, z, seed) { let h = (x * 374761393 + y * 668265263 + z * 2147483647 + seed * 974711) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  const lerp = (a, b, t) => a + (b - a) * t, sm = (t) => t * t * (3 - 2 * t);
+  function ruido3(x, y, z, seed) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = sm(x - xi), yf = sm(y - yi), zf = sm(z - zi);
+    const v = (a, b, c) => hash3(xi + a, yi + b, zi + c, seed);
+    return lerp(lerp(lerp(v(0, 0, 0), v(1, 0, 0), xf), lerp(v(0, 1, 0), v(1, 1, 0), xf), yf), lerp(lerp(v(0, 0, 1), v(1, 0, 1), xf), lerp(v(0, 1, 1), v(1, 1, 1), xf), yf), zf);
+  }
+  // ruido que da la vuelta en x: se muestrea sobre un cilindro
+  function fbm(tx, ty, seed, escala, oct = 4) {
+    const ang = (tx / MW) * Math.PI * 2, R = (MW / escala) / (Math.PI * 2);
+    let a = 0, amp = 1, f = 1, n = 0;
+    for (let o = 0; o < oct; o++) { a += amp * ruido3(Math.cos(ang) * R * f, (ty / escala) * f, Math.sin(ang) * R * f, seed + o * 17); n += amp; amp *= 0.5; f *= 2; }
+    return a / n;
+  }
+  const envolver = (x, w) => ((x % w) + w) % w;
+  const distX = (a, b, w) => { const d = Math.abs(a - b) % w; return Math.min(d, w - d); };
+  // 0 = pleno día, 1 = plena noche, con una franja de crepúsculo suave en las dos fronteras
+  function nocturnidad(tx) { const d = Math.cos(((tx - DIA_X) / MW) * Math.PI * 2); return sm(Math.max(0, Math.min(1, 0.5 - d * 1.6))); }
+
+  // ── colores ──
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mezclaA = (A, B, t) => [0, 1, 2].map((i) => A[i] + (B[i] - A[i]) * t);
+  const css = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+  // por bioma: [día, noche]
+  const BIO = {
+    agua: [["#2fc9d0", "#2ac2cb", "#36d2d6"], ["#0c1e4c", "#0b1b46", "#0e2252"]],
+    hondo: [["#1f9fb8", "#1c97b0"], ["#071338", "#081540"]],
+    arena: [["#e6b955", "#e0b14d", "#ebc15f", "#dcab48"], ["#123a5c", "#113656", "#143f62"]],
+    roca: [["#b5704a", "#ad6945", "#bd774f"], ["#2b2f55", "#272b4f", "#30355e"]],
+    sal: [["#f3efe4", "#ebe6d8"], ["#3a4a7a", "#354470"]],
+    oasis: [["#7fbf4a", "#74b544"], ["#1d4a6b", "#1a4463"]],
+    cristal: [["#e6b955", "#e0b14d"], ["#1a3f6e", "#173a66", "#1d4677"]],
+    pantano: [["#c9a14a", "#c39b44"], ["#2a1f4f", "#271d4a", "#2f2357"]],
+    hielo: [["#dff4ff", "#d4eefa"], ["#5d6f9e", "#56679a"]],
+    pradera: [["#b08a5a", "#a8825a", "#b89262"], ["#3a3466", "#36305f", "#3e386c"]], // el crepúsculo
+  };
+  const BIO_ID = Object.keys(BIO);
+
+  // ── el terreno: altura → agua/tierra/roca; humedad y «rareza» → oasis, salinas, cristal, pantano ──
+  function generar(seed) {
+    const bio = new Uint8Array(MW * MH), alto = new Float32Array(MW * MH);
+    const B = (n) => BIO_ID.indexOf(n);
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+      const i = y * MW + x, polo = Math.min(y, MH - 1 - y);
+      let e = fbm(x, y, seed, 150, 6);
+      for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx, MW), (y - L.ty) * 1.25); if (d < L.r) e = Math.max(e, 0.5 + 0.1 * (1 - d / L.r)); }
+      alto[i] = e;
+      const hu = fbm(x + 777, y, seed + 99, 70, 3), ra = fbm(x + 333, y + 50, seed + 55, 45, 3), n = nocturnidad(x);
+      let b;
+      if (polo < 10 + 9 * fbm(x, y, seed + 7, 30, 2)) b = "hielo";
+      else if (e < 0.33) b = "hondo";
+      else if (e < 0.41) b = "agua";
+      else if (e > 0.68) b = "roca";
+      else if (Math.abs(n - 0.5) < 0.3 + 0.25 * fbm(x, y, seed + 31, 25, 3)) b = "pradera";
+      else if (n < 0.5) b = hu > 0.62 ? "oasis" : ra > 0.64 ? "sal" : "arena";
+      else b = ra > 0.62 ? "cristal" : hu > 0.62 ? "pantano" : "arena";
+      bio[i] = B(b);
+    }
+    return { bio, alto };
+  }
+  const bioEn = (m, tx, ty) => BIO_ID[m.bio[Math.max(0, Math.min(MH - 1, ty)) * MW + envolver(tx, MW)]];
+
+  // Lugares (en baldosas). El palacio en la frontera del este; las ruinas, en la del oeste (para el futuro).
+  const LUGARES_T = [
+    { id: "palacio", nombre: "Palacio del Emperador", tx: FRONTERA, ty: MH / 2, r: 30, cara: "frontera" },
+    { id: "dia", nombre: "Campamento del Sol", tx: DIA_X, ty: MH / 2 + 10, r: 26, cara: "dia", peso: 3 },
+    { id: "puerto", nombre: "Puerto de Arena", tx: DIA_X - 90, ty: MH / 2 - 70, r: 16, cara: "dia" },
+    { id: "oasis", nombre: "Oasis Esmeralda", tx: DIA_X + 95, ty: MH / 2 + 85, r: 16, cara: "dia" },
+    { id: "noche", nombre: "Campamento de la Luna", tx: NOCHE_X, ty: MH / 2 - 10, r: 26, cara: "noche", peso: 3 },
+    { id: "cristal", nombre: "Aldea de Cristal", tx: NOCHE_X + 95, ty: MH / 2 + 70, r: 16, cara: "noche" },
+    { id: "pantano", nombre: "Pantano Violeta", tx: NOCHE_X - 95, ty: MH / 2 - 80, r: 16, cara: "noche" },
+    { id: "ruinas", nombre: "Ruinas del Crepúsculo", tx: 0, ty: MH / 2 + 20, r: 18, cara: "frontera" },
+  ];
+  const LUGARES = Object.fromEntries(LUGARES_T.map((L) => [L.id, { ...L, x: L.tx * T, y: L.ty * T }]));
+
+  // ── objetos y edificios (se dibujan en el trozo con coordenadas del mundo) ──
+  // ── objetos con volumen: se dibujan una vez por tipo y variante (luz de arriba a la izquierda, sombra, contorno)
+  //    y después solo se copian. Las luces mágicas (setas, cristales) se añaden aparte.
+  const OSCURO = [10, 6, 24];
+  const tonos = (col) => { const c = hex(col); return [mezclaA(c, OSCURO, 0.62), mezclaA(c, OSCURO, 0.34), c, mezclaA(c, [255, 255, 255], 0.32)].map(css); };
+  const LX = -0.55, LY = -0.65, LZ = 0.52;
+  function esfera(g, cx, cy, rx, ry, col, semilla, { hojas = 0, mitad = false, contorno = true } = {}) {
+    const t = tonos(col), px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+    if (contorno) for (let y = -ry - 1; y <= (mitad ? 0 : ry + 1); y++) for (let x = -rx - 1; x <= rx + 1; x++) {
+      const nx = (x + 0.5) / (rx + 1), ny = (y + 0.5) / (ry + 1); if (nx * nx + ny * ny <= 1) px(cx + x, cy + y, t[0]);
+    }
+    for (let y = -ry; y <= (mitad ? 0 : ry); y++) for (let x = -rx; x <= rx; x++) {
+      const nx = (x + 0.5) / rx, ny = (y + 0.5) / ry, d = nx * nx + ny * ny; if (d > 1) continue;
+      let l = LX * nx + LY * ny + LZ * Math.sqrt(1 - d);
+      if (hojas) l += (hash3(x + 50, y + 50, 7, semilla) - 0.5) * hojas;
+      let k = l < 0.02 ? 0 : l < 0.38 ? 1 : l < 0.72 ? 2 : 3;
+      if (d > 0.78 && nx + ny > 0.3) k = Math.min(k, 1);
+      px(cx + x, cy + y, t[k]);
+    }
+  }
+  function cilindro(g, x0, y0, w, h, col, contorno = true) {
+    const t = tonos(col);
+    if (contorno) { g.fillStyle = t[0]; g.fillRect(x0 - 1, y0, w + 2, h); }
+    for (let i = 0; i < w; i++) { const u = (i + 0.5) / w; g.fillStyle = t[u < 0.3 ? 3 : u < 0.7 ? 2 : 1]; g.fillRect(x0 + i, y0, 1, h); }
+  }
+  function prisma(g, cx, yb, w, h, col) { // cristal: cara izquierda iluminada, derecha en sombra, arista brillante
+    const t = tonos(col), m = (w - 1) / 2;
+    for (let i = -1; i <= w; i++) { const top = yb - h + Math.round(Math.abs(i - m) * 1.6); g.fillStyle = t[0]; g.fillRect(cx - Math.floor(w / 2) + i, top - 1, 1, yb - top + 1); }
+    for (let i = 0; i < w; i++) {
+      const top = yb - h + Math.round(Math.abs(i - m) * 1.6), x = cx - Math.floor(w / 2) + i;
+      g.fillStyle = t[i < m - 0.5 ? 3 : i > m + 0.5 ? 1 : 2]; g.fillRect(x, top, 1, yb - top);
+      if (Math.abs(i - m) < 0.6) { g.fillStyle = "#ffffff"; g.fillRect(x, top + 1, 1, Math.max(1, (yb - top) >> 1)); }
+    }
+  }
+  function cono(g, cx, yb, w, h, col, nieve) { // pino por pisos
+    const t = tonos(col);
+    for (let y = 0; y < h; y++) {
+      const hw = Math.max(0, Math.round((y / h) * w / 2));
+      g.fillStyle = t[0]; g.fillRect(cx - hw - 1, yb - h + y, hw * 2 + 3, 1);
+      for (let x = -hw; x <= hw; x++) { g.fillStyle = nieve && y < 2 + (x & 1) ? "#f4fbff" : t[x < -hw / 3 ? 3 : x > hw / 3 ? 1 : 2]; g.fillRect(cx + x, yb - h + y, 1, 1); }
+    }
+  }
+  function hoja(g, x, y, dx, dy, n, col) { // hoja de palmera: arco de píxeles, claro arriba y oscuro abajo
+    const t = tonos(col);
+    for (let i = 0; i < n; i++) { const xx = Math.round(x + dx * i), yy = Math.round(y + dy * i + (i * i) * 0.12); g.fillStyle = t[3]; g.fillRect(xx, yy, 1, 1); g.fillStyle = t[1]; g.fillRect(xx, yy + 1, 1, 1); g.fillStyle = t[0]; g.fillRect(xx, yy + 2, 1, 1); }
+  }
+  const OBJ = {
+    arbolN: { w: 22, h: 26, viento: 7, dib(g, x, y, s) { cilindro(g, x - 1, y - 7, 3, 7, "#4a3560"); esfera(g, x - 4, y - 11, 5, 4, "#2386c4", s, { hojas: 0.45 }); esfera(g, x + 4, y - 11, 5, 4, "#1f7ab8", s + 1, { hojas: 0.45 }); esfera(g, x, y - 16, 6, 5, "#2a92d6", s + 2, { hojas: 0.45 }); g.fillStyle = "#8fe0ff"; g.fillRect(x - 3, y - 19, 1, 1); g.fillRect(x - 6, y - 13, 1, 1); } },
+    arbolG: { w: 32, h: 40, viento: 11, dib(g, x, y, s) { cilindro(g, x - 2, y - 11, 5, 11, "#4a3560"); g.fillStyle = "#2a1d3a"; g.fillRect(x - 4, y - 2, 2, 2); g.fillRect(x + 3, y - 2, 2, 2); esfera(g, x - 7, y - 16, 7, 6, "#1d78b8", s, { hojas: 0.4 }); esfera(g, x + 7, y - 15, 7, 6, "#196aa6", s + 1, { hojas: 0.4 }); esfera(g, x, y - 24, 9, 7, "#2386c4", s + 2, { hojas: 0.4 }); esfera(g, x - 2, y - 14, 6, 4, "#2a92d6", s + 3, { hojas: 0.4 }); g.fillStyle = "#8fe0ff"; g.fillRect(x - 5, y - 28, 1, 1); g.fillRect(x - 11, y - 19, 1, 1); g.fillRect(x + 2, y - 22, 1, 1); } },
+    arbolC: { w: 20, h: 22, viento: 6, dib(g, x, y, s) { cilindro(g, x - 1, y - 6, 3, 6, "#5a3048"); esfera(g, x - 3, y - 10, 5, 4, "#8a4a9a", s, { hojas: 0.45 }); esfera(g, x + 3, y - 12, 5, 5, "#a05ab0", s + 1, { hojas: 0.45 }); } },
+    seta: { w: 14, h: 14, late: 1, luz: [0, -6, 14, "#c06bff"], dib(g, x, y, s) { cilindro(g, x - 1, y - 5, 3, 5, "#e8dcff"); esfera(g, x, y - 6, 5, 4, "#b04dff", s, { mitad: true }); g.fillStyle = "#ffe1ff"; g.fillRect(x - 2, y - 8, 1, 1); g.fillRect(x + 2, y - 9, 1, 1); } },
+    setaG: { w: 24, h: 24, late: 1, luz: [0, -12, 24, "#b55cff"], dib(g, x, y, s) { cilindro(g, x - 2, y - 10, 5, 10, "#e8dcff"); esfera(g, x, y - 11, 9, 7, "#9b3df0", s, { mitad: true }); g.fillStyle = "#ffe1ff"; g.fillRect(x - 4, y - 15, 2, 2); g.fillRect(x + 3, y - 14, 2, 2); g.fillRect(x - 1, y - 17, 1, 1); g.fillStyle = "#5a2a8a"; g.fillRect(x - 8, y - 11, 17, 1); } },
+    cristal: { w: 14, h: 16, brilla: 1, luz: [0, -5, 16, "#5fe8ff"], dib(g, x, y) { prisma(g, x - 3, y, 3, 7, "#3fd0ff"); prisma(g, x + 3, y, 3, 6, "#6ff0ff"); prisma(g, x, y, 4, 11, "#5fe0ff"); } },
+    cristalG: { w: 22, h: 26, brilla: 1, luz: [0, -10, 30, "#5fe8ff"], dib(g, x, y) { prisma(g, x - 5, y, 4, 12, "#3fd0ff"); prisma(g, x + 5, y, 4, 10, "#6ff0ff"); prisma(g, x, y, 6, 20, "#5fe0ff"); } },
+    cactus: { w: 14, h: 16, dib(g, x, y) { cilindro(g, x - 4, y - 8, 2, 4, "#3f8f3a"); cilindro(g, x - 4, y - 5, 4, 2, "#3f8f3a"); cilindro(g, x + 3, y - 9, 2, 4, "#3f8f3a"); cilindro(g, x + 1, y - 6, 3, 2, "#3f8f3a"); cilindro(g, x - 1, y - 11, 3, 11, "#4fa046"); g.fillStyle = "#e8f6c0"; [[0, -9], [-1, -6], [1, -4], [-4, -7], [4, -8]].forEach(([a, b]) => g.fillRect(x + a, y + b, 1, 1)); g.fillStyle = "#ff6fae"; g.fillRect(x, y - 12, 1, 1); } },
+    palmera: { w: 26, h: 24, viento: 9, dib(g, x, y, s) { for (let i = 0; i < 14; i++) cilindro(g, x - 1 + Math.round(Math.sin(i / 5) * 2), y - i - 1, 2, 1, i % 3 ? "#9a6a3b" : "#7a4a24"); const cx = x + 2, cy = y - 15; hoja(g, cx, cy, -1, -0.2, 9, "#4fae3f"); hoja(g, cx, cy, 1, -0.2, 9, "#4fae3f"); hoja(g, cx, cy - 1, -0.6, -0.5, 6, "#5fbf4f"); hoja(g, cx, cy - 1, 0.6, -0.5, 6, "#5fbf4f"); hoja(g, cx, cy, -0.3, 0.3, 6, "#3f9035"); esfera(g, cx - 1, cy + 1, 1, 1, "#8a5a2b", s, { contorno: false }); esfera(g, cx + 1, cy + 2, 1, 1, "#8a5a2b", s, { contorno: false }); } },
+    piedra: { w: 14, h: 10, dib(g, x, y, s) { esfera(g, x - 1, y - 2, 5, 3, "#c98c5a", s, { hojas: 0.2 }); esfera(g, x + 3, y - 1, 3, 2, "#b87a4a", s + 1, { hojas: 0.2 }); } },
+    hueso: { w: 18, h: 8, dib(g, x, y) { cilindro(g, x - 5, y - 3, 10, 2, "#f2ead2"); g.fillStyle = "#d9cfb0"; g.fillRect(x - 5, y - 1, 10, 1); [[-7, -4], [-7, -1], [6, -4], [6, -1]].forEach(([a, b]) => { g.fillStyle = "#f8f2e0"; g.fillRect(x + a, y + b, 2, 2); g.fillStyle = "#c9bf9f"; g.fillRect(x + a + 1, y + b + 1, 1, 1); }); } },
+    junco: { w: 10, h: 12, viento: 2, dib(g, x, y) { [[-2, 5, "#5a3f8a"], [0, 8, "#6a4f9a"], [2, 6, "#5a3f8a"]].forEach(([a, h, c]) => { g.fillStyle = c; g.fillRect(x + a, y - h, 1, h); g.fillStyle = "#3a2560"; g.fillRect(x + a + 1, y - h + 2, 1, h - 2); }); g.fillStyle = "#c06bff"; g.fillRect(x, y - 9, 1, 2); } },
+    pino: { w: 16, h: 20, viento: 4, dib(g, x, y) { cilindro(g, x - 1, y - 3, 2, 3, "#5a3a28"); cono(g, x, y - 2, 12, 7, "#3a7a6a", true); cono(g, x, y - 7, 9, 6, "#3a7a6a", true); cono(g, x, y - 11, 6, 5, "#3a7a6a", true); } },
+    columna: { w: 14, h: 22, dib(g, x, y) { cilindro(g, x - 4, y - 2, 8, 2, "#8f85a8"); cilindro(g, x - 3, y - 16, 6, 14, "#a89ec0"); cilindro(g, x - 4, y - 18, 8, 2, "#b8afcf"); g.fillStyle = "#6b6385"; g.fillRect(x - 1, y - 11, 1, 4); g.fillRect(x + 1, y - 7, 1, 2); } },
+    columnaRota: { w: 18, h: 14, dib(g, x, y) { cilindro(g, x - 4, y - 2, 8, 2, "#8f85a8"); cilindro(g, x - 3, y - 8, 6, 6, "#a89ec0"); g.fillStyle = "#a89ec0"; g.fillRect(x - 3, y - 9, 3, 1); g.fillRect(x - 2, y - 10, 1, 1); cilindro(g, x + 4, y - 3, 6, 3, "#9a90b5"); } },
+  };
+  const hierba = (col, punta) => ({ w: 10, h: 9, viento: 1, dib(g, x, y, s) { const t = tonos(col); [[-3, 4], [-1, 6], [1, 5], [3, 3], [0, 3]].forEach(([a, h], i) => { const hh = h - ((s + i) % 2); g.fillStyle = t[0]; g.fillRect(x + a + 1, y - hh + 1, 1, hh); g.fillStyle = t[i % 2 ? 2 : 3]; g.fillRect(x + a, y - hh, 1, hh); g.fillStyle = punta || t[3]; g.fillRect(x + a, y - hh, 1, 1); }); } });
+  const arbusto = (col, brillo) => ({ w: 16, h: 12, viento: 2, dib(g, x, y, s) { esfera(g, x - 3, y - 4, 4, 3, col, s, { hojas: 0.5 }); esfera(g, x + 3, y - 4, 4, 3, col, s + 1, { hojas: 0.5 }); esfera(g, x, y - 6, 4, 3, col, s + 2, { hojas: 0.5 }); if (brillo) { g.fillStyle = brillo; g.fillRect(x - 3, y - 7, 1, 1); g.fillRect(x + 2, y - 5, 1, 1); g.fillRect(x + 4, y - 8, 1, 1); } } });
+  Object.assign(OBJ, {
+    hierbaS: hierba("#c9a64a"), hierbaP: hierba("#9a7ab0"), hierba: hierba("#5fbf4f"), hierbaN: hierba("#2a6aa8", "#8fe0ff"),
+    arbusto: arbusto("#4f9f3f", "#ff6fae"), arbustoP: arbusto("#8a5aa0"), arbustoN: { ...arbusto("#1f5f9a", "#8fe0ff"), luz: [0, -5, 10, "#5fc8ff"] },
+  });
+  const SPRITES = {};
+  function spriteObj(k, v) {
+    const key = k + v; if (SPRITES[key]) return SPRITES[key];
+    const O = OBJ[k], cv = document.createElement("canvas"); cv.width = O.w; cv.height = O.h;
+    const g = cv.getContext("2d"), ax = O.w >> 1, ay = O.h - 2;
+    O.dib(g, ax, ay, 1000 + v * 37);
+    return (SPRITES[key] = { cv, ax, ay });
+  }
+  function objeto(g, k, x, y, luces, soloSombra) {
+    const O = OBJ[k]; if (!O) return;
+    const v = ((x * 7 + y * 13) >>> 0) % 3, S = spriteObj(k, v);
+    // sombra en el suelo, hacia abajo a la derecha (la luz viene de arriba a la izquierda)
+    g.fillStyle = "rgba(10,6,24,.28)";
+    const rx = Math.max(3, O.w * 0.3) | 0; for (let i = -rx; i <= rx; i++) { const hh = Math.round(Math.sqrt(1 - (i / (rx + 1)) ** 2) * 2); g.fillRect(x + 2 + i, y - hh + 1, 1, hh * 2); }
+    if (!soloSombra) g.drawImage(S.cv, x - S.ax, y - S.ay);
+    if (O.luz) luces.push({ x: x + O.luz[0], y: y + O.luz[1], r: O.luz[2], c: O.luz[3] });
+  }
+  function objetoVivo(ctx, k, wx, wy, sx, sy, z, t) {
+    const O = OBJ[k], v = ((wx * 7 + wy * 13) >>> 0) % 3, S = spriteObj(k, v), ph = wx * 0.031 + wy * 0.017;
+    const X = Math.round(sx - S.ax * z), Y = Math.round(sy - S.ay * z), W = S.cv.width, H = S.cv.height;
+    if (O.viento) {
+      const corte = S.ay - O.viento + 1, dx = Math.round(Math.sin(t * 1.3 + ph) * 0.6 + Math.sin(t * 2.9 + ph * 2) * 0.5) * z;
+      ctx.drawImage(S.cv, 0, 0, W, corte, X + dx, Y, W * z, corte * z);
+      ctx.drawImage(S.cv, 0, corte, W, H - corte, X, Y + corte * z, W * z, (H - corte) * z);
+    } else if (O.late) {
+      const e = 1 + Math.sin(t * 2.2 + ph) * 0.07, hh = H * z * e, ww = W * z / Math.sqrt(e);
+      ctx.drawImage(S.cv, Math.round(sx - (S.ax / W) * ww), Math.round(sy + (H - S.ay) * z - hh), ww, hh);
+    } else ctx.drawImage(S.cv, X, Y, W * z, H * z);
+    if (O.brilla && Math.sin(t * 2.3 + ph * 5) > 0.93) { ctx.fillStyle = "#ffffff"; const cx = sx, cy = sy - (H - 6) * z * 0.6; ctx.fillRect(cx - z, cy, 3 * z, z); ctx.fillRect(cx, cy - z, z, 3 * z); }
+  }
+
+  function objetoDe(b, n, h, h2) {
+    if (b === "arena" && n > 0.75) return h < 0.3 ? (h2 < 0.12 ? "arbolG" : "arbolN") : h < 0.335 ? "seta" : h < 0.42 ? "hierbaN" : h < 0.44 ? "arbustoN" : null;
+    if (b === "arena" && n < 0.25) return h < 0.035 ? "cactus" : h < 0.045 ? "piedra" : h < 0.0475 ? "hueso" : h < 0.1 ? "hierbaS" : null;
+    if (b === "arena") return h < 0.12 ? "arbolC" : h < 0.2 ? "hierbaP" : null;
+    if (b === "pradera") return h < 0.05 ? "arbolC" : h < 0.07 ? "piedra" : h < 0.2 ? "hierbaP" : h < 0.23 ? "arbustoP" : null;
+    if (b === "oasis") return h < 0.16 ? "palmera" : h < 0.32 ? "hierba" : h < 0.37 ? "arbusto" : null;
+    if (b === "cristal") return h < 0.1 ? (h2 < 0.2 ? "cristalG" : "cristal") : h < 0.16 ? "arbolN" : h < 0.26 ? "hierbaN" : null;
+    if (b === "pantano") return h < 0.1 ? (h2 < 0.15 ? "setaG" : "seta") : h < 0.25 ? "junco" : null;
+    if (b === "hielo") return h < 0.03 ? "pino" : null;
+    return null;
+  }
+
+  // Edificios de cada lugar, con volumen: cara delantera, tejado claro arriba, lado derecho en sombra y sombra en el suelo.
+  function edificios(g, luces, L, x, y) {
+    const r = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(x + dx, y + dy, w, h); };
+    const luz = (dx, dy, rr, c) => luces.push({ x: x + dx, y: y + dy, r: rr, c });
+    const sombra = (dx, dy, w, h) => { g.fillStyle = "rgba(10,6,24,.3)"; for (let k = 0; k < h; k++) g.fillRect(x + dx + k + 2, y + dy - k, w, 1); };
+    // caja: (dx, dy) = esquina de abajo a la izquierda de la cara delantera; p = profundidad que se ve
+    const caja = (dx, dy, w, h, p, col, techo) => {
+      const t = tonos(col), tt = techo ? tonos(techo) : t;
+      r(dx - 1, dy - h - p - 1, w + p + 2, h + p + 2, t[0]);
+      for (let k = 1; k <= p; k++) { r(dx + k, dy - h - k, w, 1, tt[3]); r(dx + w - 1 + k, dy - h - k + 1, 1, h, t[1]); }
+      r(dx, dy - h, w, h, t[2]); r(dx, dy - 1, w, 1, t[1]); r(dx, dy - h, 1, h, t[3]);
+    };
+    const torre = (dx, dy, w, h, col) => { cilindro(g, x + dx, y + dy - h, w, h, col); };
+    const ventanas = (dx, dy, n, paso, c, luzC) => { for (let i = 0; i < n; i++) { r(dx + i * paso - 1, dy - 1, 4, 7, "#120c20"); r(dx + i * paso, dy, 2, 5, c); r(dx + i * paso, dy, 1, 2, "#ffffff"); if (luzC) luz(dx + i * paso + 1, dy + 3, 8, luzC); } };
+    const tienda = (dx, dy, c, c2) => {
+      const t = tonos(c), H = 11;
+      sombra(dx - 6, dy, 16, 4);
+      for (let k = 0; k <= H; k++) { const hw = Math.round((k / H) * 10); r(dx - hw - 1, dy - H + k, hw * 2 + 3, 1, t[0]); }
+      for (let k = 1; k <= H; k++) { const hw = Math.round((k / H) * 10); r(dx - hw, dy - H + k, hw, 1, t[3]); r(dx, dy - H + k, hw + 1, 1, t[1]); if (k === H - 3) { r(dx - hw, dy - H + k, hw * 2 + 1, 1, c2); } }
+      r(dx - 2, dy - 6, 5, 6, "#1b1530"); r(dx - 1, dy - 5, 1, 5, "#3a2a20"); r(dx, dy - H - 3, 1, 3, "#8a5a2b"); r(dx + 1, dy - H - 3, 3, 2, c2);
+      r(dx - 12, dy, 1, 1, "#8a5a2b"); r(dx + 12, dy, 1, 1, "#8a5a2b");
+    };
+    const cupula = (dx, dy) => { sombra(dx - 6, dy, 18, 5); caja(dx - 9, dy, 18, 5, 2, "#d9cba3"); esfera(g, x + dx, y + dy - 6, 8, 7, "#efe6cf", 5, { mitad: true }); r(dx - 1, dy - 5, 3, 5, "#1f8a9a"); r(dx, dy - 4, 1, 4, "#2fc9d0"); r(dx - 1, dy - 15, 2, 2, "#2fc9d0"); };
+    const panel = (dx, dy) => { r(dx - 1, dy - 2, 2, 3, "#5a5a6a"); const t = tonos("#2a4f8e"); r(dx - 6, dy - 7, 12, 5, t[0]); for (let k = 0; k < 3; k++) r(dx - 5 + k, dy - 6 + k, 10, 1, t[3 - k]); r(dx - 5, dy - 6, 1, 1, "#ffffff"); };
+    const hoguera = (dx, dy, c) => { cilindro(g, x + dx - 5, y + dy - 2, 10, 2, "#6a4528"); cilindro(g, x + dx - 2, y + dy - 3, 4, 3, "#5a3a20"); r(dx - 2, dy - 6, 4, 3, c); r(dx - 1, dy - 8, 2, 3, c); r(dx - 1, dy - 5, 2, 2, "#fff3c0"); luz(dx, dy - 4, 22, c); };
+    const farol = (dx, dy) => { cilindro(g, x + dx, y + dy - 8, 1, 8, "#6a6a7a", false); r(dx - 2, dy - 12, 5, 4, "#2a2238"); r(dx - 1, dy - 11, 3, 2, "#ffd76b"); r(dx - 1, dy - 11, 1, 1, "#fff6d0"); luz(dx, dy - 10, 12, "#ffcf5a"); };
+    switch (L.id) {
+      case "palacio": {
+        // escalinata y plataforma
+        sombra(-44, 8, 92, 10);
+        caja(-44, 8, 88, 6, 4, "#4a3f6a", "#6a5a8f");
+        for (let i = 0; i < 3; i++) caja(-10 + i * 1, 14 + i * 2, 20 - i * 2, 2, 1, "#5a4a8a");
+        // dos alas: la del día (blanca y dorada) y la de la noche (oscura y violeta)
+        caja(-38, 2, 36, 26, 5, "#efe6cf", "#d4af37"); caja(2, 2, 36, 26, 5, "#3a2f60", "#6a3fa0");
+        ventanas(-34, -18, 4, 8, "#7ad7ff"); ventanas(6, -18, 4, 8, "#c06bff", "#9b6bff");
+        // torres redondas con tejado en punta
+        torre(-28, -22, 12, 26, "#f6f0dc"); cono(g, x - 22, y - 47, 14, 10, "#d4af37"); r(-23, -60, 2, 4, "#ffd23f");
+        torre(16, -22, 12, 26, "#3d2f6b"); cono(g, x + 22, y - 47, 14, 10, "#6a3fa0"); esfera(g, x + 22, y - 60, 2, 2, "#c06bff", 3, { contorno: false });
+        // torre central del trono
+        caja(-7, -2, 14, 36, 3, "#5a4a8a", "#d4af37"); r(-3, -32, 6, 4, "#120c20"); r(-2, -31, 4, 2, "#ff4a5a");
+        cono(g, x + 1, y - 40, 12, 8, "#d4af37"); r(0, -52, 2, 4, "#ffd23f");
+        // puerta grande
+        r(-6, -14, 12, 16, "#120c20"); r(-5, -13, 10, 1, "#d4af37"); r(-1, -13, 2, 15, "#2a1d3a");
+        // estandartes
+        [[-48, "#c42a3f"], [46, "#c42a3f"]].forEach(([a, c]) => { cilindro(g, x + a, y - 22, 2, 30, "#6a6a7a", false); r(a + 2, -22, 7, 12, c); r(a + 2, -22, 2, 12, "#e04a5f"); r(a + 4, -10, 3, 2, c); });
+        luz(-22, -58, 14, "#ffd23f"); luz(22, -60, 22, "#9b6bff"); luz(0, -30, 12, "#ff4a5a");
+        for (let i = -3; i <= 3; i++) r(i * 10 - 4, 26, 8, 1, "#5a4a8a");
+        break;
+      }
+      case "dia":
+        // día 1: un campamento de tiendas con una cúpula de agua y paneles; las ciudades llegarán votando
+        [[-36, -14], [-12, -24], [14, -20], [38, -12], [-42, 12], [42, 14], [-20, 30], [22, 30]].forEach(([a, b], i) => tienda(a, b, i % 2 ? "#f2ead2" : "#e8c070", "#c98c2e"));
+        cupula(0, 0); [[-56, 0], [58, -2]].forEach(([a, b]) => panel(a, b)); hoguera(0, 24, "#ffb23f");
+        cilindro(g, x + 64, y - 40, 3, 40, "#c9c9c9"); caja(60, -40, 9, 3, 2, "#e8e8f0"); r(64, -48, 3, 4, "#ff4a5a"); luz(65, -46, 10, "#ff4a5a"); // antena
+        break;
+      case "puerto": // por descubrir: una pista de aterrizaje abandonada
+        caja(-26, 6, 52, 3, 8, "#a9a9b8", "#d9d9e3"); for (let i = -20; i < 24; i += 10) r(i + 4, -1, 6, 2, "#ffd23f"); r(-2, -10, 4, 4, "#ff4a5a"); luz(0, -8, 12, "#ff4a5a"); break;
+      case "oasis": objeto(g, "palmera", x - 14, y - 2, luces); objeto(g, "palmera", x + 16, y + 2, luces); sombra(-8, 12, 16, 3); cilindro(g, x - 8, y + 6, 16, 6, "#8a8a9a"); r(-6, 6, 12, 2, "#2fc9d0"); r(-5, 6, 4, 1, "#a8fff6"); break; // pozo
+      case "noche":
+        [[-36, -14], [34, -18], [-22, 22], [36, 20], [0, -32], [-46, 4], [46, 2]].forEach(([a, b], i) => tienda(a, b, i % 2 ? "#3b2a5a" : "#2a3f6a", "#6a3fa0"));
+        [[-6, 30], [10, -14], [-28, -32], [26, 36]].forEach(([a, b]) => farol(a, b)); hoguera(0, 6, "#b06bff");
+        for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; r(Math.round(Math.cos(a) * 12) + 62, Math.round(Math.sin(a) * 6) + 30, 2, 1, "#c06bff"); }
+        luz(62, 30, 26, "#9b6bff");
+        break;
+      case "cristal": objeto(g, "cristalG", x, y - 2, luces); objeto(g, "cristalG", x - 16, y + 6, luces); objeto(g, "cristal", x + 14, y + 4, luces); break;
+      case "pantano": objeto(g, "setaG", x, y, luces); objeto(g, "setaG", x - 18, y + 8, luces); objeto(g, "seta", x + 14, y + 6, luces); break;
+      case "ruinas":
+        [[-30, -10], [-18, -14], [-6, -16], [6, -16], [18, -14]].forEach(([a, b], i) => objeto(g, i % 2 ? "columnaRota" : "columna", x + a, y + b, luces));
+        sombra(-14, 22, 28, 6); caja(-14, 22, 28, 16, 4, "#4a4566", "#6a6585"); r(-9, 9, 18, 12, "#1a1528"); r(-2, 12, 4, 4, "#5fe8ff"); r(-1, 13, 1, 1, "#ffffff"); luz(0, 14, 18, "#5fe8ff"); // puerta sellada
+        break;
+    }
+  }
+
+  // ── el fondo por trozos ──
+  function pintor(m, seed) {
+    const cache = new Map(), orden = [];
+    const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
+    function trozo(cx, cy, vivo) {
+      cx = envolver(cx, Math.ceil(PW / CH));
+      const k = cx + "," + cy + (vivo ? "v" : "");
+      if (cache.has(k)) return cache.get(k);
+      const cv = document.createElement("canvas"); cv.width = CH; cv.height = CH;
+      const g = cv.getContext("2d"), luces = [], X0 = cx * CH, Y0 = cy * CH;
+      g.translate(-X0, -Y0);
+      const tx0 = Math.floor(X0 / T), ty0 = Math.floor(Y0 / T), tn = CH / T;
+      for (let ty = ty0; ty < ty0 + tn && ty < MH; ty++) for (let tx = tx0; tx < tx0 + tn; tx++) {
+        const b = bioEn(m, tx, ty), n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2);
+        const v = (hash3(tx, ty, 1, seed) * 4) | 0, X = tx * T, Y = ty * T;
+        let c = tono(b, n, v);
+        if (b !== "agua" && b !== "hondo") {
+          const al = (xx, yy) => m.alto[Math.max(0, Math.min(MH - 1, yy)) * MW + envolver(xx, MW)];
+          const pend = (al(tx - 1, ty - 1) - al(tx + 1, ty + 1)) * (b === "roca" ? 26 : 14);
+          if (pend) c = mezclaA(c, pend > 0 ? [255, 255, 255] : OSCURO, Math.min(0.28, Math.abs(pend)));
+          if (b === "roca" && al(tx, ty + 1) < 0.68 && bioEn(m, tx, ty + 1) !== "roca") c = mezclaA(c, OSCURO, 0.35); // borde del acantilado
+        } else if (b === "agua" && ["arena", "oasis", "sal", "pradera", "cristal", "pantano"].includes(bioEn(m, tx, ty - 1))) c = mezclaA(c, [255, 255, 255], 0.25); // orilla con espuma
+        if (crep > 0) c = mezclaA(c, hex(b === "agua" || b === "hondo" ? "#3b3f8f" : "#6b3f7a"), crep * 0.55);
+        g.fillStyle = css(c); g.fillRect(X, Y, T, T);
+        for (let q = 0; q < 3; q++) { const hq = hash3(tx, ty, 10 + q, seed); g.fillStyle = css(mezclaA(c, hq < 0.5 ? [0, 0, 0] : [255, 255, 255], 0.07)); g.fillRect(X + ((hq * 97) | 0) % T, Y + ((hq * 389) | 0) % T, 1, 1); }
+        const h = hash3(tx, ty, 2, seed);
+        if (b === "arena" && n < 0.3 && h < 0.35) { g.fillStyle = "#f6dc8c"; g.fillRect(X + ((h * 40) | 0) % 6, Y + 3, 3, 1); }
+        if (b === "sal" && h < 0.3) { g.fillStyle = n < 0.5 ? "#ffffff" : "#4a5a8a"; g.fillRect(X + 1, Y + ((h * 70) | 0) % 7, 5, 1); }
+        if (b === "arena" && n > 0.7 && h < 0.3) { g.fillStyle = "#1d5a85"; g.fillRect(X + ((h * 50) | 0) % 7, Y + ((h * 70) | 0) % 6, 1, 2); }
+        if (b === "roca" && h < 0.5) { g.fillStyle = n < 0.5 ? "#8a4a2c" : "#1d2040"; g.fillRect(X, Y + 6, T, 2); }
+        if ((b === "agua" || b === "hondo") && h < 0.06) { g.fillStyle = n < 0.5 ? "#a8fff6" : "#3c64c8"; g.fillRect(X + 2, Y + 3, 3, 1); }
+      }
+      // objetos: también los de baldosas justo debajo (asoman hacia arriba)
+      const objs = [];
+      for (let ty = ty0; ty < ty0 + tn + 4 && ty < MH; ty++) for (let tx = tx0 - 2; tx < tx0 + tn + 2; tx++) {
+        const tw = envolver(tx, MW), h = hash3(tw, ty, 50, seed); if (h > 0.5) continue;
+        if (LUGARES_T.some((L) => distX(tx, L.tx, MW) < L.r * 0.7 && Math.abs(ty - L.ty) < L.r * 0.6)) continue;
+        const k2 = objetoDe(bioEn(m, tw, ty), nocturnidad(tw), h, hash3(tw, ty, 51, seed));
+        if (k2) objs.push([k2, tx * T + 4 + (((h * 977) | 0) % 3) - 1, ty * T + 7]);
+      }
+      objs.sort((a, b) => a[2] - b[2]);
+      const lucesObj = [];
+      const dentro = [];
+      for (const [k2, x, y] of objs) {
+        const ins = x >= X0 && x < X0 + CH && y - 7 >= Y0 && y - 7 < Y0 + CH;
+        if (vivo) { objeto(g, k2, x, y, ins ? lucesObj : [], true); if (ins) dentro.push([k2, x, y]); } else objeto(g, k2, x, y, lucesObj);
+      }
+      // edificios de los lugares que tocan este trozo (con su copia al otro lado del borde)
+      for (const L of LUGARES_T) for (const off of [-PW, 0, PW]) {
+        const x = L.tx * T + off, y = L.ty * T;
+        if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - 90 > Y0 + CH) continue;
+        edificios(g, lucesObj, L, x, y);
+      }
+      for (const l of lucesObj) if (l.x >= X0 && l.x < X0 + CH && l.y >= Y0 && l.y < Y0 + CH) luces.push(l);
+      const t = { cv, luces, X0, Y0, objs: dentro };
+      cache.set(k, t); orden.push(k);
+      if (orden.length > 60) cache.delete(orden.shift()); // como mucho ~60 trozos en memoria
+      return t;
+    }
+    // minimapa: una baldosa = un píxel
+    function minimapa() {
+      const cv = document.createElement("canvas"); cv.width = MW; cv.height = MH;
+      const g = cv.getContext("2d"), img = g.createImageData(MW, MH);
+      for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
+        const b = bioEn(m, tx, ty), n = nocturnidad(tx), c = tono(b, n, 0), i = (ty * MW + tx) * 4;
+        img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      for (const L of LUGARES_T) { g.fillStyle = L.id === "palacio" ? "#ffd23f" : "#ffffff"; g.fillRect(L.tx - 3, L.ty - 3, 6, 6); }
+      return cv;
+    }
+    const listas = new Map();
+    function objsDe(cx, cy) {
+      cx = envolver(cx, Math.ceil(PW / CH)); const k = cx + "," + cy;
+      if (listas.has(k)) return listas.get(k);
+      const out = [], tx0 = cx * (CH / T), ty0 = cy * (CH / T), tn = CH / T;
+      for (let ty = ty0; ty < ty0 + tn && ty < MH; ty++) for (let tx = tx0; tx < tx0 + tn; tx++) {
+        const h = hash3(tx, ty, 50, seed); if (h > 0.5) continue;
+        if (LUGARES_T.some((L) => distX(tx, L.tx, MW) < L.r * 0.7 && Math.abs(ty - L.ty) < L.r * 0.6)) continue;
+        const k2 = objetoDe(bioEn(m, tx, ty), nocturnidad(tx), h, hash3(tx, ty, 51, seed));
+        if (k2) out.push([k2, tx * T + 4 + (((h * 977) | 0) % 3) - 1, ty * T + 7]);
+      }
+      listas.set(k, out); if (listas.size > 400) listas.delete(listas.keys().next().value);
+      return out;
+    }
+    const tiene = (cx, cy, vivo) => cache.has(envolver(cx, Math.ceil(PW / CH)) + "," + cy + (vivo ? "v" : ""));
+    // De lejos: el planeta entero a 2 px por baldosa, con los objetos como puntitos. Se pinta una vez.
+    let lejos = null;
+    function deLejos() {
+      if (lejos) return lejos;
+      const K = 2, cv = document.createElement("canvas"); cv.width = MW * K; cv.height = MH * K;
+      const g = cv.getContext("2d"), img = g.createImageData(cv.width, cv.height), d = img.data;
+      const ponPx = (x, y, c) => { const i = (y * cv.width + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
+      const colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", pino: "#e8f6ff" };
+      for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
+        const b = bioEn(m, tx, ty), n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2);
+        for (let q = 0; q < 4; q++) {
+          let c = tono(b, n, (hash3(tx * 2 + (q & 1), ty * 2 + (q >> 1), 1, seed) * 4) | 0);
+          if (crep > 0) c = mezclaA(c, hex(b === "agua" || b === "hondo" ? "#3b3f8f" : "#6b3f7a"), crep * 0.55);
+          ponPx(tx * K + (q & 1), ty * K + (q >> 1), c);
+        }
+        const h = hash3(tx, ty, 50, seed);
+        if (h <= 0.5) { const o = objetoDe(b, n, h, hash3(tx, ty, 51, seed)); if (o) ponPx(tx * K, ty * K, hex(colObj[o] || "#ffffff")); }
+      }
+      g.putImageData(img, 0, 0);
+      for (const L of LUGARES_T) { g.fillStyle = L.id === "palacio" ? "#ffd23f" : "#f2ead2"; g.fillRect(L.tx * K - 6, L.ty * K - 4, 12, 8); }
+      lejos = cv; return cv;
+    }
+    return { trozo, tiene, deLejos, minimapa, objsDe };
+  }
+
+  // ── personitas (sprites de 8×12 con paleta) ──
+  const CUERPO = ["..hhhh..", ".hhhhhh.", ".hpppph.", ".po.op..", ".pppppp.", "..pmmp..", ".cccccc.", "pccaaccp", "p.cccc.p", "..cccc..", "..d..d..", ".zz..zz."];
+  const PASO = ["..hhhh..", ".hhhhhh.", ".hpppph.", ".po.op..", ".pppppp.", "..pmmp..", ".cccccc.", "pccaaccp", "p.cccc.p", "..cccc..", "..d.d...", ".zz.zz.."];
+  const EMPERADOR = ["...yy...", "..yyyy..", ".kkkkkk.", ".kkkkkk.", ".k.ee.k.", ".kkkkkk.", "kkkkkkkk", "kkkrrkkK", "kkkrrkkK", "kkkkkkKK", ".kkkkkK.", ".zz..zz."];
+  const E = 0.6; // tamaño de personitas y animales respecto al mundo
+  const BASE = { o: "#1b1b1b", z: "#2a2a2a", m: "#a0523d", d: "#2a2a35", y: "#ffd23f", k: "#4a4560", K: "#2e2a40", r: "#c42a3f", e: "#ff4a5a" };
+  const PIELES = ["#f0d2b8", "#e0b48c", "#c49a74", "#a8744f", "#7d5638", "#9fd8c0", "#c8b8ff", "#8fb8ff"]; // también pieles de otros mundos
+  const PELOS = ["#1a1410", "#3b2a1e", "#9c6b4a", "#e8c070", "#ffffff", "#c94f7c", "#3fc1ff", "#7a5cff", "#5fbf4f"];
+  const ROPAS = ["#2f4f7f", "#6a2c70", "#3d6b4a", "#b5532a", "#777777", "#c9a94a", "#1f6f8a", "#8a2c3a", "#d9d2c0"];
+
+  const LEALES = [
+    { id: "guardia", nombre: "Guardia Imperial", rol: "Vigila la puerta del palacio", pal: { h: "#c0c4cc", p: "#c49a74", c: "#b8bec8", a: "#d4af37", d: "#8a94a3", z: "#5a6070" }, capa: "#c42a3f", casco: true, lanza: true, lugar: "palacio", radio: 16, frases: ["Nadie pasa sin permiso", "Larga vida al Emperador", "Todo en calma"] },
+    { id: "consejero", nombre: "El Consejero", rol: "Susurra consejos al Emperador", pal: { h: "#ffffff", p: "#e0b48c", c: "#5a4a8a", a: "#d4af37" }, capa: "#3a2f60", barba: true, lugar: "palacio", radio: 22, frases: ["Majestad, el pueblo espera", "Paciencia, todo llegará", "Los astros hablan"] },
+    { id: "ingeniera", nombre: "La Ingeniera", rol: "Construye lo que se vota (cara del día)", pal: { h: "#e8c070", p: "#f0d2b8", c: "#e07a2a", a: "#d4af37", d: "#5a4a3a" }, capa: "#efe6cf", gafas: true, lugar: "dia", radio: 60, frases: ["¡Esto lo arreglo yo!", "Necesito más tornillos", "¿Qué construimos hoy?"] },
+    { id: "hechicera", nombre: "La Hechicera", rol: "Guarda la magia (cara de la noche)", pal: { h: "#c94f7c", p: "#c8b8ff", c: "#3a1f6a", a: "#9b6bff" }, capa: "#2a1650", sombrero: true, baston: true, lugar: "noche", radio: 60, frases: ["La luna me habla", "Huelo magia antigua", "Cuidado con las setas"] },
+    { id: "explorador", nombre: "El Explorador", rol: "Descubre zonas nuevas", pal: { h: "#3b2a1e", p: "#a8744f", c: "#6a5030", a: "#d4af37", d: "#4a3a2a" }, capa: "#3d6b4a", mochila: true, lugar: "palacio", radio: 900, lento: 1.6, frases: ["¡Allí hay algo!", "Nunca había llegado tan lejos", "Apunto esto en el mapa"] },
+  ];
+  const TAREAS = {
+    dia: [["recoge arena de cristal", "⛏️"], ["repara una antena", "🔧"], ["riega un cactus", "💧"], ["mira pasar una nave", "🚀"], ["vende agua fresca", "🫗"], ["descansa a la sombra", "😴"], ["limpia un panel solar", "☀️"]],
+    noche: [["recoge setas brillantes", "🍄"], ["mira las estrellas", "✨"], ["caza luciérnagas", "🪲"], ["lee un libro de hechizos", "📖"], ["enciende un farol", "🏮"], ["escucha al bosque", "🌙"], ["pule un cristal", "💎"]],
+  };
+  const FRASES = {
+    comun: ["¡Hola!", "¿Has visto al Emperador?", "Mañana se vota", "Me encanta este planeta", "¿Qué habrá en las ruinas?", "¡Bienvenido!", "Somos muy pocos aún", "¿Construiremos una ciudad?"],
+    dia: ["Qué calor hace hoy", "Dicen que hay naves en el puerto", "¿Día o noche? Yo, día", "Este sol no se pone nunca", "Necesitamos más agua"],
+    noche: ["¿Día o noche? Yo, noche", "Esas setas brillan más hoy", "¿Has oído al bosque?", "Mira cuántas estrellas", "Aquí nunca amanece"],
+  };
+  const SILABAS = ["ka", "ri", "vo", "len", "tha", "zu", "mar", "el", "dra", "qui", "os", "ny", "ber", "sa", "ix", "or", "ya", "fen", "lu", "ko"];
+  function nombreInventado(r) { const n = 2 + (r() < 0.4 ? 1 : 0); let s = ""; for (let i = 0; i < n; i++) s += SILABAS[(r() * SILABAS.length) | 0]; return s[0].toUpperCase() + s.slice(1); }
+
+  const HALOS = {};
+  function halo(c) {
+    if (HALOS[c]) return HALOS[c];
+    const cv = document.createElement("canvas"); cv.width = cv.height = 64; const g = cv.getContext("2d");
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, c + "66"); gr.addColorStop(1, c + "00");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (HALOS[c] = cv);
+  }
+
+  // Sprite de píxeles con contorno oscuro y luz de la izquierda. pinta(R) rellena celdas: R(i, j, w, h, color).
+  function pixelSprite(w, h, pinta) {
+    const PX = 2, PY = 4, SW = w + PX * 2, SH = h + PY + 2, cel = Array.from({ length: SH }, () => new Array(SW).fill(null));
+    pinta((i, j, ww, hh, c) => { for (let y = 0; y < hh; y++) for (let x = 0; x < ww; x++) { const X = i + PX + x, Y = j + PY + y; if (X >= 0 && Y >= 0 && X < SW && Y < SH) cel[Y][X] = c; } });
+    const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const g = cv.getContext("2d");
+    const ll = (X, Y) => X >= 0 && Y >= 0 && X < SW && Y < SH && cel[Y][X];
+    g.fillStyle = "#120c20";
+    for (let Y = 0; Y < SH; Y++) for (let X = 0; X < SW; X++) if (!cel[Y][X] && (ll(X - 1, Y) || ll(X + 1, Y) || ll(X, Y - 1) || ll(X, Y + 1))) g.fillRect(X, Y, 1, 1);
+    for (let Y = 0; Y < SH; Y++) for (let X = 0; X < SW; X++) {
+      const c = cel[Y][X]; if (!c) continue; if (c[0] === "!") { g.fillStyle = c.slice(1); g.fillRect(X, Y, 1, 1); continue; } // «!» = sin sombrear (luces)
+      let col = hex(c);
+      if (!ll(X, Y + 1)) col = mezclaA(col, OSCURO, 0.3); else if (!ll(X, Y - 1)) col = mezclaA(col, [255, 255, 255], 0.25);
+      if (!ll(X + 1, Y)) col = mezclaA(col, OSCURO, 0.15);
+      g.fillStyle = css(col); g.fillRect(X, Y, 1, 1);
+    }
+    return { cv, ax: PX + (w >> 1), ay: PY + h - 1 };
+  }
+  const SPR_F = {};
+  const cuadrupedo = (cuerpo, panza, lomo, patas, cabeza, extra) => [0, 1].map((f) => pixelSprite(16, 13, (R) => {
+    R(2, 5, 1, 3, lomo); R(3, 5, 9, 4, cuerpo); R(4, 8, 7, 1, panza); R(4, 5, 7, 1, lomo);
+    R(11, 2, 2, 4, cuerpo); R(11, 1, 4, 2, cabeza); R(15, 2, 1, 1, "#3a2a20"); R(13, 1, 1, 1, "#1b1b1b");
+    (f ? [4, 7, 8, 11] : [5, 6, 9, 10]).forEach((x, i) => R(x, 9, 1, 3 + ((i + f) % 2), patas));
+    if (extra) extra(R);
+  }));
+  function spritesFauna() {
+    if (SPR_F.listo) return SPR_F;
+    Object.assign(SPR_F, {
+      listo: true,
+      trotador: cuadrupedo("#c98a4a", "#ecc08a", "#9a5a2a", "#6a3a1a", "#d09050", (R) => { R(11, -1, 1, 2, "#f2ead2"); R(13, -1, 1, 2, "#f2ead2"); R(6, 6, 1, 1, "#ecc08a"); R(8, 6, 1, 1, "#ecc08a"); }),
+      ciervo: cuadrupedo("#5fb8ef", "#c8f4ff", "#3a88c8", "#2a5a8a", "#7fd0ff", (R) => { R(11, -2, 1, 3, "!#a8fbff"); R(10, -3, 1, 1, "!#a8fbff"); R(13, -2, 1, 3, "!#a8fbff"); R(14, -3, 1, 1, "!#a8fbff"); R(5, 6, 1, 1, "!#ffffff"); R(8, 7, 1, 1, "!#ffffff"); }),
+      lagarto: [0, 1].map((f) => pixelSprite(9, 4, (R) => { R(0, 2 - f, 1, 1, "#3f8f3a"); R(1, 2, 2, 1, "#3f8f3a"); R(3, 1, 4, 2, "#5fb04f"); R(7, 1, 2, 2, "#6fc05f"); R(8, 1, 1, 1, "#1b1b1b"); R(3 + f, 3, 1, 1, "#2f6f2a"); R(6 - f, 3, 1, 1, "#2f6f2a"); R(4, 1, 1, 1, "#e8d048"); })),
+      babosa: [0, 1].map((f) => pixelSprite(8, 4, (R) => { R(0, 2, 7 + f, 2, "#b04dff"); R(3, 1, 4, 1, "#d68cff"); R(6, -1, 1, 2, "#d68cff"); R(7, -1 + f, 1, 1, "!#ffe1ff"); R(2, 2, 1, 1, "!#ffe1ff"); })),
+      medusa: [pixelSprite(9, 5, (R) => { R(1, 1, 7, 4, "#ff8fd8"); R(2, 0, 5, 1, "#ffb8e8"); R(2, 2, 1, 1, "!#ffffff"); R(3, 1, 1, 1, "!#ffffff"); R(1, 4, 7, 1, "#c84fa8"); })],
+      pajaro: [0, 1].map((f) => pixelSprite(9, 4, (R) => { R(3, 2, 3, 1, "#f6f0dc"); R(6, 1, 1, 1, "#f6f0dc"); R(7, 1, 1, 1, "#ffb23f"); if (f) { R(0, 3, 1, 1, "#d9d2c0"); R(1, 2, 2, 1, "#d9d2c0"); R(6, 3, 1, 1, "#d9d2c0"); } else { R(1, 0, 1, 1, "#d9d2c0"); R(2, 1, 2, 1, "#d9d2c0"); R(4, 0, 1, 2, "#d9d2c0"); } })),
+      murcielago: [0, 1].map((f) => pixelSprite(9, 4, (R) => { R(3, 1, 3, 2, "#4a2a6a"); R(4, 2, 1, 1, "!#ff4a5a"); if (f) { R(0, 0, 3, 1, "#5a3a7a"); R(6, 0, 3, 1, "#5a3a7a"); } else { R(0, 2, 3, 1, "#5a3a7a"); R(6, 2, 3, 1, "#5a3a7a"); } })),
+      pez: [pixelSprite(6, 3, (R) => { R(0, 1, 1, 1, "#ff7a3a"); R(1, 0, 4, 3, "#ffa23f"); R(4, 1, 1, 1, "#1b1b1b"); R(2, 0, 2, 1, "#ffd27a"); })],
+      // naves con volumen (todas miran a la derecha; se dan la vuelta al dibujar)
+      nave0: [pixelSprite(20, 8, (R) => { R(2, 3, 15, 4, "#d9d9e3"); R(4, 2, 10, 1, "#e8e8f0"); R(15, 4, 3, 2, "#c9c9d3"); R(18, 5, 1, 1, "#9a9aa8"); R(8, 0, 5, 3, "#5fc8ff"); R(9, 0, 2, 1, "!#e0ffff"); R(0, 4, 2, 2, "!#ff7a3a"); R(5, 7, 8, 1, "#8a8a98"); R(3, 5, 12, 1, "#ff4a5a"); })],
+      nave1: [pixelSprite(26, 10, (R) => { R(3, 3, 19, 6, "#c9a94a"); R(5, 1, 12, 2, "#e8d48a"); R(22, 4, 3, 4, "#b8983a"); R(7, 4, 2, 2, "!#7ad7ff"); R(11, 4, 2, 2, "!#7ad7ff"); R(15, 4, 2, 2, "!#7ad7ff"); R(0, 4, 3, 4, "!#ffb23f"); R(6, 9, 12, 1, "#8a6a2a"); R(19, 2, 2, 1, "#e8d48a"); })],
+      ovni: [pixelSprite(22, 9, (R) => { R(1, 4, 20, 3, "#b8bcc8"); R(3, 3, 16, 1, "#d8dce8"); R(4, 7, 14, 1, "#8a8e9a"); R(7, 0, 8, 3, "#7ae8c8"); R(8, 0, 3, 1, "!#e0fff6"); R(9, 2, 4, 1, "#5ac8a8"); })],
+    });
+    return SPR_F;
+  }
+
+  function crear({ estado = {}, semilla = 20261220 } = {}) {
+    const mapa = generar(semilla);
+    const pint = typeof document !== "undefined" ? pintor(mapa, semilla) : null;
+    if (pint) setTimeout(() => pint.deLejos(), 300); // el mapa de lejos, ya listo antes de alejarse
+    const andable = (x, y) => {
+      const b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T));
+      if (distX(x, FRONTERA * T, PW) < 46 && y > (MH / 2) * T - 66 && y < (MH / 2) * T + 10) return false; // el palacio no se pisa
+      return y > T * 6 && y < PH - T * 6 && b !== "agua" && b !== "hondo" && b !== "roca";
+    };
+    const r = rng(semilla + 11), gente = [];
+    const ponerEn = (lugar, radio, rr) => {
+      const L = LUGARES[lugar];
+      for (let k = 0; k < 80; k++) { const a = rr() * Math.PI * 2, d = rr() * radio, x = envolver(L.x + Math.cos(a) * d, PW), y = L.y + Math.sin(a) * d * 0.7; if (andable(x, y)) return [x, y]; }
+      return [L.x, L.y + 30];
+    };
+    const P = LUGARES.palacio;
+    gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: {}, x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 18, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
+    for (const l of LEALES) { const [x, y] = ponerEn(l.lugar, Math.min(l.radio, 30), r); gente.push({ ...l, x, y, casa: [x, y], especial: true, leal: true }); }
+    // un habitante por seguidor: primero los apuntados con su nombre, el resto con nombre inventado
+    const nombrados = (estado.habitantes || []).filter((h) => h && h.nombre);
+    const total = Math.max(nombrados.length, Number(estado.seguidores) || 0);
+    const pueblos = LUGARES_T.filter((L) => L.peso), suma = pueblos.reduce((a, L) => a + L.peso, 0);
+    for (let i = 0; i < total; i++) {
+      const rr = rng(semilla * 31 + i * 7919);
+      let q = rr() * suma, L = pueblos[0]; for (const c of pueblos) { if ((q -= c.peso) <= 0) { L = c; break; } }
+      const [x, y] = ponerEn(L.id, L.r * T * 0.9, rr);
+      const pal = { h: PELOS[(rr() * PELOS.length) | 0], p: PIELES[(rr() * PIELES.length) | 0], c: ROPAS[(rr() * ROPAS.length) | 0], a: ROPAS[(rr() * ROPAS.length) | 0] };
+      const h = nombrados[i];
+      gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), rol: "Habitante", pal, x, y, casa: [x, y], radio: L.r * T, lugar: L.id, desde: h?.dia, sombrero2: rr() < 0.2 });
+    }
+    for (const p of gente) { p.r = rng(hash3(p.x | 0, p.y | 0, 5, semilla) * 1e9); p.estado = "quieto"; p.espera = p.r() * 3; p.tarea = ""; p.dir = 1; p.fase = p.r() * 10; p.charla = 4 + p.r() * 20; p.dice = ""; p.hasta = 0; }
+
+    // vida aunque haya poca gente: luciérnagas y espíritus de noche, naves y drones de día
+    const bichos = [];
+    for (let i = 0; i < 2400; i++) { const tx = r() * MW, ty = 8 + r() * (MH - 16), n = nocturnidad(tx | 0); bichos.push({ x: tx * T, y: ty * T, n, f: r() * 100 }); }
+    const naves = [];
+    for (let i = 0; i < 14; i++) naves.push({ y: (30 + r() * (MH - 60)) * T, v: (r() < 0.5 ? -1 : 1) * (40 + r() * 50), x0: r() * PW, tipo: i % 3, f: r() * 10 });
+    const espiritus = [];
+    for (let i = 0; i < 10; i++) espiritus.push({ cx: (NOCHE_X + (r() - 0.5) * MW * 0.4) * T, cy: (40 + r() * (MH - 80)) * T, R: 60 + r() * 140, v: 0.05 + r() * 0.08, f: r() * 10 });
+    const obras = (estado.obras || []).filter((o) => o && LUGARES[o.lugar]);
+
+    const rf = rng(semilla + 404), fauna = [], voladores = [], peces = [];
+    const sitio = (ok, intentos = 400) => { for (let k = 0; k < intentos; k++) { const tx = (rf() * MW) | 0, ty = 12 + ((rf() * (MH - 24)) | 0); if (ok(bioEn(mapa, tx, ty), nocturnidad(tx))) return [tx * T + 4, ty * T + 4]; } return null; };
+    const animal = (tipo, x, y, extra) => fauna.push({ tipo, x, y, casa: [x, y], dir: rf() < 0.5 ? 1 : -1, fase: rf() * 10, espera: rf() * 5, estado: "quieto", tx: x, ty: y, ...extra });
+    // manadas: un guía que pasea y el resto que le sigue
+    const manada = (tipo, n, ok, vel, radio) => { const c = sitio(ok); if (!c) return; const guia = { x: c[0], y: c[1], casa: c, tx: c[0], ty: c[1], espera: rf() * 6, vel, radio }; for (let i = 0; i < n; i++) animal(tipo, c[0] + (rf() - 0.5) * 30, c[1] + (rf() - 0.5) * 16, { guia, ox: (rf() - 0.5) * 36, oy: (rf() - 0.5) * 18 }); };
+    for (let i = 0; i < 45; i++) manada("trotador", 3 + ((rf() * 5) | 0), (b, n) => n < 0.35 && (b === "arena" || b === "sal" || b === "oasis"), 7, 220);
+    for (let i = 0; i < 35; i++) manada("ciervo", 2 + ((rf() * 4) | 0), (b, n) => n > 0.65 && (b === "arena" || b === "cristal"), 6, 160);
+    for (let i = 0; i < 220; i++) { const c = sitio((b, n) => n < 0.3 && (b === "arena" || b === "roca" || b === "sal")); if (c) animal("lagarto", c[0], c[1]); }
+    for (let i = 0; i < 160; i++) { const c = sitio((b, n) => n > 0.7 && (b === "pantano" || b === "arena")); if (c) animal("babosa", c[0], c[1]); }
+    for (let i = 0; i < 70; i++) { const c = sitio((b, n) => n > 0.7); if (c) fauna.push({ tipo: "medusa", x: c[0], y: c[1], casa: c, fase: rf() * 10, dir: 1, vuela: true }); }
+    for (let i = 0; i < 30; i++) voladores.push({ tipo: "pajaro", n: 4 + ((rf() * 6) | 0), y: (30 + rf() * (MH - 60)) * T, v: (rf() < 0.5 ? -1 : 1) * (22 + rf() * 18), x0: rf() * PW, f: rf() * 10 });
+    for (let i = 0; i < 24; i++) voladores.push({ tipo: "murcielago", n: 3 + ((rf() * 5) | 0), y: (30 + rf() * (MH - 60)) * T, v: (rf() < 0.5 ? -1 : 1) * (26 + rf() * 20), x0: rf() * PW, f: rf() * 10 });
+    for (let i = 0; i < 500; i++) { const c = sitio((b) => b === "agua", 60); if (c) peces.push({ x: c[0], y: c[1], f: rf() * 50, cada: 4 + rf() * 8 }); }
+    const andaAnimal = (a) => { const b = bioEn(mapa, Math.floor(a.x / T), Math.floor(a.y / T)); return b !== "agua" && b !== "hondo" && b !== "roca"; };
+    function pasoFauna(dt) {
+      const guias = new Set();
+      for (const a of fauna) {
+        a.fase += dt;
+        if (a.vuela) continue;
+        if (a.guia) guias.add(a.guia);
+        let tx, ty, vel;
+        if (a.guia) { tx = a.guia.x + a.ox; ty = a.guia.y + a.oy; vel = a.guia.vel * 1.25; }
+        else {
+          a.espera -= dt;
+          if (a.espera <= 0 && a.estado === "quieto") { const r2 = a.tipo === "lagarto" ? 30 : 14; a.tx = a.casa[0] + (rf() - 0.5) * r2 * 2; a.ty = a.casa[1] + (rf() - 0.5) * r2; a.estado = "anda"; }
+          tx = a.tx; ty = a.ty; vel = a.tipo === "lagarto" ? 34 : 1.8;
+        }
+        const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+        if (d < 1.5) { a.mueve = false; if (!a.guia && a.estado === "anda") { a.estado = "quieto"; a.espera = a.tipo === "lagarto" ? 1 + rf() * 4 : 3 + rf() * 6; } continue; }
+        const v = Math.min(d, vel * dt), ox = a.x, oy = a.y;
+        a.x += (dx / d) * v; a.y += (dy / d) * v; a.mueve = true;
+        if (!andaAnimal(a)) { a.x = ox; a.y = oy; a.mueve = false; a.estado = "quieto"; a.espera = 1; }
+        if (Math.abs(dx) > 0.3) a.dir = dx > 0 ? 1 : -1;
+      }
+      for (const gd of guias) {
+        const dx = gd.tx - gd.x, dy = gd.ty - gd.y, d = Math.hypot(dx, dy);
+        if (d < 2) { gd.espera -= dt; if (gd.espera <= 0) { const a = rf() * Math.PI * 2, r2 = rf() * gd.radio; const nx = gd.casa[0] + Math.cos(a) * r2, ny = gd.casa[1] + Math.sin(a) * r2 * 0.6, b = bioEn(mapa, Math.floor(nx / T), Math.floor(ny / T)); if (b !== "agua" && b !== "hondo" && b !== "roca") { gd.tx = nx; gd.ty = ny; } gd.espera = 5 + rf() * 10; } }
+        else { const v = Math.min(d, gd.vel * dt); gd.x += (dx / d) * v; gd.y += (dy / d) * v; }
+      }
+    }
+
+    let reloj = 0;
+    function paso(dt) {
+      reloj += dt;
+      pasoFauna(dt);
+      for (const p of gente) {
+        p.fase += dt;
+        p.charla -= dt;
+        if (p.charla <= 0) { const lista = p.frases || [...FRASES.comun, ...FRASES[nocturnidad(Math.floor(p.x / T)) > 0.5 ? "noche" : "dia"]]; p.dice = lista[(p.r() * lista.length) | 0]; p.hasta = reloj + 3.2; p.charla = 10 + p.r() * 25; }
+        if (p.estado === "anda") {
+          let dx = p.tx - p.x; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
+          const dy = p.ty - p.y, d = Math.hypot(dx, dy), v = 9 * (p.lento || 1) * dt;
+          if (d < v + 0.5) {
+            p.estado = "tarea"; p.espera = 2 + p.r() * 7;
+            const lista = TAREAS[nocturnidad(Math.floor(p.x / T)) > 0.5 ? "noche" : "dia"], t = lista[(p.r() * lista.length) | 0];
+            p.tarea = p.especial ? p.rol : t[0]; p.icono = p.especial ? "" : t[1];
+          } else { p.x = envolver(p.x + (dx / d) * v, PW); p.y += (dy / d) * v; if (Math.abs(dx) > 0.2) p.dir = dx > 0 ? 1 : -1; }
+        } else {
+          p.espera -= dt;
+          if (p.espera <= 0) {
+            for (let k = 0; k < 14; k++) {
+              const a = p.r() * Math.PI * 2, d = 8 + p.r() * p.radio, x = envolver(p.casa[0] + Math.cos(a) * d, PW), y = p.casa[1] + Math.sin(a) * d * 0.6;
+              if (andable(x, y)) { p.tx = x; p.ty = y; p.estado = "anda"; p.tarea = "pasea"; p.icono = ""; break; }
+            }
+            if (p.estado !== "anda") p.espera = 1;
+          }
+        }
+      }
+    }
+
+    // Cada personita se pinta una vez por postura (paso/quieto, izquierda/derecha) en un lienzo pequeño, con contorno oscuro,
+    // el lado izquierdo un poco más claro y el derecho en sombra; luego solo se copia a la escala del zoom.
+    const PAD_X = 3, PAD_Y = 8, SW = 8 + PAD_X * 2, SH = 12 + PAD_Y + 2;
+    function postura(p, paso, dir) {
+      const key = (paso ? "p" : "q") + (dir < 0 ? "i" : "d");
+      p._spr = p._spr || {}; if (p._spr[key]) return p._spr[key];
+      const filas = p.sprite || (paso ? PASO : CUERPO), pal = { ...BASE, ...p.pal };
+      const cel = Array.from({ length: SH }, () => new Array(SW).fill(null));
+      const R = (i, j, w, h, c) => { for (let yy = 0; yy < Math.ceil(h); yy++) for (let xx = 0; xx < Math.ceil(w); xx++) { const X = Math.round(i + PAD_X + xx), Y = Math.round(j + PAD_Y + yy); if (X >= 0 && Y >= 0 && X < SW && Y < SH) cel[Y][X] = c; } };
+      if (p.id === "emperador") R(dir > 0 ? -1 : 7, 6, 2, 6, "#3a2f55");
+      if (p.capa) { R(dir > 0 ? -1 : 7, 6, 2, 6, p.capa); R(dir > 0 ? -1 : 7, 11, 2, 1, "#d4af37"); }
+      for (let j = 0; j < filas.length; j++) for (let i = 0; i < 8; i++) { const ch = filas[j][dir < 0 ? 7 - i : i]; if (ch !== ".") R(i, j, 1, 1, pal[ch] || "#f0f"); }
+      if (p.leal) {
+        R(0, 6, 2, 2, "#e8c860"); R(6, 6, 2, 2, "#e8c860"); R(0, 6, 2, 1, "#fff0a0"); R(6, 6, 2, 1, "#fff0a0"); // hombreras
+        R(2, 9, 4, 1, "#d4af37"); R(3, 9, 2, 1, "#fff0a0"); // cinturón con hebilla
+        R(3, 7, 2, 1, "#ffd23f"); // emblema del palacio en el pecho
+      }
+      if (p.casco) { // yelmo con penacho, peto y escudo
+        R(1, -1, 6, 3, "#c8ccd6"); R(2, -2, 4, 1, "#dde0ea"); R(1, 2, 1, 3, "#a8aeb8"); R(6, 2, 1, 3, "#a8aeb8"); R(2, 2, 4, 1, "#c8ccd6"); R(3, 1, 2, 1, "#d4af37");
+        R(3, -5, 2, 3, "#c42a3f"); R(4, -6, 3, 1, "#e04a5f"); R(5, -5, 2, 1, "#c42a3f");
+        R(1, 6, 6, 3, "#c8ccd6"); R(2, 7, 4, 1, "#dde0ea"); R(3, 7, 2, 2, "#d4af37");
+        const ex = dir > 0 ? -2 : 7; R(ex, 6, 3, 5, "#2f4f9f"); R(ex, 6, 3, 1, "#d4af37"); R(ex + 1, 7, 1, 3, "#ffd23f"); R(ex, 10, 3, 1, "#d4af37");
+      }
+      if (p.lanza) { R(dir > 0 ? 8 : -1, -4, 1, 15, "#8a5a2b"); R(dir > 0 ? 8 : -1, -6, 1, 2, "#e8e8e8"); }
+      if (p.barba) R(2, 5, 4, 3, "#ffffff");
+      if (p.gafas) { R(1, 3, 2, 1, "#3fc1ff"); R(5, 3, 2, 1, "#3fc1ff"); }
+      if (p.sombrero) { R(0, 0, 8, 1, "#3a1f6a"); R(2, -3, 4, 3, "#3a1f6a"); R(3, -5, 2, 2, "#3a1f6a"); }
+      if (p.sombrero2) { R(1, -1, 6, 1, pal.a); R(2, -2, 4, 1, pal.a); }
+      if (p.baston) { R(dir > 0 ? 8 : -1, 1, 1, 11, "#5a3a20"); R(dir > 0 ? 8 : -1, -1, 2, 2, "#c06bff"); }
+      if (p.mochila) R(dir > 0 ? -1 : 8, 6, 1, 4, "#8a5a2b");
+      const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const g = cv.getContext("2d");
+      const lleno = (X, Y) => X >= 0 && Y >= 0 && X < SW && Y < SH && cel[Y][X];
+      g.fillStyle = "#120c20";
+      for (let Y = 0; Y < SH; Y++) for (let X = 0; X < SW; X++) if (!cel[Y][X] && (lleno(X - 1, Y) || lleno(X + 1, Y) || lleno(X, Y - 1) || lleno(X, Y + 1))) g.fillRect(X, Y, 1, 1);
+      for (let Y = 0; Y < SH; Y++) for (let X = 0; X < SW; X++) {
+        const c = cel[Y][X]; if (!c) continue;
+        let col = hex(c);
+        if (!lleno(X + 1, Y)) col = mezclaA(col, OSCURO, 0.3); else if (!lleno(X - 1, Y)) col = mezclaA(col, [255, 255, 255], 0.18);
+        if (!lleno(X, Y - 1)) col = mezclaA(col, [255, 255, 255], 0.12);
+        g.fillStyle = css(col); g.fillRect(X, Y, 1, 1);
+      }
+      return (p._spr[key] = cv);
+    }
+    function sprite(ctx, p, sx, sy, z) {
+      const paso = !p.sprite && p.estado === "anda" && Math.floor(p.fase * 6) % 2;
+      const bote = p.estado === "anda" ? (Math.floor(p.fase * 6) % 2) * z : p.id === "emperador" ? Math.round(Math.sin(p.fase * 2) * 0.5) * z : 0;
+      ctx.drawImage(postura(p, paso, p.dir), Math.round(sx - (4 + PAD_X) * z), Math.round(sy - (12 + PAD_Y) * z - bote), Math.round(SW * z), Math.round(SH * z));
+    }
+
+    function bocadillo(ctx, x, y, txt, z) {
+      ctx.font = `600 ${Math.max(11, Math.min(16, 3.4 * z))}px sans-serif`;
+      const w = ctx.measureText(txt).width + 14, h = Math.max(18, Math.min(26, 5.6 * z)), bx = Math.round(x - w / 2), by = Math.round(y - h);
+      ctx.fillStyle = "rgba(255,255,255,.94)"; ctx.fillRect(bx, by, w, h); ctx.fillRect(Math.round(x - 2), by + h, 4, 4);
+      ctx.fillStyle = "#1b1530"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, by + h / 2 + 1); ctx.textBaseline = "alphabetic";
+    }
+
+    // cam: { x, y, z } = centro de la vista en píxeles del mundo y zoom; W/H = tamaño del lienzo en píxeles de pantalla
+    function dibujar(ctx, cam, W, H, t = reloj) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = "#05030f"; ctx.fillRect(0, 0, W, H);
+      const z = cam.z, x0 = cam.x - W / 2 / z, y0 = cam.y - H / 2 / z, x1 = x0 + W / z, y1 = y0 + H / z;
+      const pant = (wx, wy) => { let dx = wx - cam.x; dx = envolver(dx + PW / 2, PW) - PW / 2; return [W / 2 + dx * z, H / 2 + (wy - cam.y) * z]; };
+      const luces = [];
+      // estrellas fuera del planeta (arriba y abajo del mapa)
+      if (y0 < 0 || y1 > PH) { ctx.fillStyle = "#ffffff"; for (let i = 0; i < 120; i++) { const sx = (hash3(i, 1, 1, 9) * W), sy = hash3(i, 2, 1, 9) * H; ctx.globalAlpha = 0.3 + 0.7 * hash3(i, 3, 1, 9); ctx.fillRect(sx, sy, 2, 2); } ctx.globalAlpha = 1; }
+      // trozos visibles del fondo
+      const cy0 = Math.max(0, Math.floor(y0 / CH)), cy1 = Math.min(Math.ceil(PH / CH) - 1, Math.floor(y1 / CH));
+      const lejos = z < 0.9, LJ = pint.deLejos(), KL = LJ.width / PW, vivo = z >= 1.6, zp = z * E, SF = spritesFauna();
+      let nuevos = 0;
+      for (let cy = cy0; cy <= cy1; cy++) for (let cx = Math.floor(x0 / CH); cx <= Math.floor(x1 / CH); cx++) {
+        const wx = cx * CH, wy = cy * CH, hY = Math.min(CH, PH - wy);
+        const dx = Math.round((wx - x0) * z), dy = Math.round((wy - y0) * z), dw = Math.ceil(CH * z) + 1, dh = Math.ceil(hY * z) + 1;
+        if (lejos || (!pint.tiene(cx, cy, vivo) && nuevos >= 2 && !cam.todo)) { ctx.drawImage(LJ, envolver(wx, PW) * KL, wy * KL, CH * KL, hY * KL, dx, dy, dw, dh); continue; }
+        if (!pint.tiene(cx, cy, vivo)) nuevos++;
+        const tr = pint.trozo(cx, cy, vivo);
+        ctx.drawImage(tr.cv, 0, 0, CH, hY, dx, dy, dw, dh);
+        for (const l of tr.luces) luces.push([l, wx - tr.X0]);
+      }
+      // brillos del agua que se mueven
+      if (z >= 2) {
+        for (let ty = Math.max(0, Math.floor(y0 / T)); ty <= Math.min(MH - 1, Math.floor(y1 / T)); ty++) for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++) {
+          const b = bioEn(mapa, tx, ty); if (b !== "agua" && b !== "hondo") continue;
+          const h = hash3(envolver(tx, MW), ty, 70, semilla); if (h > 0.12) continue;
+          const a = Math.sin(t * 2 + h * 60); if (a < 0.3) continue;
+          const [sx, sy] = pant(tx * T + 2 + h * 30 % 4, ty * T + 4);
+          ctx.globalAlpha = a; ctx.fillStyle = nocturnidad(envolver(tx, MW)) < 0.5 ? "#e8fffd" : "#6f8cff"; ctx.fillRect(sx, sy, 3 * z, z);
+        }
+        ctx.globalAlpha = 1;
+      }
+      // obras votadas (se añaden con los días)
+      for (const o of obras) { const L = LUGARES[o.lugar], [sx, sy] = pant(L.x + (o.dx || 0), L.y + (o.dy || 0)); if (sx < -80 || sx > W + 80 || sy < -80 || sy > H + 80) continue; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); edificios(ctx, [], { id: o.tipo }, 0, 0); ctx.restore(); }
+      // luces que palpitan (setas, cristales, faroles, palacio)
+      ctx.globalCompositeOperation = "lighter";
+      for (const [L, off] of luces) {
+        const [x, y] = pant(L.x + off, L.y); if (x < -80 || y < -80 || x > W + 80 || y > H + 80) continue;
+        const pulso = 0.55 + 0.25 * Math.sin(t * 1.7 + L.x * 0.13), rr = L.r * z;
+        ctx.globalAlpha = pulso; ctx.drawImage(halo(L.c), x - rr, y - rr, rr * 2, rr * 2);
+      }
+      // luciérnagas
+      for (const b of bichos) {
+        if (b.n < 0.6) continue;
+        const bx = b.x + Math.sin(t * 0.6 + b.f) * 20, by = b.y + Math.cos(t * 0.8 + b.f * 1.3) * 12, [x, y] = pant(bx, by);
+        if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
+        ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 3 + b.f); ctx.fillStyle = "#e8ff7a"; ctx.fillRect(x, y, Math.max(1, z), Math.max(1, z));
+      }
+      // espíritus de la noche: estelas de luz que dan vueltas
+      for (const e of espiritus) {
+        for (let k = 0; k < 8; k++) {
+          const a = t * e.v * 6 + e.f - k * 0.06, [x, y] = pant(e.cx + Math.cos(a) * e.R, e.cy + Math.sin(a * 1.3) * e.R * 0.5);
+          if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+          ctx.globalAlpha = 0.8 * (1 - k / 8); ctx.fillStyle = "#9ff6ff"; ctx.fillRect(x, y, 2 * z * (1 - k / 10), 2 * z * (1 - k / 10));
+        }
+      }
+      for (const polo of [14, MH - 14]) for (let k = 0; k < 3; k++) {
+        const yb = polo * T + (polo < MH / 2 ? 1 : -1) * k * 26;
+        for (let pasoA = z < 1 ? 64 : 16, wx = Math.floor(x0 / pasoA) * pasoA; wx < x1; wx += pasoA) {
+          const n = nocturnidad(Math.floor(envolver(wx, PW) / T)); if (n < 0.7) continue;
+          const ond = Math.sin(wx * 0.004 + t * 0.6 + k) * 30 + Math.sin(wx * 0.013 - t * 0.9) * 10, [x, y] = pant(wx, yb + ond);
+          if (y < -100 || y > H + 100) continue;
+          ctx.globalAlpha = 0.12 * (n - 0.7) / 0.3 * (0.6 + 0.4 * Math.sin(t + wx * 0.01 + k));
+          ctx.fillStyle = k === 1 ? "#7affc8" : "#9b6bff"; ctx.fillRect(x, y - 40 * z, pasoA * z + 1, 80 * z);
+        }
+      }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      // peces que saltan en el agua
+      if (z >= 1.2) for (const f of peces) {
+        const [x, y] = pant(f.x, f.y); if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
+        const u = ((t + f.f) % f.cada) / 0.9; if (u > 1.6) continue;
+        if (u <= 1) { const S = SF.pez[0], alto = Math.sin(u * Math.PI) * 9 * zp; ctx.save(); ctx.translate(x + (u - 0.5) * 12 * zp, y - alto); ctx.rotate((u - 0.5) * 1.6); ctx.drawImage(S.cv, -S.ax * zp, -S.ay * zp, S.cv.width * zp, S.cv.height * zp); ctx.restore(); }
+        const o = Math.min(1, u) * 6 * zp + 2; ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - u / 1.6)})`; ctx.lineWidth = Math.max(1, z * 0.5); ctx.strokeRect(x - o, y - o * 0.35, o * 2, o * 0.7);
+      }
+      // todo lo que está de pie (gente, animales y, de cerca, plantas que se mueven), ordenado por altura: lo de abajo, delante
+      const vis = [], cosas = [];
+      for (const p of gente) { const [x, y] = pant(p.x, p.y); p._sx = null; if (x > -20 * z && y > -20 * z && x < W + 20 * z && y < H + 20 * z) { vis.push([p, x, y]); cosas.push([y, 0, p, x]); } }
+      if (zp >= 0.9) for (const a of fauna) { const [x, y] = pant(a.x, a.y); if (x > -30 * z && y > -40 * z && x < W + 30 * z && y < H + 30 * z) cosas.push([a.vuela ? y + 1e5 : y, 1, a, x]); }
+      if (vivo) for (let cy = cy0; cy <= Math.min(Math.ceil(PH / CH) - 1, Math.floor((y1 + 40) / CH)); cy++) for (let cx = Math.floor((x0 - 20) / CH); cx <= Math.floor((x1 + 20) / CH); cx++) {
+        const off = cx * CH - envolver(cx * CH, PW);
+        for (const o of pint.objsDe(cx, cy)) { const [x, y] = pant(o[1] + off, o[2]); if (x > -40 * z && x < W + 40 * z && y > -4 * z && y < H + 44 * z) cosas.push([y, 2, o, x]); }
+      }
+      cosas.sort((a, b) => a[0] - b[0]);
+      for (const [y, tipo, c, x] of cosas) {
+        if (tipo === 2) { objetoVivo(ctx, c[0], c[1], c[2], x, y, z, t); continue; }
+        if (tipo === 1) {
+          if (c.vuela) { // medusa del aire: flota, con tentáculos que ondulan y su sombra en el suelo
+            const S = SF.medusa[0], yy = y - 30 + 0; const sube = (14 + Math.sin(t * 0.9 + c.fase) * 5) * zp, dx = Math.sin(t * 0.4 + c.fase) * 10 * zp, Y = y - 1e5 - sube, X = x + dx;
+            ctx.fillStyle = "rgba(10,6,24,.25)"; ctx.fillRect(X - 4 * zp, y - 1e5, 8 * zp, 2 * zp);
+            ctx.globalAlpha = 0.85; for (let k = 0; k < 4; k++) for (let j = 0; j < 6; j++) { ctx.fillStyle = j % 2 ? "#ff8fd8" : "#ffc8ee"; ctx.fillRect(X + (k * 2 - 3 + Math.sin(t * 3 + j * 0.8 + k) * 0.8) * zp, Y + j * zp * 1.2, zp, zp); }
+            ctx.globalAlpha = 1; ctx.drawImage(S.cv, X - S.ax * zp, Y - S.ay * zp - 2 * zp, S.cv.width * zp, S.cv.height * zp);
+            ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 2 + c.fase); const rr = 14 * zp; ctx.drawImage(halo("#ff8fd8"), X - rr, Y - 2 * zp - rr, rr * 2, rr * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+            continue;
+          }
+          const fr = SF[c.tipo], S = fr[c.mueve ? Math.floor(c.fase * (c.tipo === "lagarto" ? 14 : 7)) % fr.length : 0];
+          ctx.fillStyle = "rgba(10,6,24,.3)"; ctx.fillRect(Math.round(x - S.cv.width * 0.3 * zp), Math.round(y), Math.round(S.cv.width * 0.6 * zp), Math.max(1, Math.round(zp)));
+          const pace = !c.mueve && c.tipo !== "lagarto" && Math.sin(t * 0.7 + c.fase) > 0.6 ? zp : 0; // agachan la cabeza a comer
+          ctx.save(); ctx.translate(Math.round(x), Math.round(y + pace * 0)); if (c.dir < 0) ctx.scale(-1, 1);
+          ctx.drawImage(S.cv, Math.round(-S.ax * zp), Math.round(-S.ay * zp), Math.round(S.cv.width * zp), Math.round(S.cv.height * zp)); ctx.restore();
+          if (c.tipo === "ciervo" || c.tipo === "babosa") { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t * 2 + c.fase); const rr = (c.tipo === "ciervo" ? 16 : 8) * zp; ctx.drawImage(halo(c.tipo === "ciervo" ? "#5fd8ff" : "#c06bff"), x - rr, y - 5 * zp - rr, rr * 2, rr * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+          continue;
+        }
+        const p = c;
+        p._sx = x; p._sy = y; p._z = zp;
+        if (zp < 0.9) { ctx.fillStyle = p.id === "emperador" ? "#ffd23f" : (p.pal && p.pal.c) || "#ffffff"; ctx.fillRect(Math.round(x - 1.5), Math.round(y - 5), 3, 5); continue; }
+        ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp)));
+        sprite(ctx, p, x, y, zp);
+      }
+      // bandadas: pájaros de día y murciélagos de noche, con su sombra en el suelo
+      if (z >= 0.6) for (const b of voladores) {
+        const wx0 = envolver(b.x0 + b.v * t, PW), n = nocturnidad(Math.floor(wx0 / T));
+        if (b.tipo === "pajaro" ? n > 0.45 : n < 0.55) continue;
+        const fr = SF[b.tipo], dirb = b.v > 0 ? 1 : -1;
+        for (let i = 0; i < b.n; i++) {
+          const fila = Math.ceil(i / 2), lado = i % 2 ? 1 : -1, wx = wx0 - dirb * fila * 14, wy = b.y + lado * fila * 9 + Math.sin(t * 1.5 + b.f + i) * 3;
+          const [x, y] = pant(wx, wy); if (x < -40 || y < -80 || x > W + 40 || y > H + 60) continue;
+          ctx.fillStyle = "rgba(10,6,24,.18)"; ctx.fillRect(x - 3 * zp, y + 26 * zp, 6 * zp, 2 * zp);
+          const S = fr[Math.floor(t * 6 + i * 0.7 + b.f) % 2]; ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (dirb < 0) ctx.scale(-1, 1); ctx.drawImage(S.cv, Math.round(-S.ax * zp), Math.round(-S.ay * zp), Math.round(S.cv.width * zp), Math.round(S.cv.height * zp)); ctx.restore();
+        }
+      }
+      // naves de día, con volumen, su sombra y luces que parpadean
+      for (const n of naves) {
+        const wx = envolver(n.x0 + n.v * t, PW); if (nocturnidad(Math.floor(wx / T)) > 0.45) continue;
+        const [x, y] = pant(wx, n.y); if (x < -60 || y < -80 || x > W + 60 || y > H + 60) continue;
+        const S = SF[["nave0", "nave1", "ovni"][n.tipo]][0], f = n.v > 0 ? 1 : -1, yy = y - 26 * z + Math.sin(t * 2 + n.f) * z * 1.5;
+        ctx.fillStyle = "rgba(10,6,24,.25)"; ctx.fillRect(x - S.cv.width * 0.35 * z, y, S.cv.width * 0.7 * z, 2.5 * z);
+        ctx.save(); ctx.translate(Math.round(x), Math.round(yy)); if (f < 0) ctx.scale(-1, 1);
+        ctx.drawImage(S.cv, Math.round(-S.ax * z), Math.round(-S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z));
+        if (n.tipo === 2) for (let k = 0; k < 5; k++) { ctx.fillStyle = Math.floor(t * 4) % 5 === k ? "#ffd23f" : "#5a5e6a"; ctx.fillRect(Math.round((-8 + k * 4) * z), Math.round(-2 * z), Math.ceil(z), Math.ceil(z)); }
+        ctx.restore();
+        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(t * 9 + n.f);
+        const ex = x - f * (S.ax + 1) * z, rr = 8 * z; ctx.drawImage(halo(n.tipo === 2 ? "#7ae8c8" : "#ff9a3a"), (n.tipo === 2 ? x : ex) - rr, yy - 3 * z - rr, rr * 2, rr * 2);
+        if (n.tipo === 2) { ctx.globalAlpha = 0.12; ctx.fillStyle = "#7affd8"; ctx.beginPath(); ctx.moveTo(x - 3 * z, yy); ctx.lineTo(x + 3 * z, yy); ctx.lineTo(x + 9 * z, y); ctx.lineTo(x - 9 * z, y); ctx.fill(); } // rayo del ovni
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      }
+      // iconos de lo que hacen, bocadillos y nombres de los lugares
+      ctx.textAlign = "center";
+      if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - 16 * zp); }
+      if (zp >= 1.8) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - 17 * zp, p.dice, zp);
+      for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp))}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - 17 * zp); }
+      if (z <= 3) for (const L of LUGARES_T) {
+        const [x, y] = pant(L.tx * T, L.ty * T - (L.id === "palacio" ? 70 : 40)); if (x < -150 || x > W + 150 || y < -40 || y > H + 40) continue;
+        ctx.font = `800 ${Math.round(12 + 3 * Math.min(3, z))}px sans-serif`; const w = ctx.measureText(L.nombre).width + 18;
+        ctx.fillStyle = "rgba(8,5,22,.72)"; ctx.fillRect(x - w / 2, y - 14, w, 24); ctx.fillStyle = L.id === "palacio" ? "#ffd23f" : "#ffffff"; ctx.fillText(L.nombre, x, y + 4);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // ¿quién hay bajo el puntero? (en píxeles de pantalla, tras dibujar)
+    function quien(x, y) {
+      let mejor = null, md = 1e9;
+      for (const p of gente) {
+        if (p._sx == null) continue;
+        const z = p._z, dx = x - p._sx, dy = y - (p._sy - 6 * z);
+        if (Math.abs(dx) < Math.max(5 * z, 8) && Math.abs(dy) < Math.max(8 * z, 10)) { const d = dx * dx + dy * dy; if (d < md) { md = d; mejor = p; } }
+      }
+      return mejor;
+    }
+
+    return {
+      PW, PH, LUGARES, gente, fauna, naves, paso, dibujar, quien, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
+      reloj: () => reloj,
+      lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
+      // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
+      irA(t) { while (reloj < t - 1e-6) paso(Math.min(1 / 30, t - reloj)); },
+    };
+  }
+
+  window.PlanetaMotor = { crear, T, MW, MH };
+})();

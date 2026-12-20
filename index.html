@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planeta desde Cero 🪐</title>
+<meta name="description" content="Un planeta en pixel art donde cada seguidor de @planetadesdecero vive como una personita. Busca tu casa.">
+<meta property="og:title" content="Planeta desde Cero 🪐">
+<meta property="og:description" content="Cada seguidor es un habitante. Busca tu casa en el planeta.">
+<meta property="og:image" content="avatar.png">
+<link rel="icon" href="avatar.png">
+<link rel="stylesheet" href="css/planeta.css">
+<style>
+  /* Lo mínimo del panel que usa la sección Planeta, para la web pública (solo mirar) */
+  :root { --linea: #2a2440; --arriba-h: 64px; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05030f; color: #fff; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
+  .cab { height: var(--arriba-h); display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+  .cab img { width: 40px; height: 40px; border-radius: 50%; }
+  .cab h1 { font-size: 18px; margin: 0; }
+  .cab p { margin: 0; font-size: 13px; color: #cfc8ff; }
+  .cab a { margin-left: auto; padding: 9px 14px; border-radius: 99px; background: linear-gradient(90deg, #f58529, #dd2a7b, #8134af); color: #fff; font-weight: 800; text-decoration: none; white-space: nowrap; font-size: 14px; }
+  #app { padding: 0 12px 12px; }
+  .pl-marco { height: calc(100dvh - var(--arriba-h) - 12px) !important; }
+  .boton { font: inherit; font-weight: 700; border: 1px solid; border-radius: 99px; padding: 0 14px; cursor: pointer; }
+  .boton.peq { font-size: 14px; }
+  .campo { font: inherit; border: 1px solid; border-radius: 10px; padding: 0 12px; }
+  .vacio { text-align: center; padding: 80px 20px; color: #cfc8ff; }
+  @media (max-width: 760px) { .cab p { display: none; } .cab h1 { font-size: 16px; } .pl-marco { height: calc(100dvh - var(--arriba-h) - 12px) !important; } }
+</style>
+</head>
+<body>
+<header class="cab">
+  <img src="avatar.png" alt="">
+  <div><h1>Planeta desde Cero 🪐</h1><p>Cada seguidor vive aquí. Comenta «ME APUNTO» y vivirás con tu nombre.</p></div>
+  <a href="https://www.instagram.com/planetadesdecero/" target="_blank" rel="noopener">Seguir en Instagram</a>
+</header>
+<main id="app"></main>
+<script>
+  // Lo poco del panel que necesita la sección Planeta (planeta.js es el mismo archivo que en el panel)
+  window.App = {
+    esc: (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
+    num: (n) => Number(n || 0).toLocaleString("es-ES"),
+    api: async () => { const r = await fetch("datos.json?v=" + Date.now()); if (!r.ok) throw new Error("No se han podido cargar los datos"); return r.json(); },
+    ui: { vacio: ({ titulo, texto }) => `<div class="vacio"><h2>${titulo}</h2><p>${texto}</p></div>` },
+    seccion: (s) => { const el = document.getElementById("app"); s.pintar(el, { nueva: true }); },
+  };
+</script>
+<script src="js/planeta-motor.js"></script>
+<script src="js/planeta.js"></script>
+</body>
+</html>

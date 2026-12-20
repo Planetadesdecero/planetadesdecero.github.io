@@ -1,0 +1,35 @@
+/* Sección «Planeta» (panel/js/planeta.js): el lienzo ocupa todo; los controles flotan encima. Solo variables de base.css. */
+.pl-marco { position: relative; height: calc(100dvh - var(--arriba-h, 90px) - 40px); min-height: 420px; border-radius: 18px; overflow: hidden; background: #05030f; border: 1px solid var(--linea); }
+.pl-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; image-rendering: pixelated; cursor: grab; }
+.pl-hud { position: absolute; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+.pl-chip { padding: 6px 12px; border-radius: 99px; background: rgba(5, 3, 15, .72); color: #fff; font-weight: 700; font-size: 14px; border: 1px solid rgba(255, 255, 255, .15); backdrop-filter: blur(4px); }
+.pl-chip.tenue { font-weight: 500; color: #cfc8ff; }
+.pl-ir { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 280px); }
+.pl-zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.pl-zoom .boton, .pl-ir .boton { background: rgba(5, 3, 15, .72); color: #fff; border-color: rgba(255, 255, 255, .2); min-height: 40px; }
+.pl-zoom .boton { width: 44px; font-size: 20px; padding: 0; }
+.pl-mini { position: absolute; right: 12px; bottom: 12px; width: 240px; height: 113px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); cursor: pointer; background: #05030f; }
+.pl-ficha { position: absolute; z-index: 2; min-width: 150px; max-width: 240px; padding: 8px 12px; border-radius: 12px; background: rgba(12, 8, 30, .92); color: #fff; border: 1px solid #ffd23f55; pointer-events: none; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); }
+.pl-ficha b { font-size: 15px; }
+.pl-ficha span { font-size: 13px; color: #d9d2ff; }
+.pl-ficha small { font-size: 12px; color: #aaa3cc; }
+.pl-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #ffd23f; color: #2a1c00; font-size: 11px; font-weight: 700; }
+@media (max-width: 760px) { .pl-marco { height: calc(100dvh - 170px); border-radius: 12px; } .pl-mini { width: 150px; height: 71px; } .pl-ir { max-width: calc(100% - 175px); } .pl-ir .boton { font-size: 12px; } }
+.pl-ficha[hidden] { display: none; }
+.pl-sel { min-height: 40px; width: auto; max-width: 210px; background: rgba(5, 3, 15, .72); color: #fff; border-color: rgba(255, 255, 255, .2); border-radius: 99px; padding: 0 14px; }
+/* Listado de habitantes (panel a la derecha; en el móvil, hoja de abajo) */
+.pl-lista { position: absolute; z-index: 3; top: 64px; right: 66px; bottom: 140px; width: 320px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: rgba(12, 8, 30, .94); color: #fff; border: 1px solid rgba(255, 255, 255, .15); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.pl-lista[hidden] { display: none; }
+.pl-lista-cab { display: flex; align-items: center; justify-content: space-between; font-size: 17px; }
+.pl-lista-cab .boton { min-height: 34px; width: 34px; padding: 0; background: transparent; color: #fff; border-color: rgba(255, 255, 255, .2); }
+.pl-buscar, .pl-filtro { min-height: 40px; background: rgba(255, 255, 255, .07); color: #fff; border-color: rgba(255, 255, 255, .18); }
+.pl-filtro option { color: #000; }
+.pl-filas { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pl-filas h4 { margin: 10px 4px 4px; font-size: 13px; color: #ffd23f; display: flex; justify-content: space-between; }
+.pl-filas h4 span { color: #aaa3cc; font-weight: 600; }
+.pl-fila { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: #fff; text-align: left; cursor: pointer; font: inherit; }
+.pl-fila:hover, .pl-fila.activa { background: rgba(255, 210, 63, .14); }
+.pl-fila b { font-size: 14px; }
+.pl-fila small { font-size: 12px; color: #aaa3cc; }
+.pl-nadie { color: #aaa3cc; text-align: center; margin-top: 20px; }
+@media (max-width: 760px) { .pl-lista { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 62%; } }
