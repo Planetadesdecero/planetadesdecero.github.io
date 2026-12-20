@@ -491,6 +491,10 @@
     herrero: { lugar: "dia", tareas: [["forja una espada", "🔨"], ["aviva la fragua", "🔥"]] },
     cazador: { lugar: "pantano", tareas: [["sigue un rastro", "🏹"], ["espera escondido", "🌾"]] },
     cientifico: { lugar: "cristal", tareas: [["analiza un cristal", "🔬"], ["apunta datos", "📋"], ["mezcla líquidos", "🧪"]] },
+    // dos bandos de guerreros: los imperiales (junto al palacio, yelmo rojo y dorado) y los mercenarios (por libre, en las Ruinas, con capucha)
+    imperial: { lugar: "palacio", radio: 120, gorro: "yelmo", tareas: [["marcha en formación", "🥁"], ["jura lealtad al Emperador", "👑"], ["entrena con la lanza", "🔱"], ["pule su armadura", "✨"]] },
+    mercenario: { lugar: "ruinas", radio: 140, gorro: "capucha", tareas: [["afila su espada", "🗡️"], ["cuenta su paga", "💰"], ["busca un encargo", "📜"], ["explora las Ruinas", "🏚️"]] },
+    pirata: { lugar: "puerto", gorro: "pirata", tareas: [["busca un tesoro", "🏴‍☠️"], ["mira por el catalejo", "🔭"], ["canta una canción de mar", "🎶"]] },
     musico: { lugar: "noche", tareas: [["toca el laúd", "🎶"], ["canta junto al fuego", "🎤"]] },
   };
   const FRASES = {
@@ -748,6 +752,9 @@
       if (p.gorro === "gorra") { R(1, -1, 6, 2, "#2f7fbf"); R(dir > 0 ? 6 : -1, 0, 3, 1, "#1f5f9f"); }
       if (p.gorro === "minero") { R(1, -1, 6, 2, "#ffd23f"); R(dir > 0 ? 5 : 2, -1, 1, 1, "#ffffff"); }
       if (p.gorro === "mago") { R(0, 0, 8, 1, "#2a3f8e"); R(2, -3, 4, 3, "#2a3f8e"); R(3, -5, 2, 2, "#2a3f8e"); R(3, -2, 1, 1, "#ffd23f"); }
+      if (p.gorro === "yelmo") { R(1, -1, 6, 2, "#d4af37"); R(2, -2, 4, 1, "#e8c860"); R(3, -4, 2, 2, "#c42a3f"); R(dir > 0 ? 4 : 1, -5, 3, 1, "#c42a3f"); R(3, 7, 2, 1, "#c42a3f"); }
+      if (p.gorro === "capucha") { R(0, -1, 8, 3, "#4a1f2a"); R(1, -2, 6, 1, "#4a1f2a"); R(dir > 0 ? 0 : 7, 2, 1, 3, "#4a1f2a"); R(1, -1, 6, 1, "#6a2f3a"); }
+      if (p.gorro === "pirata") { R(0, 0, 8, 1, "#1a1a22"); R(1, -2, 6, 2, "#1a1a22"); R(3, -2, 2, 1, "#ffffff"); R(dir > 0 ? 5 : 2, 2, 2, 1, "#1a1a22"); }
       if (p.gorro === "cocinero") { R(1, -3, 6, 3, "#ffffff"); R(2, -4, 4, 1, "#ffffff"); }
       if (p.baston) { R(dir > 0 ? 8 : -1, 1, 1, 11, "#5a3a20"); R(dir > 0 ? 8 : -1, -1, 2, 2, "#c06bff"); }
       if (p.mochila) R(dir > 0 ? -1 : 8, 6, 1, 4, "#8a5a2b");
