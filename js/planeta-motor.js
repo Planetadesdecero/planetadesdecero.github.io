@@ -267,6 +267,26 @@
         break;
       case "cristal": objeto(g, "cristalG", x, y - 2, luces); objeto(g, "cristalG", x - 16, y + 6, luces); objeto(g, "cristal", x + 14, y + 4, luces); break;
       case "pantano": objeto(g, "setaG", x, y, luces); objeto(g, "setaG", x - 18, y + 8, luces); objeto(g, "seta", x + 14, y + 6, luces); break;
+      // ── obras que se construyen votando o al llegar a una meta (estado.obras) ──
+      case "colonia_dia": [[-18, -6], [16, -10], [0, 14]].forEach(([a, b], i) => tienda(a, b, i % 2 ? "#f2ead2" : "#e8c070", "#c98c2e")); hoguera(-2, 2, "#ffb23f"); cilindro(g, x + 26, y - 22, 2, 22, "#8a5a2b", false); r(28, -22, 9, 6, "#c42a3f"); r(28, -22, 3, 6, "#e04a5f"); break;
+      case "colonia_noche": [[-18, -6], [16, -10], [0, 14]].forEach(([a, b], i) => tienda(a, b, i % 2 ? "#3b2a5a" : "#2a3f6a", "#6a3fa0")); farol(-28, 8); farol(26, 10); hoguera(-2, 2, "#b06bff"); break;
+      case "mercado":
+        [[-24, 0, "#c42a3f"], [0, -4, "#2f7fbf"], [24, 0, "#e0a020"]].forEach(([a, b, c]) => { sombra(a - 8, b, 16, 3); caja(a - 8, b, 16, 6, 2, "#8a5a2b"); for (let k = 0; k < 16; k += 4) r(a - 8 + k, b - 13, 2, 5, c); r(a - 8, b - 13, 16, 1, c); r(a - 9, b - 8, 18, 1, "#f2ead2"); [[a - 5, "#ff7a3a"], [a, "#7fbf4a"], [a + 4, "#ffd23f"]].forEach(([q, f]) => r(q, b - 8, 2, 2, f)); });
+        break;
+      case "torre_magia": sombra(-8, 0, 18, 6); torre(-7, 0, 14, 40, "#3d2f6b"); cono(g, x, y - 40, 18, 12, "#6a3fa0"); ventanas(-2, -30, 1, 8, "#c06bff", "#9b6bff"); ventanas(-2, -16, 1, 8, "#c06bff"); esfera(g, x, y - 58, 3, 3, "#e0b0ff", 2, { contorno: false }); luz(0, -58, 34, "#b06bff"); break;
+      case "faro": sombra(-7, 0, 16, 8); for (let k = 0; k < 6; k++) cilindro(g, x - 6 + (k >> 2), y - 6 - k * 6, 12 - (k >> 1), 6, k % 2 ? "#c42a3f" : "#f2f2f2"); caja(-7, -40, 14, 6, 2, "#5a5a6a"); r(-4, -46, 8, 6, "#ffe9a0"); cono(g, x, y - 48, 12, 6, "#3a3a44"); luz(0, -43, 46, "#ffe27a"); break;
+      case "nave_varada": sombra(-30, 6, 60, 5); caja(-26, 2, 52, 12, 6, "#c9c9d3", "#e8e8f0"); r(-20, -6, 8, 4, "#5fc8ff"); r(-6, -6, 8, 4, "#5fc8ff"); r(8, -6, 8, 4, "#5fc8ff"); cono(g, x + 34, y - 4, 10, 10, "#b8b8c8"); r(-32, -4, 6, 4, "#ff7a3a"); r(-20, 2, 3, 6, "#6a6a7a"); r(16, 2, 3, 6, "#6a6a7a"); luz(-30, -2, 14, "#ff9a3a"); break;
+      case "invernadero": sombra(-14, 2, 30, 5); caja(-15, 2, 30, 4, 2, "#8a8a9a"); for (let k = 0; k < 12; k++) { const w = Math.round(Math.sqrt(1 - (k / 12) ** 2) * 14); r(-w, -2 - k, w * 2, 1, k % 3 ? "rgba(170,240,220,.75)" : "rgba(220,255,245,.9)"); } [[-8, "#5fbf4f"], [-2, "#ff6fae"], [5, "#5fbf4f"], [10, "#9b6bff"]].forEach(([a, c]) => r(a, -6, 3, 4, c)); break;
+      case "granja":
+        for (let f = 0; f < 4; f++) for (let k = 0; k < 9; k++) { r(-30 + k * 6, -10 + f * 7, 5, 4, "#7a5a32"); r(-29 + k * 6, -11 + f * 7, 3, 2, f % 2 ? "#5fbf4f" : "#e8c040"); }
+        caja(24, 8, 16, 12, 4, "#b8402f", "#8a2f22"); r(30, 2, 5, 6, "#3a1f18"); break;
+      case "portal": for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2; objeto(g, k % 3 ? "cristal" : "cristalG", x + Math.round(Math.cos(a) * 22), y + Math.round(Math.sin(a) * 9), luces); if (k > 6) break; } for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2; r(Math.round(Math.cos(a) * 16), Math.round(Math.sin(a) * 22) - 24, 2, 2, k % 2 ? "#7af0ff" : "#c06bff"); } luz(0, -24, 40, "#7af0ff"); break;
+      case "estatua": sombra(-8, 4, 18, 6); caja(-9, 4, 18, 8, 3, "#8f85a8", "#b8afcf"); caja(-6, -4, 12, 3, 2, "#a89ec0"); for (let j = 0; j < 12; j++) r(-4 + (j > 2 ? 0 : 1), -7 - 20 + j * 1.6, 8 - (j > 2 ? 0 : 2), 2, j < 2 ? "#ffd23f" : "#d4af37"); r(-1, -22, 2, 1, "#120c20"); luz(0, -18, 18, "#ffd23f"); break;
+      case "hoguera_grande": hoguera(0, 0, "#ffb23f"); hoguera(-4, 3, "#ff8a2a"); hoguera(4, 3, "#ffd23f"); luz(0, -6, 40, "#ffb23f"); [[-14, 6], [14, 6], [0, 12]].forEach(([a, b]) => cilindro(g, x + a - 4, y + b - 2, 8, 2, "#6a4528")); break;
+      case "casas": [[-24, -6], [4, -12], [-8, 14], [26, 10]].forEach(([a, b]) => { sombra(a - 8, b, 18, 5); caja(a - 8, b, 16, 11, 4, "#b8afcf", "#8a4a3a"); r(a - 2, b - 6, 4, 6, "#3a2a20"); r(a + 4, b - 9, 3, 3, "#ffd76b"); }); break;
+      case "muralla": for (let k = -7; k <= 7; k++) { if (Math.abs(k) < 2) continue; caja(k * 14 - 7, 58, 14, 10, 4, "#8f85a8", "#b8afcf"); r(k * 14 - 7, 44, 4, 4, "#8f85a8"); r(k * 14 + 1, 44, 4, 4, "#8f85a8"); } break;
+      case "ciudad": [[-50, -20], [-20, -30], [20, -28], [50, -18], [-40, 20], [0, 26], [40, 22]].forEach(([a, b], i) => { sombra(a - 10, b, 20, 8); caja(a - 10, b, 20, 18 + (i % 3) * 8, 5, i % 2 ? "#d9d2c0" : "#b8afcf", "#8a4a3a"); ventanas(a - 6, b - 14, 3, 5, "#7ad7ff"); }); break;
+      case "puerto_espacial": caja(-40, 10, 80, 4, 10, "#9a9aa8", "#c9c9d3"); for (let k = -30; k <= 30; k += 12) r(k, 2, 6, 2, "#ffd23f"); torre(40, 10, 8, 50, "#d9d9e3"); r(41, -44, 6, 4, "#ff4a5a"); luz(44, -42, 16, "#ff4a5a"); break;
       case "ruinas":
         [[-30, -10], [-18, -14], [-6, -16], [6, -16], [18, -14]].forEach(([a, b], i) => objeto(g, i % 2 ? "columnaRota" : "columna", x + a, y + b, luces));
         sombra(-14, 22, 28, 6); caja(-14, 22, 28, 16, 4, "#4a4566", "#6a6585"); r(-9, 9, 18, 12, "#1a1528"); r(-2, 12, 4, 4, "#5fe8ff"); r(-1, 13, 1, 1, "#ffffff"); luz(0, 14, 18, "#5fe8ff"); // puerta sellada
@@ -275,7 +295,9 @@
   }
 
   // ── el fondo por trozos ──
-  function pintor(m, seed) {
+  function pintor(m, seed, obras = []) {
+    const OBRAS = obras.map((o) => { const L = LUGARES[o.lugar]; return { ...o, x: L.x + (o.dx || 0), y: L.y + (o.dy || 0) }; });
+    const cercaDeObra = (tx, ty) => OBRAS.some((o) => distX(tx * T, o.x, PW) < 70 && Math.abs(ty * T - o.y) < 55);
     const cache = new Map(), orden = [];
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
     function trozo(cx, cy, vivo) {
@@ -310,7 +332,7 @@
       const objs = [];
       for (let ty = ty0; ty < ty0 + tn + 4 && ty < MH; ty++) for (let tx = tx0 - 2; tx < tx0 + tn + 2; tx++) {
         const tw = envolver(tx, MW), h = hash3(tw, ty, 50, seed); if (h > 0.5) continue;
-        if (LUGARES_T.some((L) => distX(tx, L.tx, MW) < L.r * 0.7 && Math.abs(ty - L.ty) < L.r * 0.6)) continue;
+        if (LUGARES_T.some((L) => distX(tx, L.tx, MW) < L.r * 0.7 && Math.abs(ty - L.ty) < L.r * 0.6) || cercaDeObra(tw, ty)) continue;
         const k2 = objetoDe(bioEn(m, tw, ty), nocturnidad(tw), h, hash3(tw, ty, 51, seed));
         if (k2) objs.push([k2, tx * T + 4 + (((h * 977) | 0) % 3) - 1, ty * T + 7]);
       }
@@ -326,6 +348,11 @@
         const x = L.tx * T + off, y = L.ty * T;
         if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - 90 > Y0 + CH) continue;
         edificios(g, lucesObj, L, x, y);
+      }
+      for (const o of OBRAS) for (const off of [-PW, 0, PW]) {
+        const x = o.x + off, y = o.y;
+        if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - 90 > Y0 + CH) continue;
+        edificios(g, lucesObj, { id: o.tipo }, x, y);
       }
       for (const l of lucesObj) if (l.x >= X0 && l.x < X0 + CH && l.y >= Y0 && l.y < Y0 + CH) luces.push(l);
       const t = { cv, luces, X0, Y0, objs: dentro };
@@ -352,7 +379,7 @@
       const out = [], tx0 = cx * (CH / T), ty0 = cy * (CH / T), tn = CH / T;
       for (let ty = ty0; ty < ty0 + tn && ty < MH; ty++) for (let tx = tx0; tx < tx0 + tn; tx++) {
         const h = hash3(tx, ty, 50, seed); if (h > 0.5) continue;
-        if (LUGARES_T.some((L) => distX(tx, L.tx, MW) < L.r * 0.7 && Math.abs(ty - L.ty) < L.r * 0.6)) continue;
+        if (LUGARES_T.some((L) => distX(tx, L.tx, MW) < L.r * 0.7 && Math.abs(ty - L.ty) < L.r * 0.6) || cercaDeObra(tx, ty)) continue;
         const k2 = objetoDe(bioEn(m, tx, ty), nocturnidad(tx), h, hash3(tx, ty, 51, seed));
         if (k2) out.push([k2, tx * T + 4 + (((h * 977) | 0) % 3) - 1, ty * T + 7]);
       }
@@ -468,7 +495,8 @@
 
   function crear({ estado = {}, semilla = 20261220 } = {}) {
     const mapa = generar(semilla);
-    const pint = typeof document !== "undefined" ? pintor(mapa, semilla) : null;
+    const obras = (estado.obras || []).filter((o) => o && LUGARES[o.lugar]);
+    const pint = typeof document !== "undefined" ? pintor(mapa, semilla, obras) : null;
     if (pint) setTimeout(() => pint.deLejos(), 300); // el mapa de lejos, ya listo antes de alejarse
     const andable = (x, y) => {
       const b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T));
@@ -487,7 +515,8 @@
     // un habitante por seguidor: primero los apuntados con su nombre, el resto con nombre inventado
     const nombrados = (estado.habitantes || []).filter((h) => h && h.nombre);
     const total = Math.max(nombrados.length, Number(estado.seguidores) || 0);
-    const pueblos = LUGARES_T.filter((L) => L.peso), suma = pueblos.reduce((a, L) => a + L.peso, 0);
+    const conColonia = new Set((estado.obras || []).filter((o) => /^colonia/.test(o.tipo)).map((o) => o.lugar));
+    const pueblos = LUGARES_T.filter((L) => L.peso || conColonia.has(L.id)).map((L) => ({ ...L, peso: L.peso || 1.2 })), suma = pueblos.reduce((a, L) => a + L.peso, 0);
     for (let i = 0; i < total; i++) {
       const rr = rng(semilla * 31 + i * 7919);
       let q = rr() * suma, L = pueblos[0]; for (const c of pueblos) { if ((q -= c.peso) <= 0) { L = c; break; } }
@@ -505,7 +534,6 @@
     for (let i = 0; i < 14; i++) naves.push({ y: (30 + r() * (MH - 60)) * T, v: (r() < 0.5 ? -1 : 1) * (40 + r() * 50), x0: r() * PW, tipo: i % 3, f: r() * 10 });
     const espiritus = [];
     for (let i = 0; i < 10; i++) espiritus.push({ cx: (NOCHE_X + (r() - 0.5) * MW * 0.4) * T, cy: (40 + r() * (MH - 80)) * T, R: 60 + r() * 140, v: 0.05 + r() * 0.08, f: r() * 10 });
-    const obras = (estado.obras || []).filter((o) => o && LUGARES[o.lugar]);
 
     const rf = rng(semilla + 404), fauna = [], voladores = [], peces = [];
     const sitio = (ok, intentos = 400) => { for (let k = 0; k < intentos; k++) { const tx = (rf() * MW) | 0, ty = 12 + ((rf() * (MH - 24)) | 0); if (ok(bioEn(mapa, tx, ty), nocturnidad(tx))) return [tx * T + 4, ty * T + 4]; } return null; };
@@ -666,8 +694,6 @@
         }
         ctx.globalAlpha = 1;
       }
-      // obras votadas (se añaden con los días)
-      for (const o of obras) { const L = LUGARES[o.lugar], [sx, sy] = pant(L.x + (o.dx || 0), L.y + (o.dy || 0)); if (sx < -80 || sx > W + 80 || sy < -80 || sy > H + 80) continue; ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); edificios(ctx, [], { id: o.tipo }, 0, 0); ctx.restore(); }
       // luces que palpitan (setas, cristales, faroles, palacio)
       ctx.globalCompositeOperation = "lighter";
       for (const [L, off] of luces) {
