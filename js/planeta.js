@@ -63,7 +63,7 @@
       if (!p) { ficha.hidden = true; return; }
       const noche = motor.nocturnidad(p.x) > 0.5;
       const donde = motor.lugarDe(p.x, p.y);
-      ficha.innerHTML = `<b>${esc(p.nombre)}</b>${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}<span>${esc(p.especial ? p.rol : `Habitante de ${noche ? "la noche" : "el día"}`)}</span>${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>`;
+      ficha.innerHTML = `<b>${esc(p.nombre)}</b>${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : `Habitante de ${noche ? "la noche" : "el día"}`)}</span>${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>`;
       ficha.hidden = false;
       const r = cv.getBoundingClientRect(), fw = ficha.offsetWidth;
       ficha.style.left = `${Math.min(r.width - fw - 8, Math.max(8, mx / dpr - fw / 2))}px`;
@@ -132,7 +132,7 @@
       }
       const orden = [...Object.values(motor.LUGARES).map((L) => L.nombre), SIN].filter((n) => grupos.has(n));
       filas.innerHTML = orden.length ? orden.map((n) => `<h4>${esc(n)} <span>${grupos.get(n).length}</span></h4>` + grupos.get(n).sort((a, b) => rango(a) - rango(b) || a.nombre.localeCompare(b.nombre)).map((p) =>
-        `<button class="pl-fila${p === seguir ? " activa" : ""}" data-id="${esc(p.id)}"><b>${p.id === "emperador" ? "👑 " : p.leal ? "🛡️ " : ""}${esc(p.nombre)}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}</b><small>${esc(p.especial ? p.rol : haciendo(p))}</small></button>`).join("")).join("")
+        `<button class="pl-fila${p === seguir ? " activa" : ""}" data-id="${esc(p.id)}"><b>${p.id === "emperador" ? "👑 " : p.leal ? "🛡️ " : ""}${esc(p.nombre)}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}</b><small>${esc(p.especial ? p.rol : p.oficio ? `${p.rol} · ${haciendo(p).toLowerCase()}` : haciendo(p))}</small></button>`).join("")).join("")
         : `<p class="pl-nadie">Nadie por aquí todavía.</p>`;
       verLista.textContent = `👥 Habitantes (${motor.gente.length})`;
     };

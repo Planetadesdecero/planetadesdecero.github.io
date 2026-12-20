@@ -287,6 +287,13 @@
       case "muralla": for (let k = -7; k <= 7; k++) { if (Math.abs(k) < 2) continue; caja(k * 14 - 7, 58, 14, 10, 4, "#8f85a8", "#b8afcf"); r(k * 14 - 7, 44, 4, 4, "#8f85a8"); r(k * 14 + 1, 44, 4, 4, "#8f85a8"); } break;
       case "ciudad": [[-50, -20], [-20, -30], [20, -28], [50, -18], [-40, 20], [0, 26], [40, 22]].forEach(([a, b], i) => { sombra(a - 10, b, 20, 8); caja(a - 10, b, 20, 18 + (i % 3) * 8, 5, i % 2 ? "#d9d2c0" : "#b8afcf", "#8a4a3a"); ventanas(a - 6, b - 14, 3, 5, "#7ad7ff"); }); break;
       case "puerto_espacial": caja(-40, 10, 80, 4, 10, "#9a9aa8", "#c9c9d3"); for (let k = -30; k <= 30; k += 12) r(k, 2, 6, 2, "#ffd23f"); torre(40, 10, 8, 50, "#d9d9e3"); r(41, -44, 6, 4, "#ff4a5a"); luz(44, -42, 16, "#ff4a5a"); break;
+      // ── la ciudad que crece sola con los habitantes: tiendas → casas → edificios ──
+      case "tienda_dia": tienda(0, 0, (x + y) % 2 ? "#f2ead2" : "#e8c070", "#c98c2e"); break;
+      case "tienda_noche": tienda(0, 0, (x + y) % 2 ? "#3b2a5a" : "#2a3f6a", "#6a3fa0"); break;
+      case "casa_dia": sombra(-8, 0, 18, 5); caja(-8, 0, 16, 11, 4, "#e8d9b0", (x + y) % 3 ? "#c9662f" : "#2f8f9f"); r(-2, -6, 4, 6, "#3a2a20"); r(4, -9, 3, 3, "#7ad7ff"); break;
+      case "casa_noche": sombra(-8, 0, 18, 5); caja(-8, 0, 16, 11, 4, "#4a3f6a", (x + y) % 3 ? "#6a3fa0" : "#2a5f8e"); r(-2, -6, 4, 6, "#120c20"); r(4, -9, 3, 3, "#ffd76b"); luz(5, -8, 8, "#ffcf5a"); break;
+      case "bloque_dia": sombra(-9, 0, 20, 7); caja(-9, 0, 18, 22 + ((x * 7 + y) % 3) * 6, 5, (x + y) % 2 ? "#efe6cf" : "#d9d2c0", "#c9662f"); ventanas(-6, -18, 3, 5, "#7ad7ff"); ventanas(-6, -9, 3, 5, "#7ad7ff"); break;
+      case "bloque_noche": sombra(-9, 0, 20, 7); caja(-9, 0, 18, 22 + ((x * 7 + y) % 3) * 6, 5, (x + y) % 2 ? "#3a2f60" : "#2a2650", "#6a3fa0"); ventanas(-6, -18, 3, 5, "#ffd76b", "#ffcf5a"); ventanas(-6, -9, 3, 5, "#c06bff"); break;
       case "ruinas":
         [[-30, -10], [-18, -14], [-6, -16], [6, -16], [18, -14]].forEach(([a, b], i) => objeto(g, i % 2 ? "columnaRota" : "columna", x + a, y + b, luces));
         sombra(-14, 22, 28, 6); caja(-14, 22, 28, 16, 4, "#4a4566", "#6a6585"); r(-9, 9, 18, 12, "#1a1528"); r(-2, 12, 4, 4, "#5fe8ff"); r(-1, 13, 1, 1, "#ffffff"); luz(0, 14, 18, "#5fe8ff"); // puerta sellada
@@ -294,10 +301,45 @@
     }
   }
 
+  // ── lo que no se pisa: el dibujo de cada edificio, en rectángulos [x0, y0, x1, y1] desde su centro ──
+  // (la gente se pinta siempre encima: si sus pies caen dentro, parece que atraviesa el edificio)
+  const TIENDA = (a, b) => [a - 12, b - 14, a + 12, b + 1], CAJA = (dx, dy, w, h, p) => [dx - 1, dy - h - p - 1, dx + w + p + 1, dy + 1];
+  const FUEGO = (a, b) => [a - 6, b - 8, a + 6, b + 1], OBJ_ = (a, b, w = 7, h = 18) => [a - w, b - h, a + w, b + 1];
+  function solidosDe(id) {
+    switch (id) {
+      case "palacio": return [[-50, -62, 52, 8], [-49, -22, -43, 8], [45, -22, 55, 8]];
+      case "dia": return [...[[-36, -14], [-12, -24], [14, -20], [38, -12], [-42, 12], [42, 14], [-20, 30], [22, 30]].map(([a, b]) => TIENDA(a, b)), [-10, -16, 10, 1], [-62, -8, -50, 1], [52, -10, 64, -1], FUEGO(0, 24), [59, -48, 70, 1]];
+      case "puerto": return [CAJA(-26, 6, 52, 3, 8)];
+      case "oasis": return [[-10, -1, 10, 8], OBJ_(-14, -2, 6, 22), OBJ_(16, 2, 6, 22)];
+      case "noche": return [...[[-36, -14], [34, -18], [-22, 22], [36, 20], [0, -32], [-46, 4], [46, 2]].map(([a, b]) => TIENDA(a, b)), ...[[-6, 30], [10, -14], [-28, -32], [26, 36]].map(([a, b]) => [a - 3, b - 13, a + 4, b + 1]), FUEGO(0, 6)];
+      case "cristal": return [OBJ_(0, -2, 8, 22), OBJ_(-16, 6, 8, 22), OBJ_(14, 4)];
+      case "pantano": return [OBJ_(0, 0, 9, 22), OBJ_(-18, 8, 9, 22), OBJ_(14, 6)];
+      case "ruinas": return [...[[-30, -10], [-18, -14], [-6, -16], [6, -16], [18, -14]].map(([a, b]) => OBJ_(a, b, 4, 22)), CAJA(-14, 22, 28, 16, 4)];
+      case "colonia_dia": case "colonia_noche": return [TIENDA(-18, -6), TIENDA(16, -10), TIENDA(0, 14), FUEGO(-2, 2), [-31, 2, -25, 9], [23, 1, 29, 11], [25, -23, 38, 1]];
+      case "mercado": return [[-24, 0], [0, -4], [24, 0]].map(([a, b]) => [a - 9, b - 14, a + 9, b + 1]);
+      case "torre_magia": return [[-9, -62, 9, 1]];
+      case "faro": return [[-8, -54, 8, 1]];
+      case "nave_varada": return [[-33, -16, 44, 9]];
+      case "invernadero": return [[-16, -15, 16, 3]];
+      case "granja": return [CAJA(24, 8, 16, 12, 4)];
+      case "portal": return [[-28, -48, 28, 12]];
+      case "estatua": return [[-10, -30, 12, 5]];
+      case "hoguera_grande": return [[-18, -10, 18, 13]];
+      case "casas": return [[-24, -6], [4, -12], [-8, 14], [26, 10]].map(([a, b]) => CAJA(a - 8, b, 16, 11, 4));
+      case "muralla": return [[-106, 40, -17, 59], [20, 40, 109, 59]];
+      case "ciudad": return [[-50, -20], [-20, -30], [20, -28], [50, -18], [-40, 20], [0, 26], [40, 22]].map(([a, b], i) => CAJA(a - 10, b, 20, 18 + (i % 3) * 8, 5));
+      case "puerto_espacial": return [CAJA(-40, 10, 80, 4, 10), [40, -40, 48, 10]];
+      case "tienda_dia": case "tienda_noche": return [TIENDA(0, 0)];
+      case "casa_dia": case "casa_noche": return [CAJA(-8, 0, 16, 11, 4)];
+      case "bloque_dia": case "bloque_noche": return [CAJA(-9, 0, 18, 34, 5)];
+      default: return [];
+    }
+  }
+
   // ── el fondo por trozos ──
   function pintor(m, seed, obras = []) {
-    const OBRAS = obras.map((o) => { const L = LUGARES[o.lugar]; return { ...o, x: L.x + (o.dx || 0), y: L.y + (o.dy || 0) }; });
-    const cercaDeObra = (tx, ty) => OBRAS.some((o) => distX(tx * T, o.x, PW) < 70 && Math.abs(ty * T - o.y) < 55);
+    const OBRAS = obras.map((o) => { const L = LUGARES[o.lugar]; return { ...o, x: o.x ?? L.x + (o.dx || 0), y: o.y ?? L.y + (o.dy || 0) }; });
+    const cercaDeObra = (tx, ty) => OBRAS.some((o) => { const [rx, ry] = o.auto ? [22, 26] : [70, 55]; return distX(tx * T, o.x, PW) < rx && Math.abs(ty * T - o.y + 6) < ry; });
     const cache = new Map(), orden = [];
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
     function trozo(cx, cy, vivo) {
@@ -433,6 +475,24 @@
     dia: [["recoge arena de cristal", "⛏️"], ["repara una antena", "🔧"], ["riega un cactus", "💧"], ["mira pasar una nave", "🚀"], ["vende agua fresca", "🫗"], ["descansa a la sombra", "😴"], ["limpia un panel solar", "☀️"]],
     noche: [["recoge setas brillantes", "🍄"], ["mira las estrellas", "✨"], ["caza luciérnagas", "🪲"], ["lee un libro de hechizos", "📖"], ["enciende un farol", "🏮"], ["escucha al bosque", "🌙"], ["pule un cristal", "💎"]],
   };
+  // Oficios que piden los apuntados en los comentarios («¿puedo ser granjero?»): dónde viven, qué hacen y qué llevan
+  const OFICIOS = {
+    granjero: { lugar: "dia", obra: "granja", gorro: "paja", tareas: [["planta semillas", "🌱"], ["riega el huerto", "💧"], ["recoge zanahorias", "🥕"], ["da de comer a los trotadores", "🌾"], ["ara la tierra", "🚜"]] },
+    pescador: { lugar: "puerto", gorro: "gorra", tareas: [["pesca en la orilla", "🎣"], ["remienda la red", "🪢"], ["vende pescado", "🐟"]] },
+    minero: { lugar: "cristal", gorro: "minero", tareas: [["pica cristales", "⛏️"], ["carga una vagoneta", "🪨"], ["busca una veta", "🔦"]] },
+    mago: { lugar: "noche", obra: "torre_magia", gorro: "mago", tareas: [["practica un hechizo", "✨"], ["mezcla pociones", "🧪"], ["lee las estrellas", "🔮"]] },
+    explorador: { lugar: "palacio", radio: 700, tareas: [["dibuja un mapa", "🗺️"], ["mira a lo lejos", "🔭"], ["sigue unas huellas", "👣"]] },
+    ingeniero: { lugar: "dia", gorro: "minero", tareas: [["repara una antena", "🔧"], ["ajusta un panel solar", "☀️"], ["diseña una máquina", "📐"]] },
+    comerciante: { lugar: "dia", obra: "mercado", tareas: [["vende agua fresca", "🫗"], ["cuenta monedas", "💰"], ["regatea", "🤝"]] },
+    cocinero: { lugar: "dia", gorro: "cocinero", tareas: [["cocina un guiso", "🍲"], ["hornea pan", "🍞"], ["prueba la sopa", "🥄"]] },
+    guardia: { lugar: "palacio", gorro: "minero", tareas: [["hace la ronda", "🛡️"], ["vigila el camino", "👀"]] },
+    piloto: { lugar: "puerto", obra: "nave_varada", gorro: "gorra", tareas: [["revisa los motores", "🚀"], ["mira el cielo", "🌌"], ["practica un aterrizaje", "🛬"]] },
+    curandero: { lugar: "oasis", tareas: [["recoge hierbas", "🌿"], ["prepara un ungüento", "🧴"], ["cura a un trotador", "🩹"]] },
+    herrero: { lugar: "dia", tareas: [["forja una espada", "🔨"], ["aviva la fragua", "🔥"]] },
+    cazador: { lugar: "pantano", tareas: [["sigue un rastro", "🏹"], ["espera escondido", "🌾"]] },
+    cientifico: { lugar: "cristal", tareas: [["analiza un cristal", "🔬"], ["apunta datos", "📋"], ["mezcla líquidos", "🧪"]] },
+    musico: { lugar: "noche", tareas: [["toca el laúd", "🎶"], ["canta junto al fuego", "🎤"]] },
+  };
   const FRASES = {
     comun: ["¡Hola!", "¿Has visto al Emperador?", "Mañana se vota", "Me encanta este planeta", "¿Qué habrá en las ruinas?", "¡Bienvenido!", "Somos muy pocos aún", "¿Construiremos una ciudad?"],
     dia: ["Qué calor hace hoy", "Dicen que hay naves en el puerto", "¿Día o noche? Yo, día", "Este sol no se pone nunca", "Necesitamos más agua"],
@@ -495,13 +555,52 @@
 
   function crear({ estado = {}, semilla = 20261220 } = {}) {
     const mapa = generar(semilla);
-    const obras = (estado.obras || []).filter((o) => o && LUGARES[o.lugar]);
+    // ── dónde va cada obra: siempre en tierra firme y sin pisar otra (si su hueco cae en el agua, se busca otro cerca) ──
+    const firme = (x, y) => { const b = bioEn(mapa, Math.floor(envolver(x, PW) / T), Math.floor(y / T)); return b !== "agua" && b !== "hondo" && b !== "roca"; };
+    const ocupado = [];
+    const rectsDe = (id, cx, cy, m = 5) => { const R = solidosDe(id); return (R.length ? R : [[-20, -20, 20, 8]]).map(([a, b, c, d]) => ({ cx, x0: a - m, y0: cy + b - m, x1: c + m, y1: cy + d + m })); };
+    const choca = (r) => ocupado.some((o) => { let dx = o.cx - r.cx; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW; return dx + o.x0 < r.x1 && dx + o.x1 > r.x0 && o.y0 < r.y1 && o.y1 > r.y0; });
+    const cabe = (id, cx, cy) => rectsDe(id, cx, cy).every((r) => { for (let xx = r.x0; xx <= r.x1; xx += 4) for (let yy = r.y0; yy <= r.y1; yy += 4) if (!firme(cx + xx, yy)) return false; return !choca(r); });
+    const ocupar = (id, cx, cy) => ocupado.push(...rectsDe(id, cx, cy, 3));
+    for (const L of LUGARES_T) ocupar(L.id, LUGARES[L.id].x, LUGARES[L.id].y);
+    const obras = [];
+    for (const o of (estado.obras || []).filter((o) => o && LUGARES[o.lugar])) {
+      const L = LUGARES[o.lugar]; let x = L.x + (o.dx || 0), y = L.y + (o.dy || 0);
+      if (!cabe(o.tipo, x, y)) { // espiral alrededor del lugar hasta encontrar tierra libre
+        let ok = false;
+        for (let k = 0; k < 500 && !ok; k++) { const a = k * 2.39996, rr = 50 + 7 * Math.sqrt(k) * 3, cx = envolver(L.x + Math.cos(a) * rr, PW), cy = L.y + Math.sin(a) * rr * 0.7; if (cabe(o.tipo, cx, cy)) { x = cx; y = cy; ok = true; } }
+      }
+      ocupar(o.tipo, x, y); obras.push({ ...o, x, y });
+    }
+    // la ciudad crece con la gente: 1 casa por cada 3 habitantes, repartidas entre los dos campamentos;
+    // con 50 habitantes las tiendas pasan a casas, y con 200, a edificios
+    {
+      const pob = Math.max((estado.habitantes || []).length, Number(estado.seguidores) || 0), n = Math.min(160, Math.floor(pob / 3));
+      const nivel = pob >= 200 ? "bloque" : pob >= 50 ? "casa" : "tienda";
+      for (const [lugar, cara] of [["dia", "dia"], ["noche", "noche"]]) {
+        const L = LUGARES[lugar], tipo = `${nivel}_${cara}`, cuantas = Math.ceil(n / 2) - (lugar === "noche" && n % 2 ? 1 : 0);
+        for (let k = 0, hechas = 0; k < 900 && hechas < cuantas; k++) {
+          const a = k * 2.39996, rr = 66 + 10 * Math.sqrt(k), cx = envolver(L.x + Math.cos(a) * rr * 1.25, PW), cy = L.y + Math.sin(a) * rr * 0.75;
+          if (cabe(tipo, cx, cy)) { ocupar(tipo, cx, cy); obras.push({ tipo, lugar, x: Math.round(cx), y: Math.round(cy), auto: true }); hechas++; }
+        }
+      }
+    }
     const pint = typeof document !== "undefined" ? pintor(mapa, semilla, obras) : null;
     if (pint) setTimeout(() => pint.deLejos(), 300); // el mapa de lejos, ya listo antes de alejarse
+    const SOLIDOS = [...LUGARES_T.map((L) => [LUGARES[L.id].x, LUGARES[L.id].y, L.id]), ...obras.map((o) => [o.x, o.y, o.tipo])]
+      .flatMap(([cx, cy, id]) => solidosDe(id).map(([a, b, c, d]) => ({ cx, x0: a - 4, x1: c + 4, y0: cy + b, y1: cy + d + 2 })));
     const andable = (x, y) => {
       const b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T));
-      if (distX(x, FRONTERA * T, PW) < 46 && y > (MH / 2) * T - 66 && y < (MH / 2) * T + 10) return false; // el palacio no se pisa
+      for (const s of SOLIDOS) { if (y < s.y0 || y > s.y1) continue; let dx = x - s.cx; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW; if (dx >= s.x0 && dx <= s.x1) return false; }
       return y > T * 6 && y < PH - T * 6 && b !== "agua" && b !== "hondo" && b !== "roca";
+    };
+    // un camino recto que no atraviesa nada (se mira cada 3 px)
+    const caminoLibre = (x0, y0, x1, y1) => {
+      let dx = x1 - x0; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
+      const n = Math.ceil(Math.hypot(dx, y1 - y0) / 3);
+      let fuera = andable(x0, y0); // quien ya está dentro (al cambiar el mapa) puede salir, pero nadie entra
+      for (let k = 1; k <= n; k++) { const ok = andable(envolver(x0 + (dx * k) / n, PW), y0 + ((y1 - y0) * k) / n); if (!ok && fuera) return false; if (ok) fuera = true; }
+      return true;
     };
     const r = rng(semilla + 11), gente = [];
     const ponerEn = (lugar, radio, rr) => {
@@ -522,8 +621,14 @@
       let q = rr() * suma, L = pueblos[0]; for (const c of pueblos) { if ((q -= c.peso) <= 0) { L = c; break; } }
       const [x, y] = ponerEn(L.id, L.r * T * 0.9, rr);
       const pal = { h: PELOS[(rr() * PELOS.length) | 0], p: PIELES[(rr() * PIELES.length) | 0], c: ROPAS[(rr() * ROPAS.length) | 0], a: ROPAS[(rr() * ROPAS.length) | 0] };
-      const h = nombrados[i];
-      gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), rol: "Habitante", pal, x, y, casa: [x, y], radio: L.r * T, lugar: L.id, desde: h?.dia, sombrero2: rr() < 0.2 });
+      const h = nombrados[i], OF = h && OFICIOS[h.oficio];
+      let casa = [x, y], radio = L.r * T, lugar = L.id;
+      if (OF) { // vive donde trabaja: junto a su obra si ya existe (la granja, el mercado…), si no en su lugar
+        const o = OF.obra && obras.find((b) => b.tipo === OF.obra), base = o ? { x: o.x, y: o.y + 18 } : LUGARES[OF.lugar];
+        lugar = o ? o.lugar : OF.lugar; radio = OF.radio || (o ? 40 : 90);
+        for (let k = 0; k < 60; k++) { const a = rr() * Math.PI * 2, d = rr() * Math.min(radio, 60), cx = envolver(base.x + Math.cos(a) * d, PW), cy = base.y + Math.sin(a) * d * 0.7; if (andable(cx, cy)) { casa = [cx, cy]; break; } }
+      }
+      gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas, gorro: OF?.gorro, pal, x: casa[0], y: casa[1], casa, radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && rr() < 0.2 });
     }
     for (const p of gente) { p.r = rng(hash3(p.x | 0, p.y | 0, 5, semilla) * 1e9); p.estado = "quieto"; p.espera = p.r() * 3; p.tarea = ""; p.dir = 1; p.fase = p.r() * 10; p.charla = 4 + p.r() * 20; p.dice = ""; p.hasta = 0; }
 
@@ -590,14 +695,15 @@
           if (d < v + 0.5) {
             p.estado = "tarea"; p.espera = 2 + p.r() * 7;
             const lista = TAREAS[nocturnidad(Math.floor(p.x / T)) > 0.5 ? "noche" : "dia"], t = lista[(p.r() * lista.length) | 0];
-            p.tarea = p.especial ? p.rol : t[0]; p.icono = p.especial ? "" : t[1];
+            const tt = p.tareas && p.r() < 0.8 ? p.tareas[(p.r() * p.tareas.length) | 0] : t; // los que tienen oficio, casi siempre a lo suyo
+            p.tarea = p.especial ? p.rol : tt[0]; p.icono = p.especial ? "" : tt[1];
           } else { p.x = envolver(p.x + (dx / d) * v, PW); p.y += (dy / d) * v; if (Math.abs(dx) > 0.2) p.dir = dx > 0 ? 1 : -1; }
         } else {
           p.espera -= dt;
           if (p.espera <= 0) {
             for (let k = 0; k < 14; k++) {
               const a = p.r() * Math.PI * 2, d = 8 + p.r() * p.radio, x = envolver(p.casa[0] + Math.cos(a) * d, PW), y = p.casa[1] + Math.sin(a) * d * 0.6;
-              if (andable(x, y)) { p.tx = x; p.ty = y; p.estado = "anda"; p.tarea = "pasea"; p.icono = ""; break; }
+              if (andable(x, y) && caminoLibre(p.x, p.y, x, y)) { p.tx = x; p.ty = y; p.estado = "anda"; p.tarea = "pasea"; p.icono = ""; break; }
             }
             if (p.estado !== "anda") p.espera = 1;
           }
@@ -633,6 +739,11 @@
       if (p.gafas) { R(1, 3, 2, 1, "#3fc1ff"); R(5, 3, 2, 1, "#3fc1ff"); }
       if (p.sombrero) { R(0, 0, 8, 1, "#3a1f6a"); R(2, -3, 4, 3, "#3a1f6a"); R(3, -5, 2, 2, "#3a1f6a"); }
       if (p.sombrero2) { R(1, -1, 6, 1, pal.a); R(2, -2, 4, 1, pal.a); }
+      if (p.gorro === "paja") { R(-1, 0, 10, 1, "#e8c860"); R(1, -2, 6, 2, "#d9b24a"); R(1, -1, 6, 1, "#c42a3f"); }
+      if (p.gorro === "gorra") { R(1, -1, 6, 2, "#2f7fbf"); R(dir > 0 ? 6 : -1, 0, 3, 1, "#1f5f9f"); }
+      if (p.gorro === "minero") { R(1, -1, 6, 2, "#ffd23f"); R(dir > 0 ? 5 : 2, -1, 1, 1, "#ffffff"); }
+      if (p.gorro === "mago") { R(0, 0, 8, 1, "#2a3f8e"); R(2, -3, 4, 3, "#2a3f8e"); R(3, -5, 2, 2, "#2a3f8e"); R(3, -2, 1, 1, "#ffd23f"); }
+      if (p.gorro === "cocinero") { R(1, -3, 6, 3, "#ffffff"); R(2, -4, 4, 1, "#ffffff"); }
       if (p.baston) { R(dir > 0 ? 8 : -1, 1, 1, 11, "#5a3a20"); R(dir > 0 ? 8 : -1, -1, 2, 2, "#c06bff"); }
       if (p.mochila) R(dir > 0 ? -1 : 8, 6, 1, 4, "#8a5a2b");
       const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const g = cv.getContext("2d");
@@ -820,7 +931,7 @@
     }
 
     return {
-      PW, PH, LUGARES, gente, fauna, naves, paso, dibujar, quien, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
+      PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar, quien, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
       reloj: () => reloj,
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
