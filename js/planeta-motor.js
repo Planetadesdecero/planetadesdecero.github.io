@@ -628,7 +628,7 @@
         lugar = o ? o.lugar : OF.lugar; radio = OF.radio || (o ? 40 : 90);
         for (let k = 0; k < 60; k++) { const a = rr() * Math.PI * 2, d = rr() * Math.min(radio, 60), cx = envolver(base.x + Math.cos(a) * d, PW), cy = base.y + Math.sin(a) * d * 0.7; if (andable(cx, cy)) { casa = [cx, cy]; break; } }
       }
-      gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas, gorro: OF?.gorro, pal, x: casa[0], y: casa[1], casa, radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && rr() < 0.2 });
+      gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), rango: h?.rango || 0, rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas, gorro: OF?.gorro, pal, x: casa[0], y: casa[1], casa, radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && (h?.rango || 0) < 3 && rr() < 0.2 });
     }
     for (const p of gente) { p.r = rng(hash3(p.x | 0, p.y | 0, 5, semilla) * 1e9); p.estado = "quieto"; p.espera = p.r() * 3; p.tarea = ""; p.dir = 1; p.fase = p.r() * 10; p.charla = 4 + p.r() * 20; p.dice = ""; p.hasta = 0; }
 
@@ -728,6 +728,11 @@
         R(2, 9, 4, 1, "#d4af37"); R(3, 9, 2, 1, "#fff0a0"); // cinturón con hebilla
         R(3, 7, 2, 1, "#ffd23f"); // emblema del palacio en el pecho
       }
+      // insignia del rango: un broche en el pecho desde Ciudadano; banda desde Caballero; diadema desde Barón (si no lleva gorro)
+      const rg = p.rango || 0, metal = rg >= 5 ? ["#ffd23f", "#fff0a0"] : rg >= 4 ? ["#dde0ea", "#ffffff"] : rg >= 3 ? ["#cd7f32", "#e8a060"] : ["#c0c4cc", "#ffffff"];
+      if (rg >= 1 && !p.leal) { R(dir > 0 ? 4 : 2, 7, 2, 1, rg >= 2 ? "#ffd23f" : "#ffffff"); }
+      if (rg >= 2 && !p.leal) { for (let k = 0; k < 3; k++) R(dir > 0 ? 2 + k : 5 - k, 6 + k, 1, 1, "#c42a3f"); }
+      if (rg >= 3 && !p.gorro && !p.sombrero && !p.sombrero2) { R(1, 0, 6, 1, metal[0]); R(3, 0, 2, 1, metal[1]); if (rg >= 6) { R(1, -1, 1, 1, metal[0]); R(3, -2, 2, 2, metal[0]); R(6, -1, 1, 1, metal[0]); R(3, -2, 1, 1, "#ff4a5a"); } }
       if (p.casco) { // yelmo con penacho, peto y escudo
         R(1, -1, 6, 3, "#c8ccd6"); R(2, -2, 4, 1, "#dde0ea"); R(1, 2, 1, 3, "#a8aeb8"); R(6, 2, 1, 3, "#a8aeb8"); R(2, 2, 4, 1, "#c8ccd6"); R(3, 1, 2, 1, "#d4af37");
         R(3, -5, 2, 3, "#c42a3f"); R(4, -6, 3, 1, "#e04a5f"); R(5, -5, 2, 1, "#c42a3f");
@@ -939,5 +944,7 @@
     };
   }
 
-  window.PlanetaMotor = { crear, T, MW, MH };
+  // los rangos imperiales (los mismos que turno/herramientas/planeta.mjs; allí se calculan)
+  const RANGOS = [["Colono", "🏕️"], ["Ciudadano", "🏠"], ["Caballero", "⚔️"], ["Barón", "🎖️"], ["Conde", "🏅"], ["Duque", "💎"], ["Gran Duque", "🌟"]];
+  window.PlanetaMotor = { crear, T, MW, MH, RANGOS };
 })();

@@ -12,7 +12,7 @@
     el.innerHTML = `<div class="pl-marco">
       <canvas class="pl-lienzo" aria-label="El planeta"></canvas>
       <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
-      <div class="pl-ir"><button class="boton peq" data-ir="palacio">👑 Palacio</button><button class="boton peq pl-ver-lista" aria-expanded="false">👥 Habitantes</button><select class="campo pl-sel" aria-label="Ir a un lugar"><option value="">Ir a…</option></select></div>
+      <div class="pl-ir"><button class="boton peq" data-ir="palacio">👑 Palacio</button><button class="boton peq pl-ver-lista" aria-expanded="false">👥 Habitantes</button><a class="boton peq" href="#mando">📋 Control</a><select class="campo pl-sel" aria-label="Ir a un lugar"><option value="">Ir a…</option></select></div>
       <div class="pl-zoom"><button class="boton peq" data-z="1" aria-label="Acercar">+</button><button class="boton peq" data-z="-1" aria-label="Alejar">−</button></div>
       <canvas class="pl-mini" width="240" height="113" aria-label="Minimapa"></canvas>
       <div class="pl-ficha" hidden></div>
@@ -42,6 +42,7 @@
     const q = new URLSearchParams(location.hash.split("?")[1] || ""), P = motor.LUGARES[q.get("ir")] || motor.LUGARES.palacio;
     cam = { x: P.x, y: P.y, z: Number(q.get("z")) || (innerWidth < 760 ? 4.5 : 6) };
     montar(el);
+    const sg = q.get("seguir"); if (sg) { seguir = motor.gente.find((p) => p.nombre === sg) || null; if (seguir) { cam.x = seguir.x; cam.y = seguir.y; cam.z = Math.max(cam.z, 8); } }
   }
 
   function montar(el) {
@@ -63,7 +64,7 @@
       if (!p) { ficha.hidden = true; return; }
       const noche = motor.nocturnidad(p.x) > 0.5;
       const donde = motor.lugarDe(p.x, p.y);
-      ficha.innerHTML = `<b>${esc(p.nombre)}</b>${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : `Habitante de ${noche ? "la noche" : "el día"}`)}</span>${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>`;
+      ficha.innerHTML = `<b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${p.rango ? ` <span class="pl-tag">${esc(PlanetaMotor.RANGOS[p.rango][0])}</span>` : ""}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : `Habitante de ${noche ? "la noche" : "el día"}`)}</span>${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>`;
       ficha.hidden = false;
       const r = cv.getBoundingClientRect(), fw = ficha.offsetWidth;
       ficha.style.left = `${Math.min(r.width - fw - 8, Math.max(8, mx / dpr - fw / 2))}px`;
@@ -119,7 +120,7 @@
     const SIN = "Por el camino";
     for (const L of Object.values(motor.LUGARES)) filtro.insertAdjacentHTML("beforeend", `<option>${esc(L.nombre)}</option>`);
     filtro.insertAdjacentHTML("beforeend", `<option>${SIN}</option>`);
-    const rango = (p) => (p.id === "emperador" ? 0 : p.leal ? 1 : p.apuntado ? 2 : 3);
+    const rango = (p) => (p.id === "emperador" ? 0 : p.leal ? 1 : p.apuntado ? 10 - (p.rango || 0) : 20);
     const pintarLista = () => {
       if (lista.hidden) return;
       const q = buscar.value.trim().toLowerCase(), f = filtro.value, grupos = new Map();
@@ -132,7 +133,7 @@
       }
       const orden = [...Object.values(motor.LUGARES).map((L) => L.nombre), SIN].filter((n) => grupos.has(n));
       filas.innerHTML = orden.length ? orden.map((n) => `<h4>${esc(n)} <span>${grupos.get(n).length}</span></h4>` + grupos.get(n).sort((a, b) => rango(a) - rango(b) || a.nombre.localeCompare(b.nombre)).map((p) =>
-        `<button class="pl-fila${p === seguir ? " activa" : ""}" data-id="${esc(p.id)}"><b>${p.id === "emperador" ? "👑 " : p.leal ? "🛡️ " : ""}${esc(p.nombre)}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}</b><small>${esc(p.especial ? p.rol : p.oficio ? `${p.rol} · ${haciendo(p).toLowerCase()}` : haciendo(p))}</small></button>`).join("")).join("")
+        `<button class="pl-fila${p === seguir ? " activa" : ""}" data-id="${esc(p.id)}"><b>${p.id === "emperador" ? "👑 " : p.leal ? "🛡️ " : p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}</b><small>${esc(p.especial ? p.rol : p.oficio ? `${p.rol} · ${haciendo(p).toLowerCase()}` : haciendo(p))}</small></button>`).join("")).join("")
         : `<p class="pl-nadie">Nadie por aquí todavía.</p>`;
       verLista.textContent = `👥 Habitantes (${motor.gente.length})`;
     };
