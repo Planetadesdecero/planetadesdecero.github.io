@@ -467,7 +467,10 @@
   // ── personitas (sprites de 8×12 con paleta) ──
   const CUERPO = ["..hhhh..", ".hhhhhh.", ".hpppph.", ".po.op..", ".pppppp.", "..pmmp..", ".cccccc.", "pccaaccp", "p.cccc.p", "..cccc..", "..d..d..", ".zz..zz."];
   const PASO = ["..hhhh..", ".hhhhhh.", ".hpppph.", ".po.op..", ".pppppp.", "..pmmp..", ".cccccc.", "pccaaccp", "p.cccc.p", "..cccc..", "..d.d...", ".zz.zz.."];
-  const EMPERADOR = ["...yy...", "..yyyy..", ".kkkkkk.", ".kkkkkk.", ".k.ee.k.", ".kkkkkk.", "kkkkkkkk", "kkkrrkkK", "kkkrrkkK", "kkkkkkKK", ".kkkkkK.", ".zz..zz."];
+  // El Señor Emperador: yelmo oscuro con ojos que brillan (nunca se le ve la cara), corona alta con gemas, cuello de armiño,
+  // túnica imperial morada con franja de oro, capa roja y cetro con un orbe de luz. Es más grande que nadie (escala 1.3).
+  const EMPERADOR = [".kkkkkk.", "kkkkkkkk", "kkKKKKkk", "kKeKKeKk", "kkkkkkkk", ".gggggg.", "wnwwwwnw", "vVvggvVv", "vVvrrvVv", "gggggggg", "vVvggvVv", "VvvggvvV"];
+  const PAL_EMPERADOR = { k: "#2e2846", K: "#1a1528", e: "#ff4a5a", g: "#d4af37", w: "#f4f1ea", n: "#1a1a22", v: "#6a2fa0", V: "#4a1d78", r: "#ff4a5a" };
   const E = 0.6; // tamaño de personitas y animales respecto al mundo
   const BASE = { o: "#1b1b1b", z: "#2a2a2a", m: "#a0523d", d: "#2a2a35", y: "#ffd23f", k: "#4a4560", K: "#2e2a40", r: "#c42a3f", e: "#ff4a5a" };
   const PIELES = ["#f0d2b8", "#e0b48c", "#c49a74", "#a8744f", "#7d5638", "#9fd8c0", "#c8b8ff", "#8fb8ff"]; // también pieles de otros mundos
@@ -638,7 +641,7 @@
       return [L.x, L.y + 30];
     };
     const P = LUGARES.palacio;
-    gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: {}, x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 18, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
+    gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: PAL_EMPERADOR, escala: 1.3, x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 18, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
     for (const l of LEALES) { const [x, y] = ponerEn(l.lugar, Math.min(l.radio, 30), r); gente.push({ ...l, x, y, casa: [x, y], especial: true, leal: true }); }
     // un habitante por seguidor: primero los apuntados con su nombre, el resto con nombre inventado
     const nombrados = (estado.habitantes || []).filter((h) => h && h.nombre);
@@ -761,7 +764,15 @@
       const filas = p.sprite || (paso ? PASO : CUERPO), pal = { ...BASE, ...p.pal };
       const cel = Array.from({ length: SH }, () => new Array(SW).fill(null));
       const R = (i, j, w, h, c) => { for (let yy = 0; yy < Math.ceil(h); yy++) for (let xx = 0; xx < Math.ceil(w); xx++) { const X = Math.round(i + PAD_X + xx), Y = Math.round(j + PAD_Y + yy); if (X >= 0 && Y >= 0 && X < SW && Y < SH) cel[Y][X] = c; } };
-      if (p.id === "emperador") R(dir > 0 ? -1 : 7, 6, 2, 6, "#3a2f55");
+      if (p.id === "emperador") {
+        const atras = dir > 0 ? -2 : 8, delante = dir > 0 ? 9 : -2;
+        R(atras, 6, 2, 6, "#c42a3f"); R(atras, 11, 2, 1, "#d4af37"); // capa roja con borde de oro
+        R(-1, 10, 10, 1, "#4a1d78"); R(-1, 11, 10, 1, "#d4af37"); R(3, 11, 2, 1, "#ffe27a"); // la túnica llega al suelo, con bajo de oro
+        R(0, -2, 8, 2, "#d4af37"); R(0, -2, 8, 1, "#ffe27a"); // corona: aro…
+        R(0, -4, 1, 2, "#d4af37"); R(2, -3, 1, 1, "#d4af37"); R(3, -5, 2, 3, "#d4af37"); R(5, -3, 1, 1, "#d4af37"); R(7, -4, 1, 2, "#d4af37"); // …puntas
+        R(3, -4, 2, 1, "#ff4a5a"); R(1, -2, 1, 1, "#5fc8ff"); R(6, -2, 1, 1, "#5fc8ff"); // gemas
+        R(delante, 1, 1, 11, "#d4af37"); R(dir > 0 ? delante : delante - 1, -1, 2, 2, "#7af0ff"); R(dir > 0 ? delante : delante - 1, -1, 1, 1, "#ffffff"); // cetro con orbe
+      }
       if (p.capa) { R(dir > 0 ? -1 : 7, 6, 2, 6, p.capa); R(dir > 0 ? -1 : 7, 11, 2, 1, "#d4af37"); }
       for (let j = 0; j < filas.length; j++) for (let i = 0; i < 8; i++) { const ch = filas[j][dir < 0 ? 7 - i : i]; if (ch !== ".") R(i, j, 1, 1, pal[ch] || "#f0f"); }
       if (p.leal) {
@@ -811,7 +822,8 @@
     function sprite(ctx, p, sx, sy, z) {
       const paso = !p.sprite && p.estado === "anda" && Math.floor(p.fase * 6) % 2;
       const bote = p.estado === "anda" ? (Math.floor(p.fase * 6) % 2) * z : p.id === "emperador" ? Math.round(Math.sin(p.fase * 2) * 0.5) * z : 0;
-      ctx.drawImage(postura(p, paso, p.dir), Math.round(sx - (4 + PAD_X) * z), Math.round(sy - (12 + PAD_Y) * z - bote), Math.round(SW * z), Math.round(SH * z));
+      const k = p.escala || 1;
+      ctx.drawImage(postura(p, paso, p.dir), Math.round(sx - (4 + PAD_X) * z * k), Math.round(sy - (12 + PAD_Y) * z * k - bote), Math.round(SW * z * k), Math.round(SH * z * k));
     }
 
     function bocadillo(ctx, x, y, txt, z) {
@@ -969,8 +981,8 @@
       // iconos de lo que hacen, bocadillos y nombres de los lugares
       ctx.textAlign = "center";
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - 16 * zp); }
-      if (zp >= 1.8) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - 17 * zp, p.dice, zp);
-      for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp))}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - 17 * zp); }
+      if (zp >= 1.8) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.escala ? 24 : 17) * zp, p.dice, zp);
+      for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp))}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - 24 * zp); }
       if (z <= 3) for (const L of LUGARES_T) {
         const [x, y] = pant(L.tx * T, L.ty * T - (L.id === "palacio" ? 70 : 40)); if (x < -150 || x > W + 150 || y < -40 || y > H + 40) continue;
         ctx.font = `800 ${Math.round(12 + 3 * Math.min(3, z))}px sans-serif`; const w = ctx.measureText(L.nombre).width + 18;
