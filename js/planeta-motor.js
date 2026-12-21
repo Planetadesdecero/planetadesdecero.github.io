@@ -471,6 +471,56 @@
   // túnica imperial morada con franja de oro, capa roja y cetro con un orbe de luz. Es más grande que nadie (escala 1.3).
   const EMPERADOR = [".kkkkkk.", "kkkkkkkk", "kkKKKKkk", "kKeKKeKk", "kkkkkkkk", ".gggggg.", "wnwwwwnw", "vVvggvVv", "vVvrrvVv", "gggggggg", "vVvggvVv", "VvvggvvV"];
   const PAL_EMPERADOR = { k: "#2e2846", K: "#1a1528", e: "#ff4a5a", g: "#d4af37", w: "#f4f1ea", n: "#1a1a22", v: "#6a2fa0", V: "#4a1d78", r: "#ff4a5a" };
+  // Diseños posibles del Emperador (estado.emperador elige; por defecto «imperial»). R(x, y, ancho, alto, color) en píxeles del sprite.
+  const DISENOS_EMPERADOR = {
+    imperial: { filas: EMPERADOR, pal: PAL_EMPERADOR, extra(R, dir) {
+      const atras = dir > 0 ? -2 : 8, delante = dir > 0 ? 9 : -2;
+      R(atras, 6, 2, 6, "#c42a3f"); R(atras, 11, 2, 1, "#d4af37");
+      R(-1, 10, 10, 1, "#4a1d78"); R(-1, 11, 10, 1, "#d4af37"); R(3, 11, 2, 1, "#ffe27a");
+      R(0, -2, 8, 2, "#d4af37"); R(0, -2, 8, 1, "#ffe27a");
+      R(0, -4, 1, 2, "#d4af37"); R(2, -3, 1, 1, "#d4af37"); R(3, -5, 2, 3, "#d4af37"); R(5, -3, 1, 1, "#d4af37"); R(7, -4, 1, 2, "#d4af37");
+      R(3, -4, 2, 1, "#ff4a5a"); R(1, -2, 1, 1, "#5fc8ff"); R(6, -2, 1, 1, "#5fc8ff");
+      R(delante, 1, 1, 11, "#d4af37"); R(dir > 0 ? delante : delante - 1, -1, 2, 2, "#7af0ff"); R(dir > 0 ? delante : delante - 1, -1, 1, 1, "#ffffff");
+    } },
+    // señor oscuro: armadura negra con pinchos, ojos morados, capa negra forrada de morado y báculo con orbe del vacío
+    oscuro: { filas: ["kkkkkkkk", "kKKKKKKk", "kKeKKeKk", "kKKKKKKk", ".kKKKKk.", ".gkkkkg.", "kkkggkkk", "kKkvvkKk", "kKkkkkKk", "gkkggkkg", "kKkkkkKk", "KKkkkkKK"],
+      pal: { k: "#2a2a34", K: "#121218", e: "#c06bff", g: "#8a7a9a", v: "#c06bff" }, extra(R, dir) {
+      const atras = dir > 0 ? -3 : 8, delante = dir > 0 ? 9 : -2;
+      R(atras, 5, 3, 7, "#121218"); R(dir > 0 ? atras + 2 : atras, 6, 1, 6, "#6a2fa0"); // capa negra forrada de morado
+      R(-1, 5, 2, 2, "#3a3a46"); R(7, 5, 2, 2, "#3a3a46"); R(-2, 4, 1, 1, "#5a5a66"); R(9, 4, 1, 1, "#5a5a66"); // hombreras con pinchos
+      R(0, -1, 8, 1, "#121218"); for (const x of [0, 2, 5, 7]) R(x, -3, 1, 2, "#121218"); R(3, -4, 2, 3, "#121218"); R(3, -3, 2, 1, "#c06bff"); // corona de pinchos negra
+      R(-1, 10, 10, 2, "#121218");
+      R(delante, 1, 1, 11, "#3a3a46"); R(dir > 0 ? delante : delante - 1, -2, 2, 3, "#2a0f4a"); R(dir > 0 ? delante : delante - 1, -1, 1, 1, "#e0b0ff"); // báculo
+    } },
+    // rey sol: máscara de oro, túnica blanca, capa azul y corona de rayos; un emperador luminoso
+    sol: { filas: [".gggggg.", "gggggggg", "gGeGGeGg", "gGGGGGGg", "gggggggg", ".gGGGGg.", "wwwggwww", "wwbggbww", "wwwyywww", "gggggggg", "wwwggwww", "wWwggwWw"],
+      pal: { g: "#e8c040", G: "#c9962a", e: "#5fe8ff", w: "#f6f2e6", W: "#d9d2c0", b: "#2f6fcf", y: "#fff0a0" }, extra(R, dir) {
+      const atras = dir > 0 ? -2 : 8, delante = dir > 0 ? 9 : -2;
+      R(atras, 6, 2, 6, "#2f6fcf"); R(atras, 11, 2, 1, "#e8c040");
+      R(-1, 10, 10, 2, "#f6f2e6"); R(-1, 11, 10, 1, "#e8c040");
+      for (const [x, y, h] of [[0, -2, 2], [2, -4, 3], [4, -5, 4], [6, -3, 2], [1, -1, 1], [7, -1, 1], [3, -3, 2], [5, -4, 3]]) R(x, y, 1, h, "#ffd23f"); // corona de rayos
+      R(3, -2, 2, 1, "#fff6c0");
+      R(delante, 1, 1, 11, "#e8c040"); R(dir > 0 ? delante : delante - 1, -2, 2, 2, "#ffffff"); R(dir > 0 ? delante - 1 : delante - 2, -1, 4, 1, "#ffd23f"); // cetro con sol
+    } },
+    // emperador cósmico: túnica de noche estrellada, visor con una galaxia, anillo de corona flotante y cetro con un planeta
+    cosmico: { filas: [".kkkkkk.", "kkkkkkkk", "kccccccK", "kcecceck", "kccccccK", ".kkkkkk.", "nnnssnnn", "nNnnnnsn", "nnsnnNnn", "tttttttt", "nNnnsnNn", "NnnnnnnN"],
+      pal: { k: "#3a3f6a", K: "#2a2e50", c: "#1a1040", e: "#7af0ff", n: "#1f2a6a", N: "#141c4a", s: "#ffffff", t: "#7af0ff" }, extra(R, dir) {
+      const atras = dir > 0 ? -2 : 8, delante = dir > 0 ? 9 : -2;
+      R(atras, 6, 2, 6, "#141c4a"); R(atras, 7, 1, 1, "#ffffff"); R(atras + 1, 10, 1, 1, "#ffd23f");
+      R(-1, 10, 10, 2, "#1f2a6a"); R(1, 11, 1, 1, "#ffffff"); R(6, 10, 1, 1, "#ffd23f");
+      R(-1, -2, 10, 1, "#ffd23f"); R(0, -3, 8, 1, "#fff0a0"); R(3, -4, 2, 1, "#7af0ff"); // anillo de oro flotando
+      R(delante, 1, 1, 11, "#c8ccd6"); R(dir > 0 ? delante : delante - 1, -2, 2, 2, "#ff9a3a"); R(dir > 0 ? delante - 1 : delante - 2, -1, 4, 1, "#e8c860"); // cetro con planeta y anillo
+    } },
+    // rey bonachón: se le ve la cara, barba blanca enorme, manto rojo con armiño y corona clásica
+    bonachon: { filas: ["..pppp..", ".pppppp.", ".po.op..", ".pppppp.", ".bbbbbb.", "wbbbbbbw", "rbbbbbbr", "rrbbbbrr", "rrrggrrr", "gggggggg", "rrrggrrr", "RrrggrrR"],
+      pal: { p: "#f0d2b8", o: "#1b1b1b", b: "#ffffff", w: "#f4f1ea", r: "#c42a3f", R: "#8a1f2e", g: "#d4af37" }, extra(R, dir) {
+      const atras = dir > 0 ? -2 : 8, delante = dir > 0 ? 9 : -2;
+      R(atras, 6, 2, 6, "#c42a3f"); R(atras, 5, 2, 1, "#f4f1ea"); R(atras, 11, 2, 1, "#f4f1ea");
+      R(-1, 10, 10, 2, "#c42a3f"); R(-1, 11, 10, 1, "#f4f1ea"); R(1, 11, 1, 1, "#1a1a22"); R(6, 11, 1, 1, "#1a1a22"); // bajo de armiño
+      R(1, -1, 6, 1, "#d4af37"); R(1, -3, 1, 2, "#d4af37"); R(3, -3, 2, 2, "#d4af37"); R(6, -3, 1, 2, "#d4af37"); R(3, -2, 2, 1, "#c42a3f"); R(2, -1, 1, 1, "#5fc8ff"); R(5, -1, 1, 1, "#5fc8ff");
+      R(delante, 2, 1, 10, "#d4af37"); R(dir > 0 ? delante : delante - 1, 0, 2, 2, "#ffd23f"); R(dir > 0 ? delante : delante - 1, 0, 1, 1, "#ffffff");
+    } },
+  };
   const E = 0.6; // tamaño de personitas y animales respecto al mundo
   const BASE = { o: "#1b1b1b", z: "#2a2a2a", m: "#a0523d", d: "#2a2a35", y: "#ffd23f", k: "#4a4560", K: "#2e2a40", r: "#c42a3f", e: "#ff4a5a" };
   const PIELES = ["#f0d2b8", "#e0b48c", "#c49a74", "#a8744f", "#7d5638", "#9fd8c0", "#c8b8ff", "#8fb8ff"]; // también pieles de otros mundos
@@ -641,7 +691,7 @@
       return [L.x, L.y + 30];
     };
     const P = LUGARES.palacio;
-    gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: PAL_EMPERADOR, escala: 1.3, x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 18, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
+    gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: PAL_EMPERADOR, escala: 1.3, diseno: estado.emperador || "imperial", x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 18, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
     for (const l of LEALES) { const [x, y] = ponerEn(l.lugar, Math.min(l.radio, 30), r); gente.push({ ...l, x, y, casa: [x, y], especial: true, leal: true }); }
     // un habitante por seguidor: primero los apuntados con su nombre, el resto con nombre inventado
     const nombrados = (estado.habitantes || []).filter((h) => h && h.nombre);
@@ -761,18 +811,11 @@
     function postura(p, paso, dir) {
       const key = (paso ? "p" : "q") + (dir < 0 ? "i" : "d");
       p._spr = p._spr || {}; if (p._spr[key]) return p._spr[key];
-      const filas = p.sprite || (paso ? PASO : CUERPO), pal = { ...BASE, ...p.pal };
+      const D = p.id === "emperador" && (DISENOS_EMPERADOR[p.diseno] || DISENOS_EMPERADOR.imperial);
+      const filas = D ? D.filas : p.sprite || (paso ? PASO : CUERPO), pal = { ...BASE, ...(D ? D.pal : p.pal) };
       const cel = Array.from({ length: SH }, () => new Array(SW).fill(null));
       const R = (i, j, w, h, c) => { for (let yy = 0; yy < Math.ceil(h); yy++) for (let xx = 0; xx < Math.ceil(w); xx++) { const X = Math.round(i + PAD_X + xx), Y = Math.round(j + PAD_Y + yy); if (X >= 0 && Y >= 0 && X < SW && Y < SH) cel[Y][X] = c; } };
-      if (p.id === "emperador") {
-        const atras = dir > 0 ? -2 : 8, delante = dir > 0 ? 9 : -2;
-        R(atras, 6, 2, 6, "#c42a3f"); R(atras, 11, 2, 1, "#d4af37"); // capa roja con borde de oro
-        R(-1, 10, 10, 1, "#4a1d78"); R(-1, 11, 10, 1, "#d4af37"); R(3, 11, 2, 1, "#ffe27a"); // la túnica llega al suelo, con bajo de oro
-        R(0, -2, 8, 2, "#d4af37"); R(0, -2, 8, 1, "#ffe27a"); // corona: aro…
-        R(0, -4, 1, 2, "#d4af37"); R(2, -3, 1, 1, "#d4af37"); R(3, -5, 2, 3, "#d4af37"); R(5, -3, 1, 1, "#d4af37"); R(7, -4, 1, 2, "#d4af37"); // …puntas
-        R(3, -4, 2, 1, "#ff4a5a"); R(1, -2, 1, 1, "#5fc8ff"); R(6, -2, 1, 1, "#5fc8ff"); // gemas
-        R(delante, 1, 1, 11, "#d4af37"); R(dir > 0 ? delante : delante - 1, -1, 2, 2, "#7af0ff"); R(dir > 0 ? delante : delante - 1, -1, 1, 1, "#ffffff"); // cetro con orbe
-      }
+      if (p.id === "emperador") (DISENOS_EMPERADOR[p.diseno] || DISENOS_EMPERADOR.imperial).extra(R, dir);
       if (p.capa) { R(dir > 0 ? -1 : 7, 6, 2, 6, p.capa); R(dir > 0 ? -1 : 7, 11, 2, 1, "#d4af37"); }
       for (let j = 0; j < filas.length; j++) for (let i = 0; i < 8; i++) { const ch = filas[j][dir < 0 ? 7 - i : i]; if (ch !== ".") R(i, j, 1, 1, pal[ch] || "#f0f"); }
       if (p.leal) {
