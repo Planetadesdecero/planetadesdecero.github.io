@@ -287,6 +287,14 @@
       case "muralla": for (let k = -7; k <= 7; k++) { if (Math.abs(k) < 2) continue; caja(k * 14 - 7, 58, 14, 10, 4, "#8f85a8", "#b8afcf"); r(k * 14 - 7, 44, 4, 4, "#8f85a8"); r(k * 14 + 1, 44, 4, 4, "#8f85a8"); } break;
       case "ciudad": [[-50, -20], [-20, -30], [20, -28], [50, -18], [-40, 20], [0, 26], [40, 22]].forEach(([a, b], i) => { sombra(a - 10, b, 20, 8); caja(a - 10, b, 20, 18 + (i % 3) * 8, 5, i % 2 ? "#d9d2c0" : "#b8afcf", "#8a4a3a"); ventanas(a - 6, b - 14, 3, 5, "#7ad7ff"); }); break;
       case "puerto_espacial": caja(-40, 10, 80, 4, 10, "#9a9aa8", "#c9c9d3"); for (let k = -30; k <= 30; k += 12) r(k, 2, 6, 2, "#ffd23f"); torre(40, 10, 8, 50, "#d9d9e3"); r(41, -44, 6, 4, "#ff4a5a"); luz(44, -42, 16, "#ff4a5a"); break;
+      // ── el barrio del palacio: la casa que cada recién llegado se construye (cimientos → en obras → cabaña) ──
+      case "cimientos": sombra(-10, 2, 22, 4); caja(-9, 2, 18, 2, 4, "#8a6a4a", "#b08e62"); [[-9, -6], [7, -6], [-9, -2], [7, -2]].forEach(([a, b]) => r(a, b, 2, 4, "#7a5230")); r(-9, -6, 18, 1, "#c9a46a");
+        cilindro(g, x + 12, y + 3, 9, 2, "#6a4528"); cilindro(g, x + 13, y + 1, 7, 2, "#7a5230"); r(-16, 0, 4, 3, "#6a4528"); r(-16, -1, 4, 1, "#d9b47a"); break; // troncos y un tocón: ha talado
+      case "casa_obra": sombra(-8, 0, 18, 5); caja(-8, 0, 16, 7, 4, "#b08e62", "#8a6a4a"); r(-2, -6, 4, 6, "#3a2a20");
+        r(-10, -14, 1, 14, "#d9b47a"); r(9, -14, 1, 14, "#d9b47a"); r(-10, -14, 20, 1, "#d9b47a"); r(-7, -12, 1, 4, "#7a5230"); r(-3, -15, 1, 6, "#7a5230"); r(2, -15, 1, 6, "#7a5230"); r(6, -12, 1, 4, "#7a5230");
+        cilindro(g, x + 12, y + 3, 8, 2, "#6a4528"); r(-16, 0, 4, 3, "#6a4528"); r(-16, -1, 4, 1, "#d9b47a"); break;
+      case "cabana": sombra(-8, 0, 18, 5); caja(-8, 0, 16, 10, 4, "#b08e62", (x + y) % 3 ? "#8a3f2a" : "#3f6a3a"); r(-8, -4, 16, 1, "#8a6a4a"); r(-2, -6, 4, 6, "#3a2a20"); r(4, -8, 3, 3, "#ffd76b");
+        r(-15, 0, 4, 3, "#6a4528"); r(-15, -1, 4, 1, "#d9b47a"); break;
       // ── la ciudad que crece sola con los habitantes: tiendas → casas → edificios ──
       case "tienda_dia": tienda(0, 0, (x + y) % 2 ? "#f2ead2" : "#e8c070", "#c98c2e"); break;
       case "tienda_noche": tienda(0, 0, (x + y) % 2 ? "#3b2a5a" : "#2a3f6a", "#6a3fa0"); break;
@@ -330,6 +338,8 @@
       case "ciudad": return [[-50, -20], [-20, -30], [20, -28], [50, -18], [-40, 20], [0, 26], [40, 22]].map(([a, b], i) => CAJA(a - 10, b, 20, 18 + (i % 3) * 8, 5));
       case "puerto_espacial": return [CAJA(-40, 10, 80, 4, 10), [40, -40, 48, 10]];
       case "tienda_dia": case "tienda_noche": return [TIENDA(0, 0)];
+      case "cimientos": return [[-10, -7, 10, 5]];
+      case "casa_obra": case "cabana": return [CAJA(-8, 0, 16, 10, 4)];
       case "casa_dia": case "casa_noche": return [CAJA(-8, 0, 16, 11, 4)];
       case "bloque_dia": case "bloque_noche": return [CAJA(-9, 0, 18, 34, 5)];
       default: return [];
@@ -576,6 +586,21 @@
       }
       ocupar(o.tipo, x, y); obras.push({ ...o, x, y });
     }
+    // el barrio del palacio: cada apuntado sin oficio se construye su casa alrededor del palacio. El día que llega pone los
+    // cimientos (y tala lo que había), al día siguiente la levanta y al tercero ya es una cabaña (por los días que lleva aquí)
+    const BARRIO = new Map();
+    {
+      const P = LUGARES.palacio, hoy = Number(estado.dia) || 1;
+      const sinOficio = (estado.habitantes || []).filter((h) => h && h.nombre && !(h.oficio && OFICIOS[h.oficio]));
+      let k = 0;
+      for (const h of sinOficio) {
+        const lleva = hoy - (Number(h.dia) || hoy), tipo = lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana";
+        for (; k < 1500; k++) {
+          const a = k * 2.39996 + 0.7, rr = 78 + 6.5 * Math.sqrt(k), cx = envolver(P.x + Math.cos(a) * rr * 1.2, PW), cy = P.y + 16 + Math.sin(a) * rr * 0.72;
+          if (cabe(tipo, cx, cy) && cabe("cabana", cx, cy)) { ocupar("cabana", cx, cy); const o = { tipo, lugar: "palacio", x: Math.round(cx), y: Math.round(cy), auto: true, dueno: h.nombre }; obras.push(o); BARRIO.set(h.nombre, o); k++; break; }
+        }
+      }
+    }
     // la ciudad crece con la gente: 1 casa por cada 3 habitantes, repartidas entre los dos campamentos;
     // con 50 habitantes las tiendas pasan a casas, y con 200, a edificios
     {
@@ -626,19 +651,26 @@
       const [x, y] = ponerEn(L.id, L.r * T * 0.9, rr);
       const pal = { h: PELOS[(rr() * PELOS.length) | 0], p: PIELES[(rr() * PIELES.length) | 0], c: ROPAS[(rr() * ROPAS.length) | 0], a: ROPAS[(rr() * ROPAS.length) | 0] };
       const h = nombrados[i], OF = h && OFICIOS[h.oficio];
-      let casa = [x, y], radio = L.r * T, lugar = L.id;
+      let casa = [x, y], radio = L.r * T, lugar = L.id, tareasCasa = null;
+      const suya = h && BARRIO.get(h.nombre);
+      if (suya) { // vive en el barrio del palacio, junto a la casa que se está haciendo
+        lugar = "palacio"; radio = 26; casa = [suya.x + (rr() < 0.5 ? -14 : 14), suya.y + 8];
+        tareasCasa = suya.tipo === "cabana" ? [["arregla el tejado", "🔨"], ["barre la entrada", "🧹"], ["descansa en su cabaña", "🏡"], ["corta leña", "🪓"]]
+          : [["construye su casa", "🔨"], ["tala un árbol", "🪓"], ["carga troncos", "🪵"], ["mide el terreno", "📏"], ["clava tablones", "🔨"]];
+      }
       if (OF) { // vive donde trabaja: junto a su obra si ya existe (la granja, el mercado…), si no en su lugar
         const o = OF.obra && obras.find((b) => b.tipo === OF.obra), base = o ? { x: o.x, y: o.y + 18 } : LUGARES[OF.lugar];
         lugar = o ? o.lugar : OF.lugar; radio = OF.radio || (o ? 40 : 90);
         for (let k = 0; k < 60; k++) { const a = rr() * Math.PI * 2, d = rr() * Math.min(radio, 60), cx = envolver(base.x + Math.cos(a) * d, PW), cy = base.y + Math.sin(a) * d * 0.7; if (andable(cx, cy)) { casa = [cx, cy]; break; } }
       }
-      gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), rango: h?.rango || 0, rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas, gorro: OF?.gorro, pal, x: casa[0], y: casa[1], casa, radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && (h?.rango || 0) < 3 && rr() < 0.2 });
+      gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), rango: h?.rango || 0, rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas || tareasCasa, gorro: OF?.gorro, pal, x: casa[0], y: casa[1], casa, radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && (h?.rango || 0) < 3 && rr() < 0.2 });
     }
     for (const p of gente) { p.r = rng(hash3(p.x | 0, p.y | 0, 5, semilla) * 1e9); p.estado = "quieto"; p.espera = p.r() * 3; p.tarea = ""; p.dir = 1; p.fase = p.r() * 10; p.charla = 4 + p.r() * 20; p.dice = ""; p.hasta = 0; }
 
     // vida aunque haya poca gente: luciérnagas y espíritus de noche, naves y drones de día
     const bichos = [];
     for (let i = 0; i < 2400; i++) { const tx = r() * MW, ty = 8 + r() * (MH - 16), n = nocturnidad(tx | 0); bichos.push({ x: tx * T, y: ty * T, n, f: r() * 100 }); }
+    let LLEGADA = null;
     const naves = [];
     for (let i = 0; i < 14; i++) naves.push({ y: (30 + r() * (MH - 60)) * T, v: (r() < 0.5 ? -1 : 1) * (40 + r() * 50), x0: r() * PW, tipo: i % 3, f: r() * 10 });
     const espiritus = [];
@@ -690,6 +722,11 @@
       reloj += dt;
       pasoFauna(dt);
       for (const p of gente) {
+        if (p.sale != null) { // llega en la nave: escondido dentro hasta su momento; luego baja y se aleja unos pasos
+          if (reloj < p.sale) { p.oculto = true; continue; }
+          p.oculto = false; p.x = LLEGADA.x; p.y = LLEGADA.y + 2; p.tx = p.fuera[0]; p.ty = p.fuera[1]; p.estado = "anda"; p.tarea = "llega"; p.icono = "👋"; p.sale = null;
+          if (p.primeroEnLlegar) { p.dice = "¡Ya estoy aquí!"; p.hasta = reloj + 2.5; } else p.charla = 4 + p.r() * 4; // un solo bocadillo: si no, se amontonan
+        }
         p.fase += dt;
         p.charla -= dt;
         if (p.charla <= 0) { const lista = p.frases || [...FRASES.comun, ...FRASES[nocturnidad(Math.floor(p.x / T)) > 0.5 ? "noche" : "dia"]]; p.dice = lista[(p.r() * lista.length) | 0]; p.hasta = reloj + 3.2; p.charla = 10 + p.r() * 25; }
@@ -859,7 +896,7 @@
       }
       // todo lo que está de pie (gente, animales y, de cerca, plantas que se mueven), ordenado por altura: lo de abajo, delante
       const vis = [], cosas = [];
-      for (const p of gente) { const [x, y] = pant(p.x, p.y); p._sx = null; if (x > -20 * z && y > -20 * z && x < W + 20 * z && y < H + 20 * z) { vis.push([p, x, y]); cosas.push([y, 0, p, x]); } }
+      for (const p of gente) { if (p.oculto) continue; const [x, y] = pant(p.x, p.y); p._sx = null; if (x > -20 * z && y > -20 * z && x < W + 20 * z && y < H + 20 * z) { vis.push([p, x, y]); cosas.push([y, 0, p, x]); } }
       if (zp >= 0.9) for (const a of fauna) { const [x, y] = pant(a.x, a.y); if (x > -30 * z && y > -40 * z && x < W + 30 * z && y < H + 30 * z) cosas.push([a.vuela ? y + 1e5 : y, 1, a, x]); }
       if (vivo) for (let cy = cy0; cy <= Math.min(Math.ceil(PH / CH) - 1, Math.floor((y1 + 40) / CH)); cy++) for (let cx = Math.floor((x0 - 20) / CH); cx <= Math.floor((x1 + 20) / CH); cx++) {
         const off = cx * CH - envolver(cx * CH, PW);
@@ -918,6 +955,17 @@
         if (n.tipo === 2) { ctx.globalAlpha = 0.12; ctx.fillStyle = "#7affd8"; ctx.beginPath(); ctx.moveTo(x - 3 * z, yy); ctx.lineTo(x + 3 * z, yy); ctx.lineTo(x + 9 * z, y); ctx.lineTo(x - 9 * z, y); ctx.fill(); } // rayo del ovni
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
       }
+      // la nave de los recién llegados: baja, abre el rayo mientras salen y se va
+      if (LLEGADA) {
+        const A = LLEGADA, tb = A.a + 1.3, tf = A.fin + 0.8, k = t < tb ? sm(Math.min(1, (t - A.a) / 1.3)) : t < tf ? 1 : 1 - sm(Math.min(1, (t - tf) / 1.4));
+        if (t > A.a && k > 0.001) {
+          const [x, y] = pant(A.x, A.y), S = SF.ovni[0], zs = z * 2.4, yy = y - (14 + (1 - k) * 160) * z + Math.sin(t * 2) * z;
+          ctx.fillStyle = `rgba(10,6,24,${0.3 * k})`; ctx.fillRect(x - 18 * z * k, y + 1, 36 * z * k, 3 * z);
+          if (t > tb - 0.2 && t < tf + 0.3) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.22 + 0.06 * Math.sin(t * 8); ctx.fillStyle = "#7affd8"; ctx.beginPath(); ctx.moveTo(x - 6 * z, yy + 4 * z); ctx.lineTo(x + 6 * z, yy + 4 * z); ctx.lineTo(x + 16 * z, y + 2 * z); ctx.lineTo(x - 16 * z, y + 2 * z); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+          ctx.drawImage(S.cv, Math.round(x - S.ax * zs), Math.round(yy - S.ay * zs), Math.round(S.cv.width * zs), Math.round(S.cv.height * zs));
+          for (let q = 0; q < 5; q++) { ctx.fillStyle = Math.floor(t * 5) % 5 === q ? "#ffd23f" : "#5a5e6a"; ctx.fillRect(Math.round(x + (-8 + q * 4) * zs / 1), Math.round(yy - 2 * zs + 0 * zs), Math.ceil(zs), Math.ceil(zs)); }
+        }
+      }
       // iconos de lo que hacen, bocadillos y nombres de los lugares
       ctx.textAlign = "center";
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - 16 * zp); }
@@ -943,6 +991,20 @@
     }
 
     return {
+      // llegada(a, usuarios): en el instante a aterriza una nave en la plaza del palacio y de ella salen, uno a uno, esos habitantes
+      llegada(a, usuarios) {
+        const P = LUGARES.palacio; let sx = P.x, sy = P.y + 46;
+        for (let r2 = 0, ok = false; r2 < 60 && !ok; r2 += 3) for (let g = 0; g < 12 && !ok; g++) { const x = P.x + Math.cos(g / 12 * 6.283) * r2, y = P.y + 46 + Math.sin(g / 12 * 6.283) * r2 * 0.6; if (andable(x, y) && andable(x, y + 4)) { sx = x; sy = y; ok = true; } }
+        const los = usuarios.map((u) => gente.find((p) => p.apuntado && p.nombre === "@" + u || p.nombre === u)).filter(Boolean).slice(0, 12);
+        los.forEach((p, i) => {
+          p.sale = a + 1.5 + i * 0.32; p.oculto = true; p.primeroEnLlegar = i === 0;
+          let fuera = [sx, sy + 8];
+          for (let g = 0; g < 16; g++) { const ang = (i * 0.618 + g / 16) * 6.283, d = 14 + (i % 3) * 5, x = sx + Math.cos(ang) * d, y = sy + Math.abs(Math.sin(ang)) * d * 0.7 + 4; if (andable(x, y) && caminoLibre(sx, sy + 2, x, y)) { fuera = [x, y]; break; } }
+          p.fuera = fuera;
+        });
+        LLEGADA = { x: sx, y: sy, a, fin: los.length ? los.at(-1).sale + 1 : a + 2 };
+        return LLEGADA;
+      },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar, quien, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
       reloj: () => reloj,
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
