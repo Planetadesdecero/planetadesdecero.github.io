@@ -9,10 +9,10 @@
   function pintar(el, ctx) {
     if (!ctx.nueva && motor) return;
     salir();
-    el.innerHTML = `<div class="pl-marco">
+    el.innerHTML = `<div class="pl-marco"><button type="button" class="mapa-ampliar" data-ampliar aria-label="Ampliar el mapa"></button>
       <canvas class="pl-lienzo" aria-label="El planeta"></canvas>
-      <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
-      <div class="pl-ir"><button class="boton peq" data-ir="palacio">👑 Palacio</button><button class="boton peq pl-ver-lista" aria-expanded="false">👥 Habitantes</button><a class="boton peq" href="#mando">📋 Control</a><select class="campo pl-sel" aria-label="Ir a un lugar"><option value="">Ir a…</option></select></div>
+      <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip" id="pl-hora" hidden></span><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
+      <div class="pl-ir"><button class="boton peq" data-ir="palacio">👑 Palacio</button><button class="boton peq pl-ver-lista" aria-expanded="false">👥 Habitantes</button><button class="boton peq pl-ver-vecino" hidden>⭐ Vecino del día</button><button class="boton peq pl-ver-mapa" aria-expanded="false">🗺️ Mapa del Explorador</button><a class="boton peq" href="#mando">📋 Control</a><select class="campo pl-sel" aria-label="Ir a un lugar"><option value="">Ir a…</option></select></div>
       <div class="pl-zoom"><button class="boton peq" data-z="1" aria-label="Acercar">+</button><button class="boton peq" data-z="-1" aria-label="Alejar">−</button></div>
       <canvas class="pl-mini" width="240" height="113" aria-label="Minimapa"></canvas>
       <div class="pl-ficha" hidden></div>
@@ -22,12 +22,18 @@
         <select class="campo pl-filtro" aria-label="Filtrar por lugar"><option value="">Todos los lugares</option></select>
         <div class="pl-filas"></div>
       </aside>
+      <aside class="pl-lista pl-mapa" hidden aria-label="Mapa del Explorador">
+        <div class="pl-lista-cab"><b>🗺️ Mapa del Explorador</b><button class="boton peq pl-cerrar-mapa" aria-label="Cerrar">✕</button></div>
+        <canvas class="pl-mapa-lienzo" width="640" height="302"></canvas>
+        <div class="pl-filas pl-viajes"></div>
+      </aside>
     </div>`;
     cargar(el);
   }
 
   async function cargar(el) {
-    try { datos = await App.api("/api/planeta"); }
+    const yo = (cargar.n = (cargar.n || 0) + 1); // si la sección se pinta dos veces seguidas, solo monta la última carga
+    try { datos = await App.api("/api/planeta"); if (yo !== cargar.n) return; }
     catch (e) { el.innerHTML = App.ui.vacio({ icono: "alerta", titulo: "El planeta no responde", texto: esc(e.message) }); return; }
     if (!datos.existe) { el.innerHTML = App.ui.vacio({ icono: "planeta", titulo: "Aún no hay planeta", texto: "Es la cuenta @planetadesdecero: cuando exista, aquí podrás pasearte por él." }); return; }
     el.querySelector("#pl-dia").textContent = `Día ${datos.dia}`;
@@ -64,7 +70,7 @@
       if (!p) { ficha.hidden = true; return; }
       const noche = motor.nocturnidad(p.x) > 0.5;
       const donde = motor.lugarDe(p.x, p.y);
-      ficha.innerHTML = `<b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${p.rango ? ` <span class="pl-tag">${esc(PlanetaMotor.RANGOS[p.rango][0])}</span>` : ""}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : `Habitante de ${noche ? "la noche" : "el día"}`)}</span>${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>`;
+      ficha.innerHTML = `<b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${p.rango ? ` <span class="pl-tag">${esc(PlanetaMotor.RANGOS[p.rango][0])}</span>` : ""}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}${p.vecino ? ` <span class="pl-tag">⭐ vecino del día</span>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : `Habitante de ${noche ? "la noche" : "el día"}`)}</span>${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>${p.amigo ? `<small>${p.pareja ? "💞 Pareja de" : "🤝 Amigo de"} ${esc(p.amigo.nombre)}</small>` : ""}${p.cumple ? `<small>🎂 Hoy hace ${p.cumple} días que llegó</small>` : ""}`;
       ficha.hidden = false;
       const r = cv.getBoundingClientRect(), fw = ficha.offsetWidth;
       ficha.style.left = `${Math.min(r.width - fw - 8, Math.max(8, mx / dpr - fw / 2))}px`;
@@ -75,12 +81,13 @@
     const punteros = new Map(); let arr = null, pellizco = null, movido = 0, raton = null;
     cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); punteros.set(e.pointerId, [e.clientX, e.clientY]); movido = 0; seguir = null;
       if (punteros.size === 1) arr = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y };
-      if (punteros.size === 2) { const [a, b] = [...punteros.values()]; pellizco = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: cam.z }; arr = null; } });
+      if (punteros.size === 2) { const [a, b] = [...punteros.values()]; pellizco = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: cam.z, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, cx: cam.x, cy: cam.y }; arr = null; } });
     cv.addEventListener("pointermove", (e) => {
       const r = cv.getBoundingClientRect(); raton = [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr];
       if (!punteros.has(e.pointerId)) return;
       punteros.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pellizco && punteros.size === 2) { const [a, b] = [...punteros.values()]; cam.z = pellizco.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pellizco.d; limitar(); movido = 99; return; }
+      // dos dedos: acercar y mover (en el móvil, un dedo baja la página: touch-action pan-y)
+      if (pellizco && punteros.size === 2) { const [a, b] = [...punteros.values()]; cam.z = pellizco.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pellizco.d; cam.x = pellizco.cx - ((a[0] + b[0]) / 2 - pellizco.mx) * dpr / cam.z; cam.y = pellizco.cy - ((a[1] + b[1]) / 2 - pellizco.my) * dpr / cam.z; limitar(); movido = 99; return; }
       if (arr) { const dx = e.clientX - arr.x, dy = e.clientY - arr.y; movido = Math.max(movido, Math.abs(dx) + Math.abs(dy)); cam.x = arr.cx - dx * dpr / cam.z; cam.y = arr.cy - dy * dpr / cam.z; limitar(); }
     });
     const soltar = (e) => {
@@ -150,7 +157,47 @@
     verLista.textContent = `👥 Habitantes (${motor.gente.length})`;
     let lista_t = 0;
 
+    // ⭐ el vecino del día: lo elige el turno de cada noche y sale con una estrella encima
+    const btVecino = el.querySelector(".pl-ver-vecino"), vecino = motor.vecino?.();
+    if (vecino) { btVecino.hidden = false; btVecino.title = vecino.nombre; btVecino.addEventListener("click", () => { seguir = fijado = vecino; zObjetivo = null; cam.z = Math.max(cam.z, 8); limitar(); }); }
+
+    // 🗺️ el mapa del Explorador: cada viaje, del palacio al sitio donde encontró algo, sobre un pergamino del planeta
+    const mapa = el.querySelector(".pl-mapa"), verMapa = el.querySelector(".pl-ver-mapa"), lmapa = el.querySelector(".pl-mapa-lienzo"), viajes = el.querySelector(".pl-viajes");
+    const pintarMapa = () => {
+      const E = motor.expediciones?.() || [], c = lmapa.getContext("2d"), w = lmapa.width, h = lmapa.height, k = w / motor.PW, P = motor.LUGARES.palacio, t = performance.now() / 1000;
+      c.save(); c.filter = "sepia(.85) saturate(.7) brightness(1.05)"; c.imageSmoothingEnabled = true; c.drawImage(motor.minimapa, 0, 0, w, h); c.restore();
+      c.fillStyle = "rgba(240,210,150,.28)"; c.fillRect(0, 0, w, h);
+      const borde = c.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, w * 0.62); borde.addColorStop(0, "rgba(90,50,10,0)"); borde.addColorStop(1, "rgba(90,50,10,.55)"); c.fillStyle = borde; c.fillRect(0, 0, w, h);
+      const px = P.x * k, py = P.y * k;
+      E.forEach((v, i) => {
+        let dx = v.x - P.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW;
+        const x = px + dx * k, y = v.y * k, mx = (px + x) / 2, my = Math.min(py, y) - 18 - (i % 3) * 8;
+        c.setLineDash([8, 6]); c.lineWidth = 3; c.strokeStyle = v.hoy ? "rgba(196,42,63,.95)" : "rgba(70,35,10,.75)"; c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(mx, my, x, y); c.stroke(); c.setLineDash([]);
+        const xx = ((x % w) + w) % w, r = v.hoy ? 14 + Math.sin(t * 4) * 2 : 13;
+        c.fillStyle = v.hoy ? "#c42a3f" : "#6a3a12"; c.beginPath(); c.arc(xx, y, r, 0, 7); c.fill(); c.strokeStyle = "#f6e6c0"; c.lineWidth = 2; c.stroke();
+        c.fillStyle = "#fff6dc"; c.font = "800 15px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(v.dia), xx, y + 0.5);
+      });
+      c.font = "28px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("👑", px, py);
+      return E;
+    };
+    let mapaE = [];
+    const abrirMapa = (si) => {
+      mapa.hidden = !si; verMapa.setAttribute("aria-expanded", String(si)); if (!si) return;
+      abrirLista(false); mapaE = pintarMapa();
+      viajes.innerHTML = mapaE.length ? [...mapaE].reverse().map((v) => `<button class="pl-fila" data-x="${v.x}" data-y="${v.y}"><b>Día ${v.dia}${v.hoy ? " · hoy" : ""} · ${esc(v.nombre)}</b><span>Encontró ${esc(v.hallazgo)}</span></button>`).join("")
+        : `<p class="pl-nadie">El Explorador aún no ha vuelto de ningún viaje. Sale cada día a las 8 y llega a su destino a la 1.</p>`;
+    };
+    verMapa.addEventListener("click", () => abrirMapa(mapa.hidden));
+    el.querySelector(".pl-cerrar-mapa").addEventListener("click", () => abrirMapa(false));
+    viajes.addEventListener("click", (e) => { const b = e.target.closest(".pl-fila"); if (!b) return; seguir = fijado = null; zObjetivo = null; cam.x = Number(b.dataset.x); cam.y = Number(b.dataset.y); cam.z = Math.max(cam.z, 5); limitar(); if (innerWidth < 760) abrirMapa(false); });
+    verLista.addEventListener("click", () => { if (!lista.hidden) abrirMapa(false); });
+    let mapa_t = 0;
+
     let mini_t = 0;
+    // qué está haciendo el planeta a esta hora (el motor sigue la hora de verdad)
+    const HORA_TXT = { dormir: "💤 Duermen", despertar: "☕ Desayunan", trabajo: "🔨 Trabajan", comida: "🍲 Comen juntos", fiesta: "🎉 Fiesta en la plaza" };
+    const chipHora = el.querySelector("#pl-hora"), ponerHora = () => { if (!motor?.franja) return; const pg = motor.progresoObra(), ob = motor.enObras?.length && pg < 1 ? ` · 🏗️ ${Math.round(pg * 100)} %` : ""; chipHora.textContent = (motor.eclipse?.() > 0 ? "🌑 ¡Eclipse! · " : motor.clima?.().tipo === "lluvia" ? "🌧️ Llueve · " : motor.clima?.().tipo === "bruma" ? "🌫️ Bruma · " : "") + HORA_TXT[motor.franja()] + ob; chipHora.hidden = false; };
+    ponerHora(); const relojHora = setInterval(ponerHora, 30000); const quitarAntes = montar.quitar; montar.quitar = () => { clearInterval(relojHora); quitarAntes?.(); };
     const bucle = (ahora) => {
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
       motor.paso(dt); zoomSuave(dt);
@@ -160,11 +207,12 @@
       if (p && p._sx != null) mostrarFicha(p, p._sx, p._sy); else ficha.hidden = true;
       cv.style.cursor = raton && motor.quien(raton[0], raton[1]) ? "pointer" : "grab";
       if ((mini_t += dt) > 0.15) { mini_t = 0; pintarMini(); }
+      if (!mapa.hidden && (mapa_t += dt) > 0.1) { mapa_t = 0; pintarMapa(); }
       if ((lista_t += dt) > 1.5 && !lista.hidden && !lista.contains(document.activeElement)) { lista_t = 0; const sc = filas.scrollTop; pintarLista(); filas.scrollTop = sc; }
       raf = requestAnimationFrame(bucle);
     };
     raf = requestAnimationFrame(bucle);
-    montar.quitar = () => removeEventListener("resize", medir);
+    { const q0 = montar.quitar; montar.quitar = () => { removeEventListener("resize", medir); q0?.(); }; }
   }
 
   function salir() { cancelAnimationFrame(raf); raf = 0; ultimo = 0; montar.quitar?.(); motor = null; fijado = null; seguir = null; }

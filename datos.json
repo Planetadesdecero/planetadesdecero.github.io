@@ -1,9 +1,91 @@
 {
  "existe": true,
- "dia": 1,
+ "dia": 2,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 7,
- "habitantes": [],
- "obras": []
+ "seguidores": 12,
+ "habitantes": [
+  {
+   "nombre": "@archivonoxhavel",
+   "dia": 2
+  },
+  {
+   "nombre": "@unaiva",
+   "dia": 2
+  },
+  {
+   "nombre": "@aprendecondatazos",
+   "dia": 2
+  },
+  {
+   "nombre": "@tecnodatazo",
+   "dia": 2
+  },
+  {
+   "nombre": "@wickwatch_game",
+   "dia": 2
+  },
+  {
+   "nombre": "@guzman.2008_",
+   "dia": 2,
+   "oficio": "granjero",
+   "rol": "Granjero"
+  },
+  {
+   "nombre": "@adayenkk_23",
+   "dia": 2,
+   "oficio": "mercenario",
+   "rol": "Mercenario"
+  },
+  {
+   "nombre": "@grande_xd_5",
+   "dia": 2,
+   "oficio": "imperial",
+   "rol": "Guerrero imperial"
+  },
+  {
+   "nombre": "@isaac_0324_",
+   "dia": 2,
+   "oficio": "mercenario",
+   "rol": "Mercenario"
+  },
+  {
+   "nombre": "@dasilva.julen",
+   "dia": 2
+  },
+  {
+   "nombre": "@ibonisar",
+   "dia": 2
+  },
+  {
+   "nombre": "@edy_g.o",
+   "dia": 2,
+   "oficio": "granjero",
+   "rol": "Granjero"
+  },
+  {
+   "nombre": "@izarvdn",
+   "dia": 2
+  },
+  {
+   "nombre": "@esquirlasdeadonalsium",
+   "dia": 2
+  }
+ ],
+ "obras": [
+  {
+   "tipo": "colonia_noche",
+   "lugar": "cristal",
+   "dx": -90,
+   "dy": -50,
+   "dia": 2
+  },
+  {
+   "tipo": "estatua",
+   "lugar": "palacio",
+   "dx": -90,
+   "dy": -50,
+   "dia": 2
+  }
+ ]
 }

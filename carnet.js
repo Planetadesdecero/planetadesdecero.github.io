@@ -55,6 +55,26 @@
     return cv;
   }
 
+  // ── su diario: una línea por cada día que lleva aquí (sale de lo que pasó ese día en el planeta y de su vida) ──
+  const OBRA_TXT = { granja: "la granja", forja: "la forja", capilla: "la capilla", mercado: "el mercado", muralla: "la muralla", torre: "la torre de vigía", pozo: "el pozo", puente: "el puente" };
+  function diario(p) {
+    const hoy = Number(datos.dia) || 1, desde = Number(p.desde) || hoy, h = (d, n) => { let x = 0; for (const c of p.nombre + d + n) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
+    const casa = casaDe(p), amigo = p.amigo?.nombre, oficio = p.oficio ? p.rol.toLowerCase() : null, out = [];
+    for (let d = desde; d <= hoy && out.length < 30; d++) {
+      const ob = (datos.obras || []).find((o) => Number(o.dia) === d && !o.auto), dias = d - desde;
+      let t;
+      if (dias === 0) t = "Llegó en la nave y vio el planeta por primera vez.";
+      else if (dias === 7 || dias === 30) t = `Cumplió ${dias} días en el planeta y lo celebró con globos.`;
+      else if (ob && h(d, 1) % 2 === 0) t = `Ayudó a levantar ${OBRA_TXT[ob.tipo] || "la obra del día"}.`;
+      else if (dias === 1 && casa) t = "Puso los cimientos de su casa junto al Palacio.";
+      else if (dias === 3 && casa) t = "Levantó las paredes de su casa.";
+      else if (dias === 6 && casa?.tipo === "cabana") t = "Terminó su cabaña y encendió la chimenea.";
+      else { const op = [oficio && `Pasó el día trabajando de ${oficio}.`, amigo && `Pasó la tarde con ${amigo}.`, "Bailó en la fiesta de la plaza.", "Ayudó a apilar leña junto al Palacio.", "Se quedó mirando las estrellas fugaces.", "Escuchó al Explorador contar su hallazgo.", "Comió con sus vecinos en la plaza.", "Esperó a la caravana del campamento."].filter(Boolean); t = op[h(d, 2) % op.length]; }
+      out.push([d, t]);
+    }
+    return out.reverse();
+  }
+
   // ── la ventana ──
   const css = document.createElement("style");
   css.textContent = `
@@ -68,6 +88,8 @@
     .cn-bt.sec { background: rgba(255,255,255,.12); color: #fff; } .cn-bt.ig { background: linear-gradient(90deg, #f58529, #dd2a7b, #8134af); color: #fff; text-decoration: none; display: inline-block; }
     .cn-img { width: 100%; border-radius: 14px; margin: 14px 0 10px; display: block; }
     .cn-acc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cn-acc .ancho { grid-column: 1 / -1; }
+    .cn-diario { text-align: left; margin-top: 10px; border-top: 1px solid #3a2f60; padding-top: 10px; } .cn-diario h3 { margin: 0 0 8px; font-size: 16px; }
+    .cn-diario div { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); color: #e8e4ff; font-size: 14px; } .cn-diario b { color: #ffd23f; margin-right: 6px; }
     .cn-x { float: right; background: none; border: 0; color: #cfc8ff; font-size: 26px; cursor: pointer; line-height: 1; }
     @media (max-width: 760px) { .bt-busca { padding: 8px 11px; font-size: 13px; } .bt-busca + a { display: none; } }`;
   document.head.appendChild(css);
@@ -97,7 +119,8 @@
     const f = ventana(`<h2>Tu carnet de habitante</h2><img class="cn-img" alt="Carnet de ${esc(p.nombre)}" src="${url}">
       <div class="cn-acc"><button class="cn-bt" data-a="compartir">📤 Compartir</button><button class="cn-bt sec" data-a="bajar">⬇️ Descargar</button>
       <button class="cn-bt sec ancho" data-a="mapa">🗺️ Verme en el planeta</button></div>
-      <p>Súbelo a tus historias y menciona a @planetadesdecero 🪐</p>`);
+      <p>Súbelo a tus historias y menciona a @planetadesdecero 🪐</p>
+      <div class="cn-diario"><h3>📖 Su diario</h3>${diario(p).map(([d, t]) => `<div><b>Día ${d}</b> ${esc(t)}</div>`).join("")}</div>`);
     const nombre = `carnet-${q}.png`;
     f.querySelector(".cn-acc").addEventListener("click", async (e) => {
       const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
