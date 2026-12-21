@@ -15,6 +15,7 @@
   // ── azar con semilla ──
   function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
   function hash3(x, y, z, seed) { let h = (x * 374761393 + y * 668265263 + z * 2147483647 + seed * 974711) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  const PlanetaMotor_RANGOS = [["Colono", "🏕️"], ["Ciudadano", "🏠"], ["Caballero", "⚔️"], ["Barón", "🎖️"], ["Conde", "🏅"], ["Duque", "💎"], ["Gran Duque", "🌟"]];
   const lerp = (a, b, t) => a + (b - a) * t, sm = (t) => t * t * (3 - 2 * t);
   function ruido3(x, y, z, seed) {
     const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = sm(x - xi), yf = sm(y - yi), zf = sm(z - zi);
@@ -1025,6 +1026,17 @@
       ctx.textAlign = "center";
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - 16 * zp); }
       if (zp >= 1.8) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.escala ? 24 : 17) * zp, p.dice, zp);
+      // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
+      if (zp >= 3.4) {
+        ctx.font = `700 ${Math.round(Math.max(13, Math.min(28, 2.2 * zp + W / 120)))}px sans-serif`; ctx.lineJoin = "round";
+        for (const [p, x, y] of vis) {
+          if (p.id === "emperador" || p.oculto || (p.dice && reloj < p.hasta)) continue;
+          const txt = (p.rango ? PlanetaMotor_RANGOS[p.rango][1] + " " : "") + p.nombre, yy = y - 15.5 * zp;
+          ctx.globalAlpha = p.apuntado || p.especial ? 1 : 0.7; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(12,8,30,.85)"; ctx.strokeText(txt, x, yy);
+          ctx.fillStyle = p.apuntado ? "#ffffff" : p.especial ? "#ffd23f" : "#cfc8ff"; ctx.fillText(txt, x, yy);
+        }
+        ctx.globalAlpha = 1;
+      }
       for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp))}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - 24 * zp); }
       if (z <= 3) for (const L of LUGARES_T) {
         const [x, y] = pant(L.tx * T, L.ty * T - (L.id === "palacio" ? 70 : 40)); if (x < -150 || x > W + 150 || y < -40 || y > H + 40) continue;
@@ -1069,6 +1081,6 @@
   }
 
   // los rangos imperiales (los mismos que turno/herramientas/planeta.mjs; allí se calculan)
-  const RANGOS = [["Colono", "🏕️"], ["Ciudadano", "🏠"], ["Caballero", "⚔️"], ["Barón", "🎖️"], ["Conde", "🏅"], ["Duque", "💎"], ["Gran Duque", "🌟"]];
+  const RANGOS = PlanetaMotor_RANGOS;
   window.PlanetaMotor = { crear, T, MW, MH, RANGOS };
 })();
