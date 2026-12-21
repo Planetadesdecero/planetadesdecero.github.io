@@ -288,6 +288,10 @@
       case "muralla": for (let k = -7; k <= 7; k++) { if (Math.abs(k) < 2) continue; caja(k * 14 - 7, 58, 14, 10, 4, "#8f85a8", "#b8afcf"); r(k * 14 - 7, 44, 4, 4, "#8f85a8"); r(k * 14 + 1, 44, 4, 4, "#8f85a8"); } break;
       case "ciudad": [[-50, -20], [-20, -30], [20, -28], [50, -18], [-40, 20], [0, 26], [40, 22]].forEach(([a, b], i) => { sombra(a - 10, b, 20, 8); caja(a - 10, b, 20, 18 + (i % 3) * 8, 5, i % 2 ? "#d9d2c0" : "#b8afcf", "#8a4a3a"); ventanas(a - 6, b - 14, 3, 5, "#7ad7ff"); }); break;
       case "puerto_espacial": caja(-40, 10, 80, 4, 10, "#9a9aa8", "#c9c9d3"); for (let k = -30; k <= 30; k += 12) r(k, 2, 6, 2, "#ffd23f"); torre(40, 10, 8, 50, "#d9d9e3"); r(41, -44, 6, 4, "#ff4a5a"); luz(44, -42, 16, "#ff4a5a"); break;
+      case "crater": // el cráter del meteorito, con su cristal que brilla
+        for (let k = 0; k < 14; k++) { const w = Math.round(Math.sqrt(1 - ((k - 7) / 7.5) ** 2) * 22); r(-w, -6 + k, w * 2, 1, k < 3 ? "#5a4636" : k > 11 ? "#8a7058" : "#2a1f24"); }
+        r(-24, 1, 4, 2, "#8a7058"); r(20, 0, 5, 2, "#8a7058"); r(-6, -14, 3, 3, "#6a5a4a"); r(10, 10, 3, 2, "#6a5a4a");
+        objeto(g, "cristalG", x, y + 4, luces); luz(0, -2, 26, "#7af0ff"); break;
       // ── el barrio del palacio: la casa que cada recién llegado se construye (cimientos → en obras → cabaña) ──
       case "cimientos": sombra(-10, 2, 22, 4); caja(-9, 2, 18, 2, 4, "#8a6a4a", "#b08e62"); [[-9, -6], [7, -6], [-9, -2], [7, -2]].forEach(([a, b]) => r(a, b, 2, 4, "#7a5230")); r(-9, -6, 18, 1, "#c9a46a");
         cilindro(g, x + 12, y + 3, 9, 2, "#6a4528"); cilindro(g, x + 13, y + 1, 7, 2, "#7a5230"); r(-16, 0, 4, 3, "#6a4528"); r(-16, -1, 4, 1, "#d9b47a"); break; // troncos y un tocón: ha talado
@@ -340,6 +344,7 @@
       case "puerto_espacial": return [CAJA(-40, 10, 80, 4, 10), [40, -40, 48, 10]];
       case "tienda_dia": case "tienda_noche": return [TIENDA(0, 0)];
       case "cimientos": return [[-10, -7, 10, 5]];
+      case "crater": return [[-20, -8, 20, 8]];
       case "casa_obra": case "cabana": return [CAJA(-8, 0, 16, 10, 4)];
       case "casa_dia": case "casa_noche": return [CAJA(-8, 0, 16, 11, 4)];
       case "bloque_dia": case "bloque_noche": return [CAJA(-9, 0, 18, 34, 5)];
@@ -693,6 +698,7 @@
     };
     const P = LUGARES.palacio;
     gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: PAL_EMPERADOR, escala: 1.3, diseno: estado.emperador || "imperial", x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 18, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
+    if (estado.forastero) { const [fx, fy] = ponerEn("ruinas", 30, r); gente.push({ id: "forastero", nombre: "El Forastero", rol: "Nadie sabe quién es", pal: { h: "#1a1a22", p: "#c8b8ff", c: "#2a2238", a: "#5fe8ff" }, gorro: "capucha", capa: "#1a1424", x: fx, y: fy, casa: [fx, fy], radio: 30, lugar: "ruinas", lento: 0.6, especial: true, frases: ["…", "Aún no es el momento", "Vengo de muy lejos", "Os estoy observando", "¿Quién crees que soy?"] }); }
     for (const l of LEALES) { const [x, y] = ponerEn(l.lugar, Math.min(l.radio, 30), r); gente.push({ ...l, x, y, casa: [x, y], especial: true, leal: true }); }
     // un habitante por seguidor: primero los apuntados con su nombre, el resto con nombre inventado
     const nombrados = (estado.habitantes || []).filter((h) => h && h.nombre);
@@ -724,7 +730,9 @@
     // vida aunque haya poca gente: luciérnagas y espíritus de noche, naves y drones de día
     const bichos = [];
     for (let i = 0; i < 2400; i++) { const tx = r() * MW, ty = 8 + r() * (MH - 16), n = nocturnidad(tx | 0); bichos.push({ x: tx * T, y: ty * T, n, f: r() * 100 }); }
-    let LLEGADA = null;
+    let LLEGADA = null, EFECTO = null;
+    // el efecto del evento de la semana: en la web y el panel, todo el domingo que sale (hasta = ese día)
+    if (estado.evento_activo?.efecto && new Date().toLocaleDateString("sv") <= estado.evento_activo.hasta) EFECTO = { tipo: estado.evento_activo.efecto, a: -1e9, b: 1e9 };
     const naves = [];
     for (let i = 0; i < 14; i++) naves.push({ y: (30 + r() * (MH - 60)) * T, v: (r() < 0.5 ? -1 : 1) * (40 + r() * 50), x0: r() * PW, tipo: i % 3, f: r() * 10 });
     const espiritus = [];
@@ -870,6 +878,55 @@
       ctx.drawImage(postura(p, paso, p.dir), Math.round(sx - (4 + PAD_X) * z * k), Math.round(sy - (12 + PAD_Y) * z * k - bote), Math.round(SW * z * k), Math.round(SH * z * k));
     }
 
+    // Efectos de los eventos semanales, encima del mundo (en pantalla). k: entra y sale suave.
+    function efectos(ctx, E, t, W, H, pant, z) {
+      const k = Math.min(1, (t - E.a) / 0.8, (E.b - t) / 0.8), u = t - (E.a > -1e8 ? E.a : 0), hh = (i, s) => hash3(i, s, 3, 17);
+      ctx.save(); ctx.globalAlpha = Math.max(0, k);
+      if (E.tipo === "meteoritos") {
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 16; i++) {
+          const f = (u * (0.45 + hh(i, 1) * 0.35) + hh(i, 2)) % 1, x = (hh(i, 3) * 1.4 - 0.1) * W + (0.5 - f) * W * 0.5, y = -60 + f * H * 0.85, L = 60 + hh(i, 4) * 90;
+          const gr = ctx.createLinearGradient(x, y, x + L, y - L * 0.6); gr.addColorStop(0, "rgba(255,240,200,.95)"); gr.addColorStop(1, "rgba(255,120,40,0)");
+          ctx.strokeStyle = gr; ctx.lineWidth = 3 + hh(i, 5) * 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + L, y - L * 0.6); ctx.stroke();
+          ctx.fillStyle = "#fff6d0"; ctx.fillRect(x - 3, y - 3, 6, 6);
+        }
+      } else if (E.tipo === "fuegos") {
+        ctx.globalCompositeOperation = "lighter"; const cols = ["#ff4a5a", "#ffd23f", "#7af0ff", "#c06bff", "#5fe87a", "#ffffff"];
+        const esc = Math.max(0.6, W / 900);
+        for (let n = Math.floor(u / 0.3) - 6; n <= Math.floor(u / 0.3); n++) {
+          if (n < 0) continue; const e = u - n * 0.3; if (e > 1.8) continue;
+          const cx = (0.12 + hh(n, 1) * 0.76) * W, cy = (0.1 + hh(n, 2) * 0.38) * H, R = Math.sqrt(e) * (110 + hh(n, 3) * 90) * esc, c = cols[n % cols.length];
+          ctx.globalAlpha = Math.max(0, k * (1 - e / 1.8)); ctx.fillStyle = c;
+          for (let q = 0; q < 32; q++) { const a = (q / 32) * 6.283, s = 7 * esc, caida = e * e * 26 * esc;
+            for (let tr = 0; tr < 3; tr++) { const rr = R * (1 - tr * 0.12); ctx.globalAlpha = Math.max(0, k * (1 - e / 1.8) * (1 - tr * 0.3)); ctx.fillRect(cx + Math.cos(a) * rr - s / 2, cy + Math.sin(a) * rr + caida - s / 2, s, s); } }
+          if (e < 0.3) { ctx.globalAlpha = k; ctx.fillStyle = "#ffffff"; ctx.fillRect(cx - 10 * esc, cy - 10 * esc, 20 * esc, 20 * esc); }
+        }
+      } else if (E.tipo === "eclipse") {
+        ctx.fillStyle = "rgba(6,4,22,.72)"; ctx.fillRect(0, 0, W, H);
+        const cx = W * 0.72, cy = H * 0.16, R = Math.min(W, H) * 0.09;
+        ctx.globalCompositeOperation = "lighter"; const gr = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 2.2); gr.addColorStop(0, "rgba(255,230,160,.9)"); gr.addColorStop(1, "rgba(255,180,80,0)");
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, R * 2.2, 0, 6.283); ctx.fill(); ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#05030a"; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.fill();
+      } else if (E.tipo === "arena") {
+        ctx.fillStyle = "rgba(170,110,50,.5)"; ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 420; i++) { const x = ((hh(i, 1) * W + u * (500 + hh(i, 2) * 700)) % (W + 120)) - 60, y = hh(i, 3) * H + Math.sin(u * 3 + i) * 10, l = 18 + hh(i, 4) * 50;
+          ctx.fillStyle = i % 3 ? "rgba(255,220,160,.75)" : "rgba(110,70,30,.6)"; ctx.fillRect(x, y, l, i % 5 ? 2 : 4); }
+      } else if (E.tipo === "aurora") {
+        ctx.globalCompositeOperation = "lighter";
+        [["rgba(95,232,170,", 0.1], ["rgba(122,240,255,", 0.2], ["rgba(192,107,255,", 0.3]].forEach(([c, d], j) => {
+          for (let x = 0; x < W; x += 6) { const y = H * (0.08 + d * 0.5) + Math.sin(x / 140 + u * 0.8 + j * 2) * 40 + Math.sin(x / 47 + u * 1.7) * 12, h = 140 + Math.sin(x / 90 + u + j) * 60;
+            const gr = ctx.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, c + "0)"); gr.addColorStop(0.5, c + ".38)"); gr.addColorStop(1, c + "0)"); ctx.fillStyle = gr; ctx.fillRect(x, y, 6, h); }
+        });
+      } else if (E.tipo === "cometa") {
+        const d = E.b - E.a < 1e8 ? E.b - E.a : 12, f = ((u / d) % 1), x = -100 + f * (W + 400), y = H * 0.1 + f * H * 0.18;
+        ctx.globalCompositeOperation = "lighter";
+        const gr = ctx.createLinearGradient(x, y, x - 420, y - 120); gr.addColorStop(0, "rgba(200,250,255,.95)"); gr.addColorStop(1, "rgba(120,180,255,0)");
+        ctx.strokeStyle = gr; ctx.lineWidth = 16; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 420, y - 120); ctx.stroke();
+        ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 300, y - 40); ctx.stroke();
+        const hg = ctx.createRadialGradient(x, y, 0, x, y, 30); hg.addColorStop(0, "#ffffff"); hg.addColorStop(1, "rgba(160,230,255,0)"); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, y, 30, 0, 6.283); ctx.fill();
+      }
+      ctx.restore();
+    }
     function bocadillo(ctx, x, y, txt, z) {
       ctx.font = `600 ${Math.max(11, Math.min(16, 3.4 * z))}px sans-serif`;
       const w = ctx.measureText(txt).width + 14, h = Math.max(18, Math.min(26, 5.6 * z)), bx = Math.round(x - w / 2), by = Math.round(y - h);
@@ -1022,6 +1079,7 @@
           for (let q = 0; q < 5; q++) { ctx.fillStyle = Math.floor(t * 5) % 5 === q ? "#ffd23f" : "#5a5e6a"; ctx.fillRect(Math.round(x + (-8 + q * 4) * zs / 1), Math.round(yy - 2 * zs + 0 * zs), Math.ceil(zs), Math.ceil(zs)); }
         }
       }
+      if (EFECTO && t >= EFECTO.a && t <= EFECTO.b) efectos(ctx, EFECTO, t, W, H, pant, z);
       // iconos de lo que hacen, bocadillos y nombres de los lugares
       ctx.textAlign = "center";
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - 16 * zp); }
@@ -1058,6 +1116,7 @@
     }
 
     return {
+      efecto(tipo, a = 0, b = 1e9) { EFECTO = tipo ? { tipo, a, b } : null; },
       // llegada(a, usuarios): en el instante a aterriza una nave en la plaza del palacio y de ella salen, uno a uno, esos habitantes
       llegada(a, usuarios) {
         const P = LUGARES.palacio; let sx = P.x, sy = P.y + 46;
