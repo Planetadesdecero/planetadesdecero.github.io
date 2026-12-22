@@ -1169,6 +1169,8 @@
     piloto: { lugar: "puerto", obra: "nave_varada", gorro: "gorra", tareas: [["revisa los motores", "🚀"], ["mira el cielo", "🌌"], ["practica un aterrizaje", "🛬"]] },
     curandero: { lugar: "oasis", tareas: [["recoge hierbas", "🌿"], ["prepara un ungüento", "🧴"], ["cura a un trotador", "🩹"]] },
     herrero: { lugar: "dia", tareas: [["forja una espada", "🔨"], ["aviva la fragua", "🔥"]] },
+    lenador: { lugar: "noche", tareas: [["afila el hacha", "🪓"], ["apila troncos", "🪵"], ["elige un árbol", "🌲"], ["planta un arbolito", "🌱"]], frases: ["Por cada árbol, planto otro", "¡Árbol vaaa!", "Buena madera, esta"] },
+    domador: { lugar: "oasis", tareas: [["amansa a un trotador", "🪢"], ["da de comer a un animal", "🥕"], ["enseña un truco", "🎪"], ["cepilla a un trotador", "🧽"]], frases: ["Con calma, bonito…", "No muerde. Creo.", "¡Buen chico!"] },
     cazador: { lugar: "pantano", tareas: [["sigue un rastro", "🏹"], ["espera escondido", "🌾"]] },
     cientifico: { lugar: "cristal", tareas: [["analiza un cristal", "🔬"], ["apunta datos", "📋"], ["mezcla líquidos", "🧪"]] },
     // dos bandos de guerreros: los imperiales (junto al palacio, yelmo rojo y dorado) y los mercenarios (por libre, en las Ruinas, con capucha)
