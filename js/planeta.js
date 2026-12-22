@@ -99,7 +99,11 @@
       punteros.delete(e.pointerId);
       if (punteros.size < 2) pellizco = null;
       if (punteros.size === 0) {
-        if (movido < 6 && raton) { fijado = motor.quien(raton[0], raton[1]); if (fijado) seguir = fijado; }
+        // un toque: abre la ficha de quien esté ahí; si no hay nadie, la cierra. El sitio sale del propio toque: con el dedo
+        // quieto no hay «pointermove» y antes no pasaba nada (22-12: «darle con el dedo fuera para que se esconda»)
+        const dedo = e.pointerType !== "mouse";
+        if (e.type === "pointerup" && movido < (dedo ? 12 : 6)) { const r = cv.getBoundingClientRect(); fijado = motor.quien((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr); if (fijado) seguir = fijado; }
+        if (dedo) raton = null; // el dedo no se queda «encima» como el ratón
         arr = null;
       }
     };
