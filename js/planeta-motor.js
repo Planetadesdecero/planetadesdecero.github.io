@@ -70,10 +70,10 @@
     aserradero: { rec: "madera", i: "🪵", col: "#b07a40", brillo: "#e0a868", por_hora: 7 },
     extractor: { rec: "cristal", i: "💎", col: "#c07aff", brillo: "#f0d8ff", por_hora: 3 },
     // fábricas: cogen lo de su fuente (de) por una cinta (o por drones) y hacen otra cosa; gastan `gasta` de cada entrada por pieza
-    fundicion: { rec: "lingotes", i: "🔩", col: "#d8dce8", brillo: "#ffffff", por_hora: 2, de: ["mina"], gasta: 2, cartel: 40 },
-    ladrilleria: { rec: "ladrillos", i: "🧱", col: "#c8583a", brillo: "#f08a6a", por_hora: 2.5, de: ["cantera"], gasta: 2, cartel: 30 },
-    carpinteria: { rec: "muebles", i: "🪑", col: "#c89058", brillo: "#f0c890", por_hora: 2, de: ["aserradero"], gasta: 2, cartel: 34 },
-    taller_cristal: { rec: "lentes", i: "🔮", col: "#e0b0ff", brillo: "#ffffff", por_hora: 1, de: ["extractor"], gasta: 2, cartel: 34 },
+    fundicion: { rec: "lingotes", i: "🔩", col: "#d8dce8", brillo: "#ffffff", por_hora: 2, de: ["mina"], gasta: 2, cartel: 64 },
+    ladrilleria: { rec: "ladrillos", i: "🧱", col: "#c8583a", brillo: "#f08a6a", por_hora: 2.5, de: ["cantera"], gasta: 2, cartel: 40 },
+    carpinteria: { rec: "muebles", i: "🪑", col: "#c89058", brillo: "#f0c890", por_hora: 2, de: ["aserradero"], gasta: 2, cartel: 44 },
+    taller_cristal: { rec: "lentes", i: "🔮", col: "#e0b0ff", brillo: "#ffffff", por_hora: 1, de: ["extractor"], gasta: 2, cartel: 44 },
     ensambladora: { rec: "robots", i: "🤖", col: "#b8c2d4", brillo: "#ffffff", por_hora: 0.25, de: ["fundicion", "taller_cristal"], gasta: 2, drones: true, cartel: 40 },
   };
 
@@ -350,11 +350,63 @@
       if (entero) for (const [X, Y] of pts) { const c = mod(Y, 6); if (c < 4) for (const [a, l] of [[-1, 1], [7, 0]]) { px(X + a, Y - H - 4, 4, 1, c === 0 ? "#241c38" : l ? "#efe9fb" : "#c4bbdc"); if (c === 3) { px(X + a, Y - H - 3, 4, 4, l ? "#c4bbdc" : "#9a91b8"); px(X + a + 3, Y - H - 3, 1, 4, "#6e6588"); } } }
     }
   }
+  // ── maestro de obras (22-12-2026: «más volumen, textura… que se vean mejor y más grandes») ── fachadas de frente, con material de
+  // verdad, tejados de tejas, ventanas con alféizar… (dx, dy) = esquina de abajo a la izquierda; dy = la línea del suelo.
+  function maestro(g, x, y, luz) {
+    const NEG = "#120c20", r = (a, b, w, h, k) => { g.fillStyle = k; g.fillRect(Math.round(x + a), Math.round(y + b), w, h); };
+    const T_ = new Map(), tn = (col, l) => { const k = col + "|" + Math.round(l * 20); let v = T_.get(k); if (!v) { v = css(l >= 0 ? mezclaA(hex(col), [255, 250, 235], Math.min(0.7, l)) : mezclaA(hex(col), OSCURO, Math.min(0.85, -l))); T_.set(k, v); } return v; };
+    const az = (i, j, k) => hash3(Math.round(x) + i, Math.round(y) + j, k, 5);
+    const suelo = (dx, dy, w, p = 8) => { g.fillStyle = "rgba(10,6,24,.3)"; for (let k = 0; k < p; k++) g.fillRect(x + dx + k + 1, y + dy - k + 1, w, 1); };
+    function grano(mat, i, j, w) { // → luz (−1 a 1) del material en ese punto
+      if (mat === "piedra") { const f = j >> 2, o = i + (f & 1) * 4, b = Math.floor(o / 8); return j % 4 === 3 || o % 8 === 7 ? -0.3 : (az(b, f, 11) - 0.5) * 0.26 + (j % 4 === 2 ? 0.12 : 0) + (o % 8 === 0 ? 0.08 : 0); }
+      if (mat === "ladrillo") { const f = Math.floor(j / 3), o = i + (f & 1) * 3, b = Math.floor(o / 6); return j % 3 === 2 || o % 6 === 5 ? -0.26 : (az(b, f, 12) - 0.5) * 0.34 + (j % 3 === 1 ? 0.07 : 0); }
+      if (mat === "madera") { const t = i % 5; return t === 4 ? -0.38 : (az(Math.floor(i / 5), 0, 13) - 0.5) * 0.2 + (t === 0 ? 0.12 : 0) + (az(i, j >> 2, 14) < 0.16 ? -0.13 : 0); }
+      if (mat === "chapa") { const t = i % 6; return t === 5 ? -0.3 : t === 0 ? 0.24 : t === 1 ? 0.1 : (j % 9 === 8 ? -0.16 : 0); }
+      return (az(i, j, 15) < 0.08 ? -0.08 : az(i, j, 16) < 0.08 ? 0.12 : 0) + (az(i >> 2, j >> 2, 17) - 0.5) * 0.06; // encalado
+    }
+    function pared(dx, dy, w, h, col, mat = "encalado", { zocalo = 0, zcol = "#8a8294", alero = 3 } = {}) {
+      r(dx - 1, dy - h - 1, w + 2, h + 1, NEG);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const z = j < zocalo, l = grano(z ? "piedra" : mat, i, j, w) + (i < 2 ? 0.16 : i >= w - 3 ? -0.2 : i > w * 0.7 ? -0.05 : 0.02) + (j < 2 ? -0.18 : 0) + (alero && j >= h - alero ? -0.28 + (h - 1 - j) * 0.07 : 0); r(dx + i, dy - 1 - j, 1, 1, tn(z ? zcol : col, l)); }
+      if (zocalo) { r(dx, dy - zocalo - 1, w, 1, tn(zcol, 0.35)); }
+    }
+    function vigas(dx, dy, w, h, paso, col = "#5a3a26") { // entramado de madera sobre el encalado
+      const V = (a, b, ww, hh) => { r(a, b, ww, hh, col); if (hh > ww) r(a, b, 1, hh, tn(col, 0.25)); else r(a, b, ww, 1, tn(col, 0.25)); };
+      for (let i = 0; i <= w - 2; i += paso) V(dx + Math.min(i, w - 2), dy - h, 2, h); V(dx, dy - h, w, 2); V(dx, dy - 2, w, 2);
+      for (let i = 0; i + paso <= w; i += paso * 2) for (let k = 0; k < Math.min(paso, h - 4); k++) r(dx + i + 2 + k * (paso - 3) / Math.min(paso, h - 4), dy - 3 - k, 2, 1, col); }
+    function tejado(dx, dy, w, h, col, { vuelo = 3, cae = 0.45, caballete = true } = {}) { // tejado a la vista, con hiladas de tejas redondeadas
+      for (let k = -1; k <= h; k++) { const a = Math.round(Math.max(0, k) * cae); r(dx - vuelo + a - 1, dy - 1 - k, w + (vuelo - a) * 2 + 2, 1, NEG); }
+      for (let k = 0; k < h; k++) { const a = Math.round(k * cae), x0 = dx - vuelo + a, an = w + (vuelo - a) * 2, f = Math.floor(k / 3); for (let i = 0; i < an; i++) { const o = i + a + (f & 1) * 2, t = o % 4, u = i / an; const l = (k % 3 === 0 ? -0.34 : k % 3 === 2 ? 0.1 : 0) + (t === 3 ? -0.22 : t === 0 ? 0.1 : 0) + (az(Math.floor(o / 4), f + 40, 18) - 0.5) * 0.26 + (u < 0.3 ? 0.12 : u > 0.75 ? -0.14 : 0) + (k / h) * 0.12; r(x0 + i, dy - 1 - k, 1, 1, tn(col, l)); } }
+      if (caballete) { const a = Math.round((h - 1) * cae), x0 = dx - vuelo + a; r(x0 - 1, dy - h - 1, w + (vuelo - a) * 2 + 2, 2, tn(col, -0.25)); r(x0 - 1, dy - h - 1, w + (vuelo - a) * 2 + 2, 1, tn(col, 0.4)); }
+      r(dx - vuelo, dy - 1, w + vuelo * 2, 1, tn(col, -0.5)); r(dx, dy, w, 1, "rgba(10,6,24,.45)"); }
+    function hastial(cx, dy, w, h, col, mat, techo, grosor = 3) { // frontón triangular con su tejado a dos aguas
+      for (let k = 0; k < h; k++) { const m = Math.round((w / 2) * (1 - k / h)); r(cx - m - grosor - 1, dy - k - 1, m * 2 + grosor * 2 + 2, 1, NEG); for (let i = -m; i < m; i++) r(cx + i, dy - k - 1, 1, 1, tn(col, grano(mat, i + 40, k, w) + (i > m * 0.4 ? -0.12 : 0.04) + (m - Math.abs(i) < 3 ? -0.25 : 0)));
+        for (let q = 0; q < grosor; q++) { r(cx - m - grosor + q, dy - k - 1, 1, 1, tn(techo, 0.24 - q * 0.12 - (k % 3 === 0 ? 0.2 : 0))); r(cx + m + q, dy - k - 1, 1, 1, tn(techo, -0.06 - q * 0.1 - (k % 3 === 0 ? 0.2 : 0))); } }
+      r(cx - grosor, dy - h - 2, grosor * 2, 2, tn(techo, 0.3)); r(cx - grosor - 1, dy - h - 3, grosor * 2 + 2, 1, NEG); }
+    function ventana(dx, dy, w, h, c, { marco = "#6a4a32", contra = null, flores = false, arco = false, enc = true } = {}) { // dy = abajo
+      if (contra) for (const a of [dx - 4, dx + w + 1]) { r(a, dy - h - 1, 3, h + 2, NEG); r(a, dy - h, 3, h, contra); r(a, dy - h, 1, h, tn(contra, 0.3)); for (let k = 1; k < h; k += 2) r(a, dy - h + k, 3, 1, tn(contra, -0.25)); }
+      r(dx - 1, dy - h - 1, w + 2, h + 2, NEG); r(dx, dy - h, w, h, c); if (enc) { r(dx, dy - h, w, Math.ceil(h / 3), tn(c, 0.45)); r(dx, dy - h, 1, h, tn(c, 0.6)); r(dx + w - 1, dy - Math.ceil(h / 2), 1, Math.ceil(h / 2), tn(c, -0.2)); }
+      if (w >= 5) r(dx + (w >> 1), dy - h, 1, h, marco); if (h >= 6) r(dx, dy - (h >> 1) - 1, w, 1, marco); if (arco) { r(dx, dy - h, 1, 1, NEG); r(dx + w - 1, dy - h, 1, 1, NEG); }
+      r(dx - 2, dy + 1, w + 4, 1, tn(marco, 0.5)); r(dx - 2, dy + 2, w + 4, 1, tn(marco, -0.4)); r(dx - 1, dy - h - 2, w + 2, 1, tn(marco, 0.2));
+      if (flores) { r(dx - 1, dy, w + 2, 2, "#7a4a2a"); for (let k = 0; k < w + 2; k++) { r(dx - 1 + k, dy - 1 - (k & 1), 1, 1, "#4f9a4a"); if (k % 2 === 0) r(dx - 1 + k, dy - 2, 1, 1, ["#ff6f8a", "#ffd23f", "#ffffff"][(k >> 1) % 3]); } }
+      if (enc) luz(dx + w / 2, dy - h / 2, 8 + w, c); }
+    function puerta(cx, dy, w, h, col = "#6a4528", { luzC = null, arco = true } = {}) { const a = cx - (w >> 1); r(a - 2, dy - h - 2, w + 4, h + 2, NEG); r(a - 1, dy - h - 1, w + 2, h + 1, "#a89c88"); r(a - 1, dy - h - 1, w + 2, 1, "#d8ccb4"); r(a, dy - h, w, h, NEG);
+      for (let i = 0; i < w; i++) for (let j = 0; j < h - 1; j++) r(a + i, dy - 1 - j, 1, 1, tn(luzC || col, luzC ? (j < h / 2 ? -0.05 : 0.2) : i % 3 === 2 ? -0.35 : (j === 3 || j === h - 5) ? -0.45 : i % 3 === 0 ? 0.14 : 0)); if (arco) { r(a, dy - h, 1, 2, "#a89c88"); r(a + w - 1, dy - h, 1, 2, "#a89c88"); } if (!luzC) r(a + w - 2, dy - (h >> 1), 1, 1, "#ffd23f"); r(a - 2, dy - 1, w + 4, 2, "#b8ae9c"); r(a - 2, dy - 1, w + 4, 1, "#e0d8c6"); if (luzC) luz(cx, dy - h / 2, w * 2 + 6, luzC); }
+    function chimenea(dx, dy, w, h, col = "#9a5a48") { r(dx - 1, dy - h - 1, w + 2, h + 1, NEG); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) r(dx + i, dy - 1 - j, 1, 1, tn(col, grano("ladrillo", i, j, w) + (i === 0 ? 0.2 : i === w - 1 ? -0.25 : 0))); r(dx - 2, dy - h - 2, w + 4, 3, NEG); r(dx - 1, dy - h - 1, w + 2, 2, tn(col, 0.1)); r(dx - 1, dy - h - 1, w + 2, 1, tn(col, 0.45)); r(dx + 1, dy - h - 2, w - 2, 1, "#2a1a16"); }
+    function toldo(dx, dy, w, h, c1, c2 = "#fff6e6") { r(dx - 2, dy - h - 1, w + 4, h + 3, NEG); for (let k = 0; k < h; k++) for (let i = -1; i < w + 1; i++) r(dx + i, dy - h + k, 1, 1, tn(((i + 80) >> 2) & 1 ? c1 : c2, k === 0 ? 0.3 : k === h - 1 ? -0.2 : 0.06 - k * 0.03)); for (let i = -1; i < w + 1; i++) { const q = (i + 80) % 4; r(dx + i, dy, 1, q === 1 || q === 2 ? 2 : 1, tn(((i + 80) >> 2) & 1 ? c1 : c2, -0.12)); } r(dx, dy + 2, w, 2, "rgba(10,6,24,.3)"); }
+    function barril(dx, dy, w = 7, h = 8) { r(dx - 1, dy - h - 1, w + 2, h + 2, NEG); for (let i = 0; i < w; i++) r(dx + i, dy - h, 1, h, tn("#9a6234", (i < 2 ? 0.25 : i > w - 3 ? -0.3 : 0) + (i % 2 ? -0.08 : 0))); r(dx, dy - h, w, 1, "#d8a46a"); for (const k of [2, h - 2]) { r(dx, dy - k - 1, w, 1, "#5a5e6e"); r(dx, dy - k - 1, 2, 1, "#a8aec0"); } }
+    function cajon(dx, dy, w, h, llena) { r(dx - 1, dy - h - 1, w + 2, h + 2, NEG); r(dx, dy - h, w, h, "#a8743a"); r(dx, dy - h, w, 1, "#dca868"); r(dx, dy - 1, w, 1, "#6f4420"); for (let i = 3; i < w; i += 4) r(dx + i, dy - h + 1, 1, h - 2, "#7a4f26"); if (llena) for (let i = 0; i < w; i += 2) { r(dx + i, dy - h - 2, 2, 2, llena[(i >> 1) % llena.length]); r(dx + i, dy - h - 2, 1, 1, "#ffffff"); } }
+    function farol(dx, dy, c = "#ffcf6a") { r(dx - 1, dy - 7, 5, 8, NEG); r(dx, dy - 5, 3, 4, c); r(dx + 1, dy - 4, 1, 2, "#ffffff"); r(dx, dy - 6, 3, 1, "#c9a23a"); r(dx, dy - 1, 3, 1, "#c9a23a"); luz(dx + 1, dy - 3, 14, c); }
+    function letrero(dx, dy, w, h, col) { r(dx - 2, dy - h - 4, w + 4, 1, NEG); r(dx, dy - h - 3, 1, 3, "#8a8a9a"); r(dx + w - 1, dy - h - 3, 1, 3, "#8a8a9a"); r(dx - 1, dy - h - 1, w + 2, h + 2, NEG); r(dx, dy - h, w, h, col); r(dx, dy - h, w, 1, tn(col, 0.35)); r(dx, dy - 1, w, 1, tn(col, -0.3)); }
+    function torreon(cx, dy, w, h, col, mat = "piedra") { const a = cx - (w >> 1); r(a - 1, dy - h, w + 2, h, NEG); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const u = (i + 0.5) / w; r(a + i, dy - 1 - j, 1, 1, tn(col, grano(mat, i, j, w) * 0.9 + (u < 0.14 ? 0.06 : u < 0.36 ? 0.24 : u < 0.6 ? 0.04 : u < 0.82 ? -0.16 : -0.34) + (j < 3 ? -0.14 : 0))); } }
+    function capirote(cx, dy, w, h, col) { for (let k = 0; k < h; k++) { const m = Math.max(0.5, (w / 2) * Math.pow(1 - k / h, 0.92)), a = Math.round(m); r(cx - a - 1, dy - 1 - k, a * 2 + 2, 1, NEG); for (let i = -a; i < a; i++) { const u = (i + a) / (a * 2), f = k >> 2; r(cx + i, dy - 1 - k, 1, 1, tn(col, (k % 4 === 0 ? -0.3 : 0) + ((i + 60 + (f & 1) * 2) % 4 === 3 ? -0.16 : 0) + (u < 0.35 ? 0.24 : u > 0.68 ? -0.24 : 0))); } } }
+    return { r, tn, suelo, pared, vigas, tejado, hastial, ventana, puerta, chimenea, toldo, barril, cajon, farol, letrero, torreon, capirote, NEG };
+  }
   function edificios(g, luces, L, x, y) {
     const r = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(x + dx, y + dy, w, h); };
     const luz = (dx, dy, rr, c) => luces.push({ x: x + dx, y: y + dy, r: rr, c });
     const sombra = (dx, dy, w, h) => { g.fillStyle = "rgba(10,6,24,.3)"; for (let k = 0; k < h; k++) g.fillRect(x + dx + k + 2, y + dy - k, w, 1); };
     // caja: (dx, dy) = esquina de abajo a la izquierda de la cara delantera; p = profundidad que se ve
+    const M = maestro(g, x, y, luz);
     const caja = (dx, dy, w, h, p, col, techo) => {
       const t = tonos(col), tt = techo ? tonos(techo) : t;
       r(dx - 1, dy - h - p - 1, w + p + 2, h + p + 2, t[0]);
@@ -380,19 +432,19 @@
       r(dx - 12, dy, 1, 1, "#8a5a2b"); r(dx + 12, dy, 1, 1, "#8a5a2b");
     };
     // una casa del pueblo: de madera (1 planta) o de piedra (2 plantas), con tejado, puerta, ventana encendida y chimenea
-    const casita = (dx, dy, piedra, noche) => {
-      const pared = noche ? (piedra ? "#5a5480" : "#4a3f6a") : piedra ? "#cfc6b8" : "#c9966a", tej = noche ? "#2a2248" : piedra ? "#b0483a" : "#a8623a", h = piedra ? 12 : 8, v = noche ? "#e08aff" : "#ffd98a";
-      sombra(dx - 8, dy, 18, 5); caja(dx - 8, dy, 16, h, 4, pared, tej);
-      if (piedra) { for (let j = 2; j < h; j += 3) for (let i = (j % 2) * 2; i < 15; i += 5) r(dx - 7 + i, dy - j, 3, 1, tonos(pared)[1]); r(dx - 8, dy - 6, 16, 1, tonos(pared)[1]); } // sillares y forjado
-      else for (let i = 2; i < 15; i += 4) r(dx - 8 + i, dy - h + 1, 1, h - 2, tonos(pared)[1]); // tablas
-      r(dx - 2, dy - 6, 5, 6, "#120c20"); r(dx - 1, dy - 5, 3, 5, noche ? "#3a2a5a" : "#6a4528"); r(dx + 1, dy - 3, 1, 1, "#ffd23f");
-      r(dx + 4, dy - 6, 3, 3, "#120c20"); r(dx + 4, dy - 6, 2, 2, v); luz(dx + 5, dy - 5, 7, v);
-      if (piedra) { r(dx - 6, dy - 11, 3, 3, "#120c20"); r(dx - 6, dy - 11, 2, 2, v); r(dx + 4, dy - 11, 3, 3, "#120c20"); r(dx + 4, dy - 11, 2, 2, v); }
-      r(dx + 5, dy - h - 8, 3, 5, tonos(pared)[1]); r(dx + 5, dy - h - 8, 3, 1, "#120c20"); // chimenea
+    // la casa de un vecino: cada una distinta (material, tejas, contraventanas, chimenea), y siempre la misma en el mismo sitio
+    const casita = (dx, dy, piedra, noche, w = 24, tipo = null) => {
+      const q = (k) => hash3(Math.round(x + dx), Math.round(y + dy), 190 + k, 1), a = dx - (w >> 1), H = 14, HT = w > 20 ? 12 : 9;
+      const mats = tipo || (noche ? [["#6a6496", "piedra"], ["#7a6a9a", "encalado"], ["#5a5a8e", "ladrillo"], ["#6f5f86", "madera"]] : piedra ? [["#d8cdb8", "piedra"], ["#f0dfc0", "encalado"], ["#c07a5a", "ladrillo"], ["#e8d2b0", "encalado"]] : [["#b98a56", "madera"], ["#a87848", "madera"], ["#c89a66", "madera"]]);
+      const [col, mat] = mats[(q(1) * mats.length) | 0], tejas = noche ? ["#4a3a86", "#5a3f96", "#2f5a86", "#6a3a7a"] : ["#c0523a", "#b8683a", "#4a7f96", "#8a4a5a", "#5f8a56"], tej = tejas[(q(2) * tejas.length) | 0], ven = noche ? "#ffcf7a" : "#ffe09a", con = noche ? ["#3a7a9a", "#8a4a9a", null] : ["#3f7a5a", "#3a6a9a", "#a8443a", null], cv = con[(q(3) * con.length) | 0];
+      M.suelo(a, dy + 2, w + 1, 7); const chx = dx + 4; M.chimenea(chx, dy - H - HT + 5, 4, 8, noche ? "#6a5a86" : "#a86a54");
+      M.pared(a, dy + 2, w, H + 2, col, mat, mat === "piedra" ? {} : { zocalo: 3, zcol: noche ? "#5a5478" : "#a89c90" }); if (mat === "encalado" && q(5) < 0.6) M.vigas(a, dy - 1, w, H - 1, 8, noche ? "#3a2f56" : "#6a4630");
+      M.tejado(a, dy - H, w, HT, tej, { vuelo: 2, cae: 0.4 });
+      const izq = q(6) < 0.5 ? -1 : 1, lado = w > 20 ? 6 : 4; M.puerta(dx - izq * lado + (izq > 0 ? 0 : 1), dy + 2, 5, 9, ["#7a4a2a", "#3f6a5a", "#8a3a3a", "#4a5a8a"][(q(7) * 4) | 0], { arco: q(8) < 0.5 }); M.ventana(dx + izq * lado - (izq > 0 ? 1 : 3), dy - 3, 5, 5, ven, { contra: w > 20 ? cv : null, flores: w > 20 && q(9) < 0.6 });
     };
     // la casa de un vecino en cada era; todas ocupan la misma parcela
     const casaEra = (dx, dy) => { const E = NIVEL_PUEBLO, q = Math.abs(((x + dx) * 7 + (y + dy) * 13) | 0), neon = NEONES[q % 5], n2 = NEONES[(q + 2) % 5];
-      if (E === 2) return casita(dx, dy, true, nocturnidad(Math.floor(envolver(x + dx, PW) / T)) > 0.7);
+      if (E === 2) return casita(dx, dy, true, nocturnidad(Math.floor(envolver(x + dx, PW) / T)) > 0.7, dx || dy ? 18 : 24);
       if (E === 3) { // industria: ladrillo, ventanal, tejado de chapa en sierra, tubería y chimenea
         const h2 = Math.floor(hash3(x + dx, y + dy, 61, 1) * 6), c = ["#a85f48", "#8f6a5a", "#7a7284"][h2 % 3], t = tonos(c), H = 13 + (h2 % 2) * 4; sombra(dx - 9, dy, 20, 6); caja(dx - 8, dy, 16, H, 4, c, "#5a6478");
         for (let j = 2; j < H; j += 3) for (let i = (j % 2) * 2; i < 15; i += 5) r(dx - 7 + i, dy - j, 3, 1, t[1]);
@@ -441,35 +493,34 @@
     switch (L.id) {
       case "mina": { // montículo de roca por capas con vetas de hierro, bocamina con marco de madera, raíles y vagoneta
         patio(46, 18);
-        sombra(-20, 0, 42, 10);
-        [[-20, 0, 40, Z("#6e6052")], [-17, -4, 34, Z("#7e6e5e")], [-14, -8, 28, Z("#8e7c6a")], [-10, -12, 20, Z("#9c8a76")], [-6, -15, 12, Z("#aa9882")]].forEach(([a, b, w, c]) => { r(a, b - 4, w, 4, c); r(a, b - 4, w, 1, Z("#c4b098")); for (let i = a + 2; i < a + w - 1; i += 5) r(i, b - 2, 2, 1, Z("#54473a")); });
-        for (let i = 0; i < 14; i++) { const q = hash3(i, 3, 82, 1); r(-16 + ((q * 32) | 0), -2 - ((q * 977) % 13 | 0), 2, 1, i % 3 ? Z("#c87a4a") : "#b8c4d8"); } // vetas
-        r(-6, -11, 12, 11, Z("#140e0c")); r(-5, -10, 10, 1, Z("#241a14")); r(-7, -12, 14, 2, Z("#8a5a2b")); r(-7, -12, 14, 1, Z("#b47c42")); r(-7, -11, 2, 11, Z("#7a4a22")); r(5, -11, 2, 11, Z("#5a3416")); luz(0, -6, 10, "#ffb23f");
-        for (let k = 0; k < 4; k++) r(-5, 1 + k * 2, 10, 1, Z("#5a3a20")); r(-3, 0, 1, 8, Z("#8a8a9a")); r(2, 0, 1, 8, Z("#8a8a9a"));
-        caja(7, 4, 9, 4, 2, Z("#6a6a7a")); r(8, -1, 7, 1, Z("#9aa4b8")); r(9, -2, 4, 1, Z("#c87a4a")); cinta(); monton(INDUSTRIA.mina.col, 10); break;
+        M.suelo(-34, 3, 52, 11); // monte de roca con cuerpo: capas irregulares, vetas que brillan, musgo y la bocamina entibada
+        for (let k = 0; k < 40; k++) { const m = Math.round(26 * Math.pow(1 - k / 41, 0.55) + (hash3(k >> 2, 5, 195, 1) - 0.5) * 4); r(-9 - m - 1, 2 - k, m * 2 + 2, 1, "#120c20"); for (let i = -m; i < m; i++) { const u = (i + m) / (m * 2), e = Math.floor(k / 5 + hash3(i >> 3, 2, 196, 1) * 1.4), b = hash3((i + e * 3) >> 3, e, 197, 1); r(-9 + i, 2 - k, 1, 1, M.tn(k > 34 ? "#8a9a6a" : "#9a8672", (b - 0.5) * 0.36 + (u < 0.3 ? 0.2 : u > 0.72 ? -0.28 : 0) + (k % 5 === 4 ? 0.14 : k % 5 === 0 ? -0.24 : 0) + (hash3(i, k, 198, 1) < 0.06 ? 0.2 : 0))); } }
+        for (let i = 0; i < 16; i++) { const a = -30 + ((hash3(i, 3, 82, 1) * 40) | 0), b = -4 - ((hash3(i, 4, 82, 1) * 24) | 0); if (Math.abs(a + 9) < 20 + b / 3 && !(Math.abs(a) < 12 && b > -18)) { r(a, b, 3, 1, i % 3 ? "#e08a4a" : "#d0e0f4"); r(a + 1, b - 1, 1, 1, "#ffffff"); } }
+        r(-11, -18, 22, 21, "#120c20"); for (let k = 0; k < 17; k++) r(-8, -14 + k, 16, 1, k < 6 ? "#1a100c" : "#2c1c12"); r(-11, -17, 22, 4, "#8a5a2b"); r(-11, -17, 22, 1, "#d8a060"); for (const a of [-11, 8]) { r(a, -14, 3, 17, "#8a5a2b"); r(a, -14, 1, 17, "#d8a060"); } M.farol(-1, -8); for (let k = 0; k < 6; k++) { r(-7, 1 + k * 2, 14, 1, "#6a4528"); } r(-5, 0, 1, 13, "#b0b8cc"); r(4, 0, 1, 13, "#b0b8cc");
+        r(10, -3, 14, 9, "#120c20"); r(11, -2, 12, 6, "#7a8298"); r(11, -2, 12, 1, "#c8d0e4"); for (let k = 0; k < 6; k++) r(11 + k * 2, -4 - (k % 2), 2, 2, k % 2 ? "#e08a4a" : "#a89078"); r(12, 4, 3, 3, "#3a3e4a"); r(19, 4, 3, 3, "#3a3e4a"); r(13, 5, 1, 1, "#c8d0e4"); r(20, 5, 1, 1, "#c8d0e4");
+        cinta(); monton(INDUSTRIA.mina.col, 10); break;
       }
       case "cantera": { // pared de roca cortada en terrazas, bloques apilados y una grúa de madera
         patio(46, 18);
-        sombra(-22, 0, 44, 10);
-        [[-22, 0, 44, 6, Z("#b8ae9e")], [-18, -6, 36, 6, Z("#c6bcac")], [-13, -12, 26, 6, "#d4cab8"]].forEach(([a, b, w, hh, c]) => { r(a, b - hh, w, hh, c); r(a, b - hh, w, 1, "#ece4d4"); r(a, b - 1, w, 1, Z("#8e8474")); for (let i = a + 3; i < a + w; i += 6) r(i, b - hh + 1, 1, hh - 2, Z("#a39886")); });
-        caja(-20, 8, 6, 4, 2, "#ddd4c4"); caja(-13, 8, 6, 4, 2, "#d4cab8"); caja(-17, 4, 6, 4, 2, "#e4dccc");
-        cilindro(g, x + 6, y - 30, 2, 30, Z("#7a4a22"), false); r(6, -30, 14, 2, Z("#8a5a2b")); r(6, -30, 14, 1, Z("#b47c42")); r(18, -28, 1, 10, Z("#3a3020")); caja(16, -16, 5, 4, 1, "#e4dccc");
+        M.suelo(-36, 3, 54, 11); // cantera en cuatro bancales, con grietas, escalera, bloques cortados y grúa de rueda
+        [[-34, 2, 50, 10, "#b0a694"], [-30, -8, 43, 10, "#c0b6a4"], [-24, -18, 32, 10, "#cec4b2"], [-17, -28, 19, 8, "#dcd2c0"]].forEach(([a, b, w, hh, k]) => { r(a - 1, b - hh - 1, w + 2, hh + 2, "#120c20"); for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const o = i + (j > hh / 2 ? 5 : 0); r(a + i, b - 1 - j, 1, 1, M.tn(k, (hash3(Math.floor(o / 9), j > hh / 2 ? 1 : 0, 199 + hh, 1) - 0.5) * 0.18 + (o % 9 === 8 || j === hh >> 1 ? -0.26 : 0) + (j === hh - 1 ? 0.4 : j < 2 ? -0.2 : 0) + (i > w * 0.75 ? -0.14 : i < 3 ? 0.14 : 0) + (hash3(i, j, 200, 1) < 0.05 ? -0.14 : 0))); } });
+        for (let k = 0; k < 10; k++) { r(-13, -k * 2, 5, 1, "#dca868"); } r(-14, -19, 1, 21, "#8a5a2b"); r(-8, -19, 1, 21, "#8a5a2b"); for (const [a, b] of [[-34, 13], [-23, 14], [-29, 6]]) { r(a - 1, b - 8, 11, 9, "#120c20"); r(a, b - 7, 9, 7, "#d8cebc"); r(a, b - 7, 9, 2, "#f6eede"); r(a + 7, b - 5, 2, 5, "#a89c88"); r(a + 3, b - 3, 2, 1, "#b8ac98"); }
+        r(5, -46, 4, 49, "#120c20"); r(6, -45, 2, 47, "#a8743a"); r(6, -45, 1, 47, "#dca868"); r(4, -47, 19, 4, "#120c20"); r(5, -46, 17, 2, "#b8803f"); r(5, -46, 17, 1, "#e8bc78"); for (let k = 0; k < 9; k++) r(8 + k, -36 - k, 2, 1, "#8a5a2b"); r(18, -44, 1, 20, "#d8c8a0"); r(13, -25, 11, 9, "#120c20"); r(14, -24, 9, 7, "#e4dccc"); r(14, -24, 9, 2, "#ffffff"); r(18, -24, 1, 7, "#8a5a2b"); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; r(6 + Math.cos(a) * 5, -6 + Math.sin(a) * 5, 2, 2, "#8a5a2b"); } r(6, -6, 2, 2, "#ffd23f");
         cinta(); monton(INDUSTRIA.cantera.col, 8); break;
       }
       case "aserradero": { // nave de tablones con tejado a dos aguas, sierra redonda y troncos apilados
         patio(44, 17);
-        sombra(-18, 0, 36, 9); caja(-16, 0, 26, 12, 5, Z("#9a6a3a"), Z("#6a3f1f")); for (let i = -15; i < 10; i += 3) r(i, -11, 1, 11, Z("#7a4f28"));
-        r(-6, -8, 7, 8, Z("#2a1a10")); cilindro(g, x - 4, y - 7, 3, 1, "#c8ccd8", false); r(-4, -9, 3, 3, "#c8ccd8"); r(-3, -8, 1, 1, "#ffffff");
-        for (let k = 0; k < 3; k++) for (let i = 0; i < 3 - k; i++) { const a = -26 + i * 5 + k * 2.5, b = -2 - k * 4; r(a, b - 3, 5, 4, Z("#8a5a2b")); r(a + 1, b - 2, 3, 2, "#e0b070"); r(a + 2, b - 2, 1, 1, Z("#a87a40")); }
+        M.suelo(-34, 2, 50, 10); M.pared(-22, 2, 36, 20, "#a8743f", "madera", { zocalo: 3, zcol: "#8a7a70" }); M.tejado(-22, -18, 36, 13, "#7a5a3a"); r(-13, -13, 20, 15, "#120c20"); r(-12, -12, 18, 14, "#2a1a10"); r(-14, -15, 22, 2, "#d8a060"); r(-12, -4, 18, 3, "#8a5a2b"); r(-12, -4, 18, 1, "#dca868"); for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (i * i + j * j < 28 && j < 2) r(-3 + i, -5 + j, 1, 1, i * i + j * j > 18 ? "#8a92a8" : i < 0 ? "#f0f4fc" : "#c0c8d8"); r(-4, -6, 2, 2, "#3a3e4a"); luz(-3, -8, 16, "#ffcf7a");
+        for (let k = 0; k < 4; k++) for (let i = 0; i < 4 - k; i++) { const a = -42 + i * 6 + k * 3, b = 2 - k * 5; r(a - 1, b - 6, 7, 6, "#120c20"); r(a, b - 5, 5, 4, "#8a5a2b"); r(a + 1, b - 5, 3, 4, "#e0b070"); r(a + 2, b - 4, 1, 2, "#a87a40"); r(a, b - 5, 5, 1, "#f0c890"); }
         cinta(); monton(INDUSTRIA.aserradero.col, 6); break;
       }
       case "extractor": { // torre de perforación metálica sobre un nodo de cristal, con franjas de aviso y un tanque
         patio(40, 16);
-        sombra(-14, 0, 30, 8); for (const [a, b] of [[-12, 2], [10, 1], [-6, 4], [6, 4]]) prisma(g, x + a, y + b, 4, 7, "#c07aff");
-        caja(-10, 2, 20, 4, 3, Z("#5a6478")); for (let i = -10; i < 10; i += 4) { r(i, -2, 2, 1, "#ffd23f"); r(i + 2, -2, 2, 1, Z("#1a1a24")); }
-        r(-7, -30, 2, 28, Z("#7a8498")); r(5, -30, 2, 28, Z("#5a6478")); for (let k = 0; k < 6; k++) { r(-5, -28 + k * 5, 10, 1, Z("#6a7488")); r(-5 + (k % 2) * 5, -27 + k * 5, 5, 1, Z("#4a5468")); }
-        r(-8, -32, 16, 3, Z("#8a94a8")); r(-8, -32, 16, 1, "#b8c2d4"); r(-1, -29, 2, 27, "#c8ccd8"); luz(0, -30, 10, "#ff4a5a"); r(-1, -34, 2, 2, "#ff4a5a");
-        cilindro(g, x + 12, y - 14, 9, 14, Z("#8a94a8")); r(12, -14, 9, 1, "#d8e0ec"); r(13, -9, 7, 2, "#c07aff");
+        M.suelo(-24, 5, 46, 10); for (const [a, b, h2] of [[-22, 5, 15], [-17, 8, 10], [19, 7, 12], [-9, 9, 8]]) { prisma(g, x + a, y + b, 5, h2, "#c07aff"); luz(a, b - h2 / 2, 14, "#c07aff"); } // torre de perforación con celosía, plataforma, tanque y cristales
+        M.pared(-16, 5, 32, 9, "#7a84a0", "chapa", { alero: 0 }); for (let i = -16; i < 16; i += 6) { r(i, -5, 3, 3, "#ffd23f"); r(i + 3, -5, 3, 3, "#1a1a24"); } r(-17, -6, 34, 1, "#120c20");
+        for (let k = 0; k < 48; k++) { const m = Math.round(12 - k * 0.14); r(-m - 1, -6 - k, 4, 1, "#120c20"); r(m - 3, -6 - k, 4, 1, "#120c20"); r(-m, -6 - k, 2, 1, "#a8b2cc"); r(m - 2, -6 - k, 2, 1, "#6a7490"); const q = k % 12; if (q === 0) r(-m, -6 - k, m * 2, 1, "#8a94b0"); const d = Math.round((q / 12) * (m * 2 - 4)); r(-m + 2 + d, -6 - k, 1, 1, "#7a84a0"); r(m - 3 - d, -6 - k, 1, 1, "#5a6480"); }
+        r(-1, -52, 3, 47, "#120c20"); r(0, -52, 1, 47, "#e8ecf6"); r(-9, -58, 18, 6, "#120c20"); r(-8, -57, 16, 4, "#8a94b0"); r(-8, -57, 16, 1, "#dce4f4"); r(-1, -62, 3, 4, "#ff4a5a"); r(0, -62, 1, 1, "#ffffff"); luz(0, -60, 18, "#ff4a5a");
+        M.torreon(24, 4, 13, 24, "#8a94b0", "chapa"); r(17, -23, 14, 4, "#120c20"); r(18, -22, 12, 2, "#dce4f4"); r(21, -15, 5, 13, "#120c20"); r(22, -14, 3, 11, "#c07aff"); r(22, -14, 1, 11, "#f0dcff"); luz(23, -9, 16, "#c07aff");
         cinta(); monton(INDUSTRIA.extractor.col, 12); break;
       }
       case "aliens": { // la base alien de las Tierras Lejanas: crece un poco cada día
@@ -499,44 +550,37 @@
       // ── fábricas: entrada por la izquierda (llega la cinta), salida por su cinta de la derecha al montón ──
       case "fundicion": { // nave de ladrillo con chimenea a bandas, boca del horno al rojo, crisol y moldes
         patio(44, 18);
-        sombra(-22, 0, 44, 10); caja(-20, 0, 28, 14, 5, Z("#8a4a3a"), Z("#4a3a3e"));
-        for (let j = -12; j < 0; j += 3) for (let i = -19 + ((j / 3) % 2 ? 2 : 0); i < 7; i += 5) r(i, j, 4, 1, Z("#6e3a2e")); // hiladas de ladrillo
-        r(-12, -9, 9, 9, Z("#1a0c08")); r(-11, -8, 7, 7, "#ff6a1a"); r(-10, -7, 5, 4, "#ffb23f"); r(-9, -6, 2, 2, "#fff3c0"); luz(-7, -5, 16, "#ff7a2a");
-        cilindro(g, x + 9, y - 36, 5, 36, Z("#7a6a6a")); for (let k = 0; k < 3; k++) r(9, -34 + k * 8, 5, 2, k % 2 ? "#e8e0d8" : Z("#c8483a")); r(8, -37, 7, 2, Z("#3a3030"));
-        cilindro(g, x - 26, y - 6, 5, 6, Z("#5a5a6a")); r(-25, -7, 3, 1, "#ff8a2a"); // crisol
-        for (let i = 0; i < 3; i++) caja(-18 + i * 6, 6, 5, 2, 1, Z("#9aa4b8")); // moldes con lingotes
+        M.suelo(-32, 2, 48, 11); M.chimenea(6, 2, 8, 54, "#7a5a58"); for (let k = 0; k < 3; k++) r(6, -48 + k * 9, 8, 3, k % 2 ? "#efe6dc" : "#d8483a"); M.pared(-30, 2, 38, 24, "#a8543f", "ladrillo", { zocalo: 4, zcol: "#6a6070" }); M.tejado(-30, -22, 38, 11, "#5a5668"); for (const a of [-27, 0]) M.ventana(a, -11, 6, 7, "#ffa04a", { marco: "#3a3040", arco: true });
+        r(-17, -14, 15, 16, "#120c20"); r(-18, -16, 17, 2, "#8a8a9a"); r(-16, -12, 13, 14, "#5a1c0c"); r(-14, -9, 9, 11, "#e8501a"); r(-13, -7, 7, 9, "#ff9a2a"); r(-11, -5, 4, 6, "#ffe07a"); r(-10, -3, 2, 3, "#fffbe0"); r(-16, 1, 26, 2, "#ff8a2a"); r(-16, 1, 26, 1, "#ffd76b"); luz(-9, -4, 36, "#ff7a2a");
+        r(-42, -9, 11, 13, "#120c20"); r(-41, -7, 9, 10, "#5a5e70"); r(-41, -7, 2, 10, "#9aa0b4"); r(-40, -8, 7, 2, "#ff9a2a"); r(-39, -8, 3, 1, "#fff0a0"); luz(-37, -8, 14, "#ff8a2a"); for (let i = 0; i < 4; i++) { r(-22 + i * 9, 6, 8, 5, "#120c20"); r(-21 + i * 9, 7, 6, 3, i % 2 ? "#ffb23f" : "#a8b0c4"); r(-21 + i * 9, 7, 6, 1, i % 2 ? "#fff0a0" : "#e8ecf6"); } // lingotes
         cinta(); monton(INDUSTRIA.fundicion.col, 8); break;
       }
       case "ladrilleria": { // dos hornos de cúpula, con bocas que brillan, y palés de ladrillos
         patio(44, 17);
-        sombra(-24, 0, 48, 10); caja(-24, 2, 44, 3, 2, Z("#6a5a50"));
-        for (const dx of [-12, 6]) { esfera(g, x + dx, y - 4, 10, 10, Z("#b8583a"), 7, { mitad: true }); for (let k = 0; k < 4; k++) r(dx - 8 + k * 4, -6 - (k % 2) * 3, 3, 1, Z("#8a3a26")); r(dx - 3, -6, 6, 5, Z("#1a0c08")); r(dx - 2, -5, 4, 4, "#ff7a2a"); r(dx - 1, -4, 2, 2, "#ffd23f"); luz(dx, -4, 12, "#ff7a2a"); cilindro(g, x + dx - 1, y - 20, 3, 6, Z("#6a4a40")); }
-        for (let k = 0; k < 3; k++) for (let i = 0; i < 3 - k; i++) caja(-30 + i * 5 + k * 2, 8 - k * 3, 4, 2, 1, Z("#c8583a"));
+        M.suelo(-36, 4, 54, 10); r(-36, -2, 51, 7, "#120c20"); r(-35, -1, 49, 5, "#7a6a64"); r(-35, -1, 49, 1, "#b8a89c");
+        for (const dx of [-21, 3]) { for (let k = 0; k < 20; k++) { const m = Math.round(Math.sqrt(1 - (k / 20) ** 2) * 12); r(dx - m - 1, -1 - k, m * 2 + 2, 1, "#120c20"); for (let i = -m; i < m; i++) r(dx + i, -1 - k, 1, 1, M.tn("#c8603f", (i < -m * 0.4 ? 0.2 : i > m * 0.4 ? -0.26 : 0) + ((k % 3 === 2 || (i + 40 + (k % 6 > 2 ? 3 : 0)) % 6 === 5) ? -0.24 : 0) + (hash3(i >> 2, k >> 1, 193 + dx, 1) - 0.5) * 0.16)); } M.chimenea(dx - 3, -17, 6, 10, "#8a5040"); r(dx - 5, -10, 10, 10, "#120c20"); r(dx - 6, -11, 12, 1, "#e0a080"); r(dx - 4, -8, 8, 8, "#6a1c0c"); r(dx - 3, -5, 6, 5, "#ff7a2a"); r(dx - 2, -4, 4, 4, "#ffc84a"); r(dx - 1, -2, 2, 2, "#fff6c8"); luz(dx, -4, 24, "#ff7a2a"); }
+        for (let k = 0; k < 4; k++) for (let i = 0; i < 5 - k; i++) { const a = -44 + i * 6 + k * 3, b = 13 - k * 4; r(a - 1, b - 5, 7, 5, "#120c20"); r(a, b - 4, 5, 3, M.tn("#d0603f", (hash3(i, k, 194, 1) - 0.5) * 0.3)); r(a, b - 4, 5, 1, "#f09070"); }
         cinta(); monton(INDUSTRIA.ladrilleria.col, 10); break;
       }
       case "carpinteria": { // taller de madera con porche, puertas abiertas, banco y sillas recién hechas
         patio(42, 17);
-        sombra(-20, 0, 40, 10); caja(-18, 0, 28, 13, 6, Z("#a8743f"), Z("#6a3f1f")); for (let i = -17; i < 10; i += 3) r(i, -12, 1, 12, Z("#8a5a2b"));
-        r(-8, -9, 10, 9, Z("#2a1a10")); r(-8, -9, 1, 9, "#d8a060"); r(1, -9, 1, 9, "#d8a060"); r(-6, -4, 6, 1, Z("#c89058")); r(-5, -3, 1, 3, Z("#8a5a2b")); r(-2, -3, 1, 3, Z("#8a5a2b")); // banco
-        r(-14, -16, 4, 3, "#ffd76b"); luz(-12, -14, 8, "#ffcf5a");
-        for (const dx of [-28, -24]) { r(dx, -5, 1, 6, Z("#8a5a2b")); r(dx, -1, 4, 1, Z("#c89058")); r(dx + 3, -1, 1, 2, Z("#8a5a2b")); r(dx, 0, 1, 1, Z("#8a5a2b")); } // sillas
+        M.suelo(-28, 2, 44, 10); M.chimenea(-20, -28, 5, 10); M.pared(-25, 2, 39, 21, "#b9854c", "madera", { zocalo: 3, zcol: "#a89c90" }); M.tejado(-25, -19, 39, 13, "#4a7a6a"); r(-12, -12, 17, 14, "#120c20"); r(-11, -11, 15, 13, "#2a1a10"); for (const [a, d] of [[-17, 1], [5, -1]]) { r(a - 1, -12, 7, 14, "#120c20"); r(a, -11, 5, 13, "#c89058"); r(a, -11, 1, 13, "#f0c890"); r(a + 2, -11, 1, 13, "#8a5a2b"); }
+        r(-9, -3, 11, 2, "#dca868"); r(-8, -1, 1, 3, "#8a5a2b"); r(0, -1, 1, 3, "#8a5a2b"); r(-6, -5, 4, 2, "#8a92a8"); luz(-4, -7, 18, "#ffcf7a"); M.ventana(-23, -5, 4, 6, "#ffd98a"); M.letrero(-9, -14, 11, 5, "#f4e2b8"); r(-7, -18, 7, 1, "#8a5a2b"); r(-7, -17, 1, 2, "#8a5a2b"); r(-1, -17, 1, 2, "#8a5a2b");
+        for (const dx of [-41, -34]) { r(dx - 1, -10, 3, 15, "#120c20"); r(dx, -9, 1, 13, "#c89058"); r(dx, -2, 6, 3, "#120c20"); r(dx, -1, 5, 1, "#e0b070"); r(dx + 4, 0, 1, 4, "#8a5a2b"); r(dx, -8, 1, 3, "#f0c890"); r(dx + 1, -7, 1, 5, "#a87040"); } // sillas
         cinta(); monton(INDUSTRIA.carpinteria.col, 8); break;
       }
       case "taller_cristal": { // cúpula de cristal violeta sobre base de metal, tubos que brillan y una lente en un pedestal
         patio(40, 16);
-        sombra(-18, 0, 36, 9); caja(-16, 2, 30, 4, 3, Z("#5a6478"));
-        esfera(g, x - 2, y - 4, 13, 12, "#b98aff", 11, { mitad: true }); for (let k = 0; k < 4; k++) r(-12 + k * 6, -12 + Math.abs(k - 1.5) * 2, 1, 8, "#e8d8ff"); r(-6, -14, 3, 2, "#ffffff"); luz(-2, -8, 20, "#c07aff");
-        for (const dx of [-20, 13]) { cilindro(g, x + dx, y - 14, 3, 14, Z("#8a94a8")); r(dx, -12, 3, 6, "#c07aff"); r(dx + 1, -11, 1, 2, "#ffffff"); }
+        M.suelo(-27, 4, 42, 10); M.pared(-26, 4, 40, 9, "#7a84a0", "chapa", { alero: 0 }); r(-26, -4, 40, 1, "#ffd23f"); for (let k = 0; k <= 22; k++) { const m = Math.round(Math.sqrt(1 - (k / 23) ** 2) * 18); r(-6 - m - 1, -5 - k, m * 2 + 2, 1, "#120c20"); for (let i = -m; i < m; i++) { const u = (i + m) / (m * 2), nerv = Math.abs(i) === Math.round(m * 0.45) || i === 0 || k % 8 === 7; r(-6 + i, -5 - k, 1, 1, nerv ? "#f0e4ff" : u < 0.24 ? "#e8d0ff" : u > 0.76 ? "#7a4ac0" : (i * 3 + k) % 11 === 0 ? "#d8b8ff" : "#a878f0"); } }
+        for (const [a, h2] of [[-12, 9], [-6, 14], [0, 8]]) prisma(g, x + a, y - 5, 5, h2, "#e0b0ff"); luz(-6, -14, 40, "#c07aff"); for (const dx of [-32, 13]) { M.torreon(dx, 4, 7, 28, "#8a94b0", "chapa"); r(dx - 2, -20, 4, 14, "#120c20"); r(dx - 1, -19, 2, 12, "#c07aff"); r(dx - 1, -19, 1, 12, "#ffffff"); r(dx - 4, -26, 8, 3, "#ffd23f"); luz(dx, -13, 14, "#c07aff"); } r(-10, -3, 8, 7, "#120c20"); r(-9, -2, 6, 6, "#c8a0ff");
         cinta(); monton(INDUSTRIA.taller_cristal.col, 10); break;
       }
       case "ensambladora": { // la fábrica de robots: nave grande de metal con franjas de aviso, portón, brazo robot y helipuerto de drones
         patio(50, 20);
-        sombra(-28, 0, 56, 12); caja(-26, 0, 42, 18, 7, Z("#7a8498"), Z("#4a5468"));
-        for (let i = -26; i < 16; i += 4) { r(i, -2, 2, 2, "#ffd23f"); r(i + 2, -2, 2, 2, Z("#1a1a24")); }
-        r(-12, -14, 14, 12, Z("#2a3040")); for (let k = 0; k < 4; k++) r(-12, -14 + k * 3, 14, 1, Z("#3a4256")); // portón
-        r(-6, -10, 2, 6, "#ffd23f"); r(-6, -10, 6, 2, "#ffd23f"); r(-1, -10, 2, 3, "#c8ccd8"); // brazo
-        r(-22, -24, 10, 2, Z("#3a4256")); r(-19, -24, 1, 2, "#ffffff"); r(-15, -24, 1, 2, "#ffffff"); r(-19, -23, 5, 1, "#ffffff"); // H del helipuerto
-        r(6, -15, 3, 3, "#5fe87a"); luz(7, -13, 8, "#5fe87a"); r(11, -15, 3, 3, "#ff4a5a");
+        M.suelo(-40, 4, 58, 13); M.pared(-38, 4, 53, 32, "#8a94ac", "chapa", { zocalo: 5, zcol: "#5a6078" }); r(-40, -34, 57, 7, "#120c20"); r(-39, -33, 55, 5, "#6a7490"); r(-39, -33, 55, 1, "#c8d2e8"); r(-39, -29, 55, 1, "#4a5270"); for (let i = -38; i < 15; i += 6) { r(i, 0, 3, 3, "#ffd23f"); r(i + 3, 0, 3, 3, "#1a1a24"); }
+        r(-18, -21, 24, 24, "#120c20"); r(-17, -20, 22, 23, "#1e2636"); for (let k = 0; k < 5; k++) r(-17, -20 + k * 2, 22, 1, "#3a4664"); r(-19, -23, 26, 2, "#ffd23f"); r(-17, -4, 22, 2, "#4a5478"); r(-4, -15, 3, 8, "#c89020"); r(-4, -15, 1, 8, "#ffe07a"); luz(-6, -10, 24, "#6ac8ff"); // portón con el brazo dentro
+        for (const a of [-34, -26]) M.ventana(a, -11, 6, 8, "#7ae0ff", { marco: "#3a4664" }); r(8, -20, 5, 16, "#120c20"); for (const [b, k] of [[-19, "#5fe87a"], [-14, "#ffd23f"], [-9, "#ff4a5a"]]) { r(9, b, 3, 3, k); r(9, b, 1, 1, "#ffffff"); luz(10, b + 1, 9, k); }
+        r(-28, -37, 24, 4, "#120c20"); r(-27, -36, 22, 2, "#4a5270"); r(-27, -36, 22, 1, "#ffd23f"); r(-20, -40, 1, 3, "#5fe8ff"); r(-12, -40, 1, 3, "#5fe8ff"); luz(-16, -38, 14, "#5fe8ff"); M.chimenea(8, -33, 6, 9, "#6a7490"); r(-36, -47, 1, 13, "#c8d2e8"); r(-37, -48, 3, 2, "#ff4a5a"); luz(-36, -47, 10, "#ff4a5a");
         cinta(); monton(INDUSTRIA.ensambladora.col, 6); break;
       }
       case "palacio": {
@@ -702,21 +746,40 @@
       // ── obras que se construyen votando o al llegar a una meta (estado.obras) ──
       case "colonia_dia": [[-18, -6], [16, -10], [0, 14]].forEach(([a, b], i) => tienda(a, b, i % 2 ? "#f2ead2" : "#e8c070", "#c98c2e")); hoguera(-2, 2, "#ffb23f"); cilindro(g, x + 26, y - 22, 2, 22, "#8a5a2b", false); r(28, -22, 9, 6, "#c42a3f"); r(28, -22, 3, 6, "#e04a5f"); break;
       case "colonia_noche": [[-18, -6], [16, -10], [0, 14]].forEach(([a, b], i) => tienda(a, b, i % 2 ? "#3b2a5a" : "#2a3f6a", "#6a3fa0")); farol(-28, 8); farol(26, 10); hoguera(-2, 2, "#b06bff"); break;
-      case "mercado":
-        [[-24, 0, "#c42a3f"], [0, -4, "#2f7fbf"], [24, 0, "#e0a020"]].forEach(([a, b, c]) => { sombra(a - 8, b, 16, 3); caja(a - 8, b, 16, 6, 2, "#8a5a2b"); for (let k = 0; k < 16; k += 4) r(a - 8 + k, b - 13, 2, 5, c); r(a - 8, b - 13, 16, 1, c); r(a - 9, b - 8, 18, 1, "#f2ead2"); [[a - 5, "#ff7a3a"], [a, "#7fbf4a"], [a + 4, "#ffd23f"]].forEach(([q, f]) => r(q, b - 8, 2, 2, f)); });
-        break;
-      case "torre_magia": sombra(-8, 0, 18, 6); torre(-7, 0, 14, 40, "#3d2f6b"); cono(g, x, y - 40, 18, 12, "#6a3fa0"); ventanas(-2, -30, 1, 8, "#c06bff", "#9b6bff"); ventanas(-2, -16, 1, 8, "#c06bff"); esfera(g, x, y - 58, 3, 3, "#e0b0ff", 2, { contorno: false }); luz(0, -58, 34, "#b06bff"); break;
-      case "faro": sombra(-7, 0, 16, 8); for (let k = 0; k < 6; k++) cilindro(g, x - 6 + (k >> 2), y - 6 - k * 6, 12 - (k >> 1), 6, k % 2 ? "#c42a3f" : "#f2f2f2"); caja(-7, -40, 14, 6, 2, "#5a5a6a"); r(-4, -46, 8, 6, "#ffe9a0"); cono(g, x, y - 48, 12, 6, "#3a3a44"); luz(0, -43, 46, "#ffe27a"); break;
-      case "nave_varada": sombra(-30, 6, 60, 5); caja(-26, 2, 52, 12, 6, "#c9c9d3", "#e8e8f0"); r(-20, -6, 8, 4, "#5fc8ff"); r(-6, -6, 8, 4, "#5fc8ff"); r(8, -6, 8, 4, "#5fc8ff"); cono(g, x + 34, y - 4, 10, 10, "#b8b8c8"); r(-32, -4, 6, 4, "#ff7a3a"); r(-20, 2, 3, 6, "#6a6a7a"); r(16, 2, 3, 6, "#6a6a7a"); luz(-30, -2, 14, "#ff9a3a"); break;
-      case "invernadero": sombra(-14, 2, 30, 5); caja(-15, 2, 30, 4, 2, "#8a8a9a"); for (let k = 0; k < 12; k++) { const w = Math.round(Math.sqrt(1 - (k / 12) ** 2) * 14); r(-w, -2 - k, w * 2, 1, k % 3 ? "rgba(170,240,220,.75)" : "rgba(220,255,245,.9)"); } [[-8, "#5fbf4f"], [-2, "#ff6fae"], [5, "#5fbf4f"], [10, "#9b6bff"]].forEach(([a, c]) => r(a, -6, 3, 4, c)); break;
+      case "mercado": // tres puestos grandes con toldo a rayas, género por colores y lámparas
+        [[-34, 0, "#d8404a", ["#ff7a3a", "#ffb23f", "#e04a3a"]], [0, -9, "#2f8fd0", ["#7fd05a", "#4fa84a", "#c8e06a"]], [34, 0, "#e8a820", ["#c07aff", "#ff8ac0", "#8a5ae0"]]].forEach(([a, b, k, gen]) => { M.suelo(a - 13, b + 3, 28, 6); for (const q of [a - 13, a + 11]) { r(q - 1, b - 22, 4, 25, "#120c20"); r(q, b - 21, 2, 24, "#8a5a2b"); r(q, b - 21, 1, 24, "#c89058"); }
+          r(a - 11, b - 15, 22, 12, "#2a1c2a"); r(a - 11, b - 12, 22, 1, "#6a4528"); for (let k2 = 0; k2 < 7; k2++) { r(a - 10 + k2 * 3, b - 15, 2, 3, gen[k2 % 3]); r(a - 10 + k2 * 3, b - 15, 1, 1, "#ffffff"); }
+          M.cajon(a - 14, b + 3, 28, 7); for (let k2 = 0; k2 < 3; k2++) { r(a - 13 + k2 * 9, b - 8, 8, 4, "#120c20"); r(a - 12 + k2 * 9, b - 5, 7, 1, "#c89058"); for (let q = 0; q < 6; q++) { r(a - 12 + k2 * 9 + q, b - 6 - (q % 3 ? 1 : 0), 1, 2, gen[k2]); if (q % 2 === 0) r(a - 12 + k2 * 9 + q, b - 7, 1, 1, "#fff4e0"); } }
+          M.toldo(a - 16, b - 17, 32, 8, k); r(a - 1, b - 28, 1, 3, "#8a5a2b"); r(a, b - 28, 4, 2, k); M.farol(a + 14, b - 9); }); break;
+      case "torre_magia": { // torre de obsidiana con runas, balcón volado, capirote alto y un orbe que flota
+        M.suelo(-15, 3, 32, 11); M.torreon(0, 3, 28, 8, "#5a4a8a"); M.torreon(0, -5, 22, 34, "#4a3a7e"); r(-15, -41, 30, 4, "#120c20"); r(-14, -40, 28, 2, "#8a72c8"); r(-14, -40, 28, 1, "#c8b4ff"); for (let k = -13; k < 14; k += 4) r(k, -38, 2, 2, "#5a4a8a"); M.torreon(0, -40, 24, 13, "#54448c"); M.capirote(0, -52, 32, 22, "#7a4ac8"); r(-1, -78, 2, 5, "#ffd23f");
+        for (const [a, b] of [[-3, -8], [2, -14], [-4, -21], [3, -27]]) { r(a, b, 2, 3, "#d0a0ff"); r(a + 1, b + 1, 2, 1, "#ffffff"); luz(a, b, 8, "#b06bff"); } M.ventana(-3, -43, 6, 7, "#d08aff", { arco: true, marco: "#3a2a5e" }); M.puerta(0, 3, 7, 11, "#3a2a5e", { luzC: "#a868ff" });
+        for (const a of [-21, 18]) { prisma(g, x + a, y + 3, 5, 15, "#a868ff"); luz(a, -6, 16, "#a868ff"); } esfera(g, x, y - 83, 4, 4, "#e0b0ff", 2, { contorno: true }); r(-2, -85, 2, 1, "#ffffff"); luz(0, -83, 44, "#b06bff"); break; }
+      case "faro": { // faro alto a franjas, con casa del farero, galería y linterna de cristal
+        for (const [a, b, w] of [[-20, 5, 42], [-16, 1, 34]]) { r(a - 1, b - 5, w + 2, 6, "#120c20"); r(a, b - 4, w, 4, "#8a8294"); r(a, b - 4, w, 1, "#c8c0d0"); for (let k = 3; k < w; k += 7) r(a + k, b - 3, 1, 3, "#6a6278"); } M.suelo(-9, 0, 22, 10);
+        for (let k = 0; k < 6; k++) M.torreon(0, -2 - k * 8, 20 - (k >> 1) * 2, 8, k % 2 ? "#d8404a" : "#f4f0ea", "encalado"); r(-11, -53, 22, 4, "#120c20"); r(-10, -52, 20, 2, "#6a7088"); r(-10, -52, 20, 1, "#b8c0d4"); for (let k = -10; k < 10; k += 3) r(k, -56, 1, 4, "#8a90a8"); r(-10, -57, 20, 1, "#b8c0d4");
+        r(-7, -64, 14, 12, "#120c20"); r(-6, -63, 12, 11, "#ffe9a0"); r(-2, -61, 4, 8, "#ffffff"); r(-3, -63, 1, 11, "#5a6070"); r(2, -63, 1, 11, "#5a6070"); M.capirote(0, -64, 20, 9, "#4a5068"); r(-1, -76, 2, 4, "#ffd23f"); luz(0, -58, 56, "#ffe27a"); M.puerta(0, -1, 6, 9, "#4a6a9a"); M.ventana(-2, -20, 4, 5, "#ffd98a"); M.ventana(-2, -36, 4, 5, "#ffd98a"); break; }
+      case "nave_varada": { // carguero encallado: casco de planchas con óxido, cabina de cristal, aleta y motores que aún chispean
+        M.suelo(-40, 9, 84, 8); for (const a of [-26, 18]) { r(a - 1, 3, 7, 8, "#120c20"); r(a, 3, 5, 6, "#5a6078"); r(a, 3, 1, 6, "#a8b0c8"); } for (let k = 0; k < 24; k++) { const m = Math.round(Math.sqrt(1 - ((k - 11) / 13) ** 2) * 6), a0 = -36 - m, a1 = 28 + m * 2; r(a0 - 1, 4 - k, a1 - a0 + 2, 1, "#120c20"); for (let i = a0; i < a1; i++) { const pl = (i + 80 + (k > 11 ? 6 : 0)) % 13 === 0 || k === 11, ox = hash3(i >> 2, k >> 2, 201, 1) < 0.12; r(i, 4 - k, 1, 1, M.tn(ox ? "#b0704a" : "#d0d4e2", (k > 18 ? 0.3 : k > 11 ? 0.12 : k < 5 ? -0.38 : -0.14) + (pl ? -0.3 : 0) + (hash3(i, k, 202, 1) < 0.05 ? -0.14 : 0))); } }
+        r(-30, -5, 50, 2, "#d8404a"); r(-30, -5, 50, 1, "#ff8a90"); for (const a of [-24, -12, 0]) { r(a - 1, -15, 9, 8, "#120c20"); r(a, -14, 7, 6, "#6ad0ff"); r(a, -14, 7, 2, "#d0f4ff"); r(a + 5, -11, 2, 3, "#3a90c8"); } r(16, -19, 15, 12, "#120c20"); r(17, -18, 13, 10, "#6ad0ff"); r(17, -18, 13, 3, "#e0faff"); r(23, -18, 1, 10, "#4a5270"); r(28, -14, 2, 6, "#3a90c8"); for (let k = 0; k < 14; k++) { r(-36 + k * 0.6, -20 - k, 16 - k, 1, "#120c20"); r(-35 + k * 0.6, -20 - k, 14 - k, 1, k > 9 ? "#d8404a" : "#a8b0c8"); }
+        for (const b of [-14, -4]) { r(-49, b - 1, 9, 9, "#120c20"); r(-48, b, 7, 7, "#5a6078"); r(-48, b + 1, 3, 5, "#ff8a3a"); r(-48, b + 2, 1, 3, "#fff0b0"); luz(-47, b + 3, 16, "#ff9a3a"); } break; }
+      case "invernadero": { // palacio de cristal: cúpula central y dos alas, nervios blancos y plantas dentro
+        M.suelo(-32, 4, 66, 7); M.pared(-31, 4, 62, 6, "#b8afc0", "piedra", { alero: 0 }); const vidrio = (cx, w, h) => { for (let k = 0; k <= h; k++) { const m = Math.round(Math.sqrt(1 - (k / (h + 1)) ** 2) * w / 2); r(cx - m - 1, -3 - k, m * 2 + 2, 1, "#120c20"); for (let i = -m; i < m; i++) { const u = (i + m) / (m * 2); r(cx + i, -3 - k, 1, 1, u < 0.25 ? "#c8fff0" : u > 0.78 ? "#5fae9e" : (i + k) % 9 === 0 ? "#b0f4e2" : "#86d8c4"); } } };
+        const matas = (cx, w, n) => { for (let k = 0; k < n; k++) { const a = cx - w / 2 + 3 + k * (w - 6) / Math.max(1, n - 1), hh = 4 + hash3(k, cx, 192, 1) * 6; r(a - 1, -3 - hh, 3, hh, "#3f8a4a"); r(a - 1, -3 - hh, 1, hh, "#7fd06a"); r(a - 2, -5 - hh, 5, 3, ["#ff6fae", "#5fbf4f", "#ffd23f", "#b07aff", "#ff8a4a"][(k + (cx > 0 ? 2 : 0)) % 5]); r(a - 1, -5 - hh, 1, 1, "#ffffff"); } };
+        vidrio(-21, 20, 13); vidrio(21, 20, 13); vidrio(0, 30, 24); matas(-21, 18, 3); matas(21, 18, 3); matas(0, 28, 5); for (const [cx, w, h] of [[-21, 20, 13], [21, 20, 13], [0, 30, 24]]) for (const q of [-0.32, 0, 0.32]) { const a = Math.round(cx + q * w), hh = Math.round(h * Math.sqrt(1 - (q * 2) ** 2)); r(a, -3 - hh, 1, hh, "#f4fffb"); } r(-15, -14, 30, 1, "#f4fffb"); r(-1, -31, 2, 4, "#ffd23f"); M.puerta(0, 4, 8, 12, "#5a8a7a", { luzC: "#c8fff0" }); luz(0, -14, 40, "#8affd8"); break; }
       case "granja":
         for (let f = 0; f < 4; f++) for (let k = 0; k < 9; k++) { r(-30 + k * 6, -10 + f * 7, 5, 4, "#7a5a32"); r(-29 + k * 6, -11 + f * 7, 3, 2, f % 2 ? "#5fbf4f" : "#e8c040"); }
-        caja(24, 8, 16, 12, 4, "#b8402f", "#8a2f22"); r(30, 2, 5, 6, "#3a1f18"); break;
-      case "forja": // piedra oscura, chimenea, boca del horno que brilla y yunque fuera
-        sombra(-12, 0, 26, 7); caja(-12, 0, 24, 13, 5, "#6a5e5a", "#4a3a34"); r(-12, -13, 24, 1, "#8a7e78");
-        caja(6, -13, 5, 12, 2, "#5a4e4a"); r(-8, -8, 8, 7, "#1a0c08"); r(-7, -7, 6, 5, "#ff6a1a"); r(-6, -6, 4, 2, "#ffd23f"); luz(-4, -4, 22, "#ff8a2a");
-        r(14, -3, 7, 2, "#3a3a44"); r(16, -1, 3, 2, "#2a2a34"); r(15, 1, 5, 1, "#2a2a34"); r(14, -3, 7, 1, "#8a8a9a"); // yunque
-        r(-18, -4, 4, 4, "#8a5a2b"); r(-18, -4, 4, 1, "#b08e62"); break;
+{ // granero rojo con hastial, silo, pacas y el espantapájaros
+          M.suelo(27, 14, 40, 9); M.torreon(60, 12, 11, 34, "#a8b0c0", "chapa"); M.capirote(60, -21, 14, 8, "#c0523a"); M.pared(28, 14, 27, 20, "#c0402f", "madera", { zocalo: 3, zcol: "#a89c90" }); M.hastial(41, -6, 28, 14, "#c0402f", "madera", "#6a4a52");
+          r(34, 0, 15, 14, "#120c20"); r(35, 1, 13, 13, "#8a2f22"); for (let k = 0; k < 13; k++) { r(35 + k, 1 + k, 1, 1, "#f8ead8"); r(47 - k, 1 + k, 1, 1, "#f8ead8"); } r(35, 1, 13, 1, "#f8ead8"); r(35, 1, 1, 13, "#f8ead8"); r(47, 1, 1, 13, "#f8ead8"); r(41, 1, 1, 13, "#5a1c14"); M.ventana(39, -8, 5, 5, "#ffd98a", { marco: "#f8ead8" });
+          for (const [a, b] of [[28, 19], [37, 20], [33, 13]]) { r(a - 1, b - 6, 10, 7, "#120c20"); r(a, b - 5, 8, 5, "#e8c04a"); r(a, b - 5, 8, 1, "#ffe890"); r(a + 2, b - 5, 1, 5, "#a8802a"); r(a + 5, b - 5, 1, 5, "#a8802a"); } r(-38, -14, 1, 17, "#8a5a2b"); r(-42, -9, 9, 1, "#8a5a2b"); r(-41, -10, 7, 6, "#3a6ab0"); r(-41, -10, 1, 6, "#7aa8e0"); r(-40, -15, 5, 5, "#e8c87a"); r(-41, -17, 7, 2, "#a8743a"); r(-39, -13, 1, 1, "#120c20"); r(-37, -13, 1, 1, "#120c20"); } break;
+      case "forja": { // taller de piedra negra, abierto: fragua encendida, fuelle, yunque, armas colgadas y chimenea grande
+        M.suelo(-29, 2, 60, 9); M.chimenea(1, -30, 9, 16, "#6a5a5a"); M.pared(-28, 2, 44, 24, "#7a6e72", "piedra"); M.tejado(-28, -22, 44, 15, "#4e4450");
+        r(-20, -16, 24, 18, "#120c20"); for (let k = 0; k < 17; k++) r(-19, -15 + k, 22, 1, k < 5 ? "#1c1216" : "#2a1a1a"); r(-21, -18, 26, 3, "#5a3a26"); r(-21, -18, 26, 1, "#8f6440"); r(-21, -15, 2, 17, "#5a3a26"); r(3, -15, 2, 17, "#5a3a26"); r(-21, -15, 1, 17, "#8f6440");
+        r(-16, -11, 15, 13, "#4a3e44"); r(-16, -11, 15, 1, "#8a7a80"); r(-14, -9, 11, 9, "#1a0806"); r(-13, -8, 9, 7, "#e0420e"); r(-12, -7, 7, 5, "#ff8a1a"); r(-11, -6, 5, 3, "#ffd23f"); r(-10, -5, 3, 2, "#fff6c8"); for (let k = 0; k < 4; k++) r(-14 + k * 3, -1, 2, 2, "#6a4a3a"); luz(-8, -5, 34, "#ff7a1a");
+        M.ventana(8, -8, 5, 6, "#ff9a3a"); for (const [a, h2] of [[-26, 9], [-24, 7]]) { r(a, -12, 1, h2, "#e8ecf6"); r(a, -13 + h2, 1, 2, "#8a5a2b"); }
+        r(12, -6, 14, 8, "#120c20"); r(13, -5, 12, 2, "#9aa0b0"); r(13, -5, 12, 1, "#e0e6f2"); r(11, -5, 2, 1, "#c8d0e0"); r(16, -3, 6, 2, "#5a6070"); r(15, -1, 8, 2, "#6a7080"); r(15, 1, 8, 1, "#3a3e4a"); // yunque
+        r(14, 2, 10, 4, "#120c20"); r(15, 2, 8, 3, "#7a4f2a"); r(15, 2, 8, 1, "#b07a42"); M.barril(27, 5, 7, 8); r(28, -3, 5, 1, "#5ab8e8"); r(-36, -3, 8, 9, "#120c20"); r(-35, -2, 6, 7, "#3a2f36"); for (let k = 0; k < 5; k++) r(-35 + (k * 2) % 6, -3 - (k % 2), 2, 2, k % 2 ? "#1a1418" : "#4a3e48"); break; } // carbón
       case "muro": { // tramo de piedra con volumen: sombra, cara de sillares, adarve por arriba y almenas; sigue la curva del anillo
         const { bx, by } = L.o, len = Math.hypot(bx, by) || 1, ux = bx / len, uy = by / len;
         if (NIVEL_PUEBLO >= 4) { const N = NIVEL_PUEBLO > 4 ? "255,210,90" : "90,240,255"; for (let d = 0; d <= len; d++) { const px = Math.round(ux * d), py = Math.round(uy * d); r(px, py - 3, 2, 5, "#1a1838"); r(px, py - 3, 2, 1, "#6a78b0"); for (let h = 4; h < 24; h++) { g.fillStyle = `rgba(${N},${(h % 5 === 0 ? 0.55 : 0.2) * (1 - h / 40)})`; g.fillRect(x + px, y + py - h, 1, 1); } r(px, py - 24, 1, 1, `rgb(${N})`); } luz(bx / 2, by / 2 - 12, 20, `rgb(${N})`.replace(/rgb\((\d+),(\d+),(\d+)\)/, (_, a, b2, c) => "#" + [a, b2, c].map((v) => Number(v).toString(16).padStart(2, "0")).join(""))); break; }
@@ -733,48 +796,50 @@
         for (let k = 0; k < 4; k++) { r(-9 + k * 5, -H - 5, 4, 4, "#241c38"); r(-8 + k * 5, -H - 4, 2, 2, "#e4ddf6"); r(-6 + k * 5, -H - 4, 1, 2, "#a59cc2"); } // almenas
         r(-1, -33, 2, 6, "#241c38"); r(3, -24, 1, 5, "#241c38"); r(-1, -19, 2, 5, "#241c38"); r(-1, -10, 2, 4, "#241c38"); r(-1, -19, 1, 1, "#5f5778");
         r(5, -H - 15, 1, 10, "#3a2a20"); r(6, -H - 15, 5, 3, "#c42a3f"); r(6, -H - 15, 5, 1, "#ff6a7a"); r(10, -H - 14, 1, 2, "#8a1f2f"); break; }
-      case "molino": // torre de piedra redonda con tejado de madera; las aspas se pintan vivas encima
-        sombra(-8, 0, 18, 8); torre(-7, 0, 14, 26, "#d8cfc0"); for (let k = 0; k < 8; k++) r(-7 + k, -26 - k, 14 - k * 2, 1, "#8a5a2b"); r(-2, -7, 4, 7, "#3a2a20"); r(-1, -18, 2, 3, "#5a4a3a");
-        r(10, -3, 5, 3, "#e8d8a8"); r(11, -5, 3, 2, "#e8d8a8"); r(10, -3, 5, 1, "#c8b888"); break; // sacos de harina
-      case "panaderia": // casa de ladrillo con horno redondo y mostrador con panes
-        sombra(-10, 0, 22, 7); caja(-10, 0, 20, 12, 4, "#e8c9a0", "#c9662f"); r(-2, -6, 4, 6, "#3a2a20");
-        caja(11, 0, 8, 7, 3, "#b8704a", "#8a4a2a"); r(13, -4, 4, 3, "#1a0c08"); r(14, -3, 2, 2, "#ff8a2a"); luz(15, -3, 12, "#ff8a2a");
-        r(-9, -3, 6, 2, "#8a5a2b"); r(-9, -4, 2, 1, "#e0a050"); r(-6, -4, 2, 1, "#d89040"); caja(-4, -12, 3, 5, 1, "#8a4a2a"); break;
-      case "taberna": // madera oscura, dos plantas, cartel con una jarra y barriles
-        sombra(-12, 0, 26, 8); caja(-12, 0, 24, 16, 5, "#8a5a3a", "#5a3a2a"); r(-12, -16, 24, 1, "#a87a52"); r(-3, -7, 6, 7, "#2a1a10");
-        ventanas(-9, -13, 2, 14, "#ffcf6a", "#ffb23f"); r(13, -12, 1, 6, "#3a2a20"); r(14, -11, 6, 5, "#c08a4a"); r(15, -10, 3, 3, "#ffd23f");
-        cilindro(g, x - 19, y - 5, 5, 5, "#7a4a2a"); cilindro(g, x + 14, y - 5, 5, 5, "#7a4a2a"); break;
-      case "capilla": // muros blancos, tejado alto, campanario con su campana y vidriera
-        sombra(-11, 0, 24, 8); caja(-11, 0, 22, 14, 5, "#efe8d8", "#8a3f2a");
-        for (let k = 0; k < 9; k++) r(-11 + k, -14 - k, 22 - k * 2 + 1, 1, k % 2 ? "#7a352a" : "#8a3f2a");
-        caja(-4, -14, 8, 16, 3, "#efe8d8", "#8a3f2a"); r(-2, -26, 4, 4, "#1a1020"); r(-1, -25, 2, 3, "#e0b040"); r(-1, -36, 2, 6, "#5a4a3a"); r(-3, -34, 6, 2, "#5a4a3a");
-        r(-2, -7, 4, 7, "#3a2a20"); r(-1, -7, 2, 1, "#5a4a3a"); r(-8, -10, 3, 4, "#7a5aff"); r(5, -10, 3, 4, "#ff6a9a"); r(-8, -10, 3, 1, "#ffd23f"); r(5, -10, 3, 1, "#7af0ff"); luz(0, -8, 14, "#ffcf8a"); break;
+      case "molino": { // torre redonda de piedra con balconada, capirote de tejas y sacos de harina (las aspas giran aparte, en −22)
+        M.suelo(-15, 3, 34, 10); M.torreon(0, 3, 28, 12, "#c8bda6"); M.torreon(0, -9, 24, 12, "#d8ceb8"); M.torreon(0, -21, 20, 12, "#e2d9c4"); r(-15, -10, 30, 3, "#120c20"); r(-14, -9, 28, 1, "#c08a4a"); r(-14, -8, 28, 1, "#8a5a2b"); for (let k = -14; k < 14; k += 4) { r(k, -13, 1, 4, "#a8743a"); } r(-14, -14, 28, 1, "#d9a862");
+        M.capirote(0, -33, 26, 16, "#b0563a"); r(-1, -52, 2, 4, "#8a5a2b"); r(1, -52, 5, 3, "#ffd23f"); M.puerta(0, 3, 7, 10, "#7a4f2a"); M.ventana(-2, -13, 4, 5, "#ffd98a", { arco: true }); M.ventana(-2, -25, 4, 4, "#ffd98a", { arco: true });
+        for (const [a, b] of [[14, 5], [20, 6], [17, 0]]) { r(a - 1, b - 7, 8, 8, "#120c20"); r(a, b - 6, 6, 6, "#e8d8a8"); r(a, b - 6, 2, 6, "#fff4d0"); r(a + 4, b - 5, 2, 5, "#b8a474"); r(a + 2, b - 7, 2, 2, "#c89a5a"); } break; }
+      case "panaderia": { // tahona de ladrillo encalado: toldo a rayas, escaparate con hogazas, rótulo y horno de barro encendido
+        M.suelo(-29, 3, 62, 9); M.chimenea(-7, -30, 7, 13, "#a86048"); M.pared(-28, 3, 42, 25, "#f0dcb8", "encalado", { zocalo: 6, zcol: "#b8704a" }); M.vigas(-28, -11, 42, 11, 10, "#7a4f32"); M.tejado(-28, -22, 42, 14, "#d0683a");
+        r(-25, -9, 18, 9, "#120c20"); r(-24, -8, 16, 7, "#ffd98a"); r(-24, -8, 16, 2, "#fff0c0"); for (const [a, k] of [[-23, "#c87f36"], [-19, "#e0a050"], [-15, "#b8702c"], [-11, "#e0a050"]]) { r(a, -4, 3, 3, k); r(a, -4, 2, 1, "#f8d08a"); } r(-24, -5, 16, 1, "#8a5a2b"); luz(-16, -5, 18, "#ffcf7a"); M.toldo(-26, -10, 20, 5, "#d8404a");
+        M.puerta(2, 3, 8, 12, "#8a5a32"); M.ventana(8, -1, 4, 6, "#ffd98a", { flores: true }); M.letrero(-3, -14, 11, 6, "#f4e2b8"); r(-1, -18, 7, 3, "#c87f36"); r(-1, -18, 6, 1, "#f0b868"); for (const k of [0, 2, 4]) r(k, -17, 1, 1, "#8a5220");
+        for (let k = 0; k < 15; k++) { const m = Math.round(Math.sqrt(1 - (k / 15) ** 2) * 10); r(23 - m - 1, 2 - k, m * 2 + 2, 1, "#120c20"); for (let i = -m; i < m; i++) r(23 + i, 2 - k, 1, 1, M.tn("#c07a52", (i < -m * 0.4 ? 0.22 : i > m * 0.4 ? -0.24 : 0) + ((k % 3 === 2 || (i + 40 + (k % 6 > 2 ? 3 : 0)) % 6 === 5) ? -0.2 : 0))); } r(19, -7, 9, 10, "#120c20"); r(20, -6, 7, 8, "#3a120a"); r(20, -2, 7, 4, "#ff7a1a"); r(21, -1, 5, 3, "#ffc23f"); r(22, 0, 3, 2, "#fff3c0"); r(17, 3, 13, 2, "#8a8294"); r(17, 3, 13, 1, "#c8c0d0"); luz(23, -1, 26, "#ff8a2a");
+        M.cajon(-26, 8, 8, 5, ["#e0a050", "#c87f36"]); break; }
+      case "taberna": { // posada de dos plantas con entramado, balcón con flores, faroles, rótulo con jarra y barriles
+        M.suelo(-25, 3, 54, 10); M.chimenea(12, -44, 7, 10, "#8a5a50"); M.pared(-23, 3, 46, 20, "#a8826a", "piedra", { alero: 4 }); M.pared(-25, -17, 50, 17, "#f0dcb4"); M.vigas(-25, -17, 50, 17, 12, "#5a3822"); M.tejado(-25, -34, 50, 17, "#8a4438", { vuelo: 4 });
+        for (const a of [-19, -4, 11]) M.ventana(a, -21, 7, 8, "#ffc45a", { flores: true, marco: "#5a3822" }); r(-26, -18, 52, 3, "#120c20"); r(-25, -17, 50, 1, "#b07a48"); r(-25, -16, 50, 1, "#6f4628");
+        M.puerta(0, 3, 10, 14, "#7a4a2a", { luzC: "#ffb84a" }); M.ventana(-18, -2, 8, 8, "#ffb84a", { marco: "#5a3822" }); M.ventana(11, -2, 8, 8, "#ffb84a", { marco: "#5a3822" }); M.farol(-9, -6); M.farol(7, -6);
+        r(24, -15, 11, 1, "#120c20"); r(24, -14, 10, 1, "#8a8a9a"); M.letrero(27, -3, 9, 8, "#c08a4a"); r(29, -9, 4, 5, "#ffd23f"); r(29, -10, 4, 2, "#ffffff"); r(33, -8, 1, 3, "#ffd23f");
+        M.barril(-35, 5, 8, 9); M.barril(-31, -3, 7, 7); M.barril(27, 6, 8, 9); break; }
+      case "capilla": { // piedra blanca, rosetón y vidrieras de colores, portada con arco y campanario con su campana (repica en −30)
+        M.suelo(-24, 3, 54, 11); M.pared(-23, 3, 46, 22, "#ece4d4", "piedra", { zocalo: 4, zcol: "#a89c94" }); M.tejado(-23, -19, 46, 12, "#7a4a8a"); for (const a of [-24, 21]) { r(a - 1, -20, 5, 23, "#120c20"); r(a, -19, 3, 22, "#d8cebc"); r(a, -19, 1, 22, "#fffaf0"); r(a - 1, -23, 5, 4, "#c9a23a"); r(a, -26, 3, 3, "#ffe08a"); }
+        M.pared(-10, 3, 20, 26, "#f6efe2", "piedra"); M.hastial(0, -23, 20, 9, "#f6efe2", "piedra", "#7a4a8a");
+        M.pared(-6, -31, 12, 14, "#f6efe2", "piedra"); r(-4, -42, 8, 9, "#120c20"); r(-3, -41, 6, 8, "#2a2238"); r(-1, -41, 2, 2, "#8a5a2b"); r(-2, -39, 4, 4, "#e0b040"); r(-2, -39, 1, 4, "#fff0a0"); r(-3, -35, 6, 1, "#c98a1a"); M.capirote(0, -45, 16, 15, "#7a4a8a"); r(-2, -63, 4, 4, "#ffd23f"); r(-1, -65, 2, 8, "#ffd23f"); r(-3, -62, 6, 2, "#ffd23f"); r(-1, -62, 1, 1, "#ffffff"); luz(0, -61, 14, "#ffe08a");
+        for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const d = i * i + j * j; if (d < 31) r(i, -17 + j, 1, 1, d > 21 ? "#120c20" : i === 0 || j === 0 || Math.abs(i) === Math.abs(j) ? "#4a3a5a" : ["#ff6a8a", "#ffd23f", "#6ab8ff", "#a87bff"][(i > 0 ? 1 : 0) + (j > 0 ? 2 : 0)]); } luz(0, -17, 22, "#ffcf9a");
+        M.puerta(0, 3, 8, 12, "#7a3f2a"); for (const [a, k] of [[-19, 0], [13, 2]]) { r(a - 1, -13, 8, 13, "#120c20"); for (let j = 0; j < 11; j++) for (let i = 0; i < 6; i++) if (!(j === 0 && (i === 0 || i === 5))) r(a + i, -12 + j, 1, 1, i === 2 || i === 3 ? (j % 4 === 3 ? "#4a3a5a" : ["#ffe08a", "#ff8aa0", "#8ad0ff"][(j >> 2) + 0]) : j % 4 === 3 ? "#4a3a5a" : ["#7a5aff", "#ff6a9a", "#3fb8d8", "#ffb23f"][((j >> 2) + k + (i > 3 ? 1 : 0)) % 4]); luz(a + 3, -7, 14, k ? "#8ad0ff" : "#ff9ab8"); } break; }
       case "portal": for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2; objeto(g, k % 3 ? "cristal" : "cristalG", x + Math.round(Math.cos(a) * 22), y + Math.round(Math.sin(a) * 9), luces); if (k > 6) break; } for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2; r(Math.round(Math.cos(a) * 16), Math.round(Math.sin(a) * 22) - 24, 2, 2, k % 2 ? "#7af0ff" : "#c06bff"); } luz(0, -24, 40, "#7af0ff"); break;
       case "estatua": { sombra(-14, 10, 34, 9); const S = spriteEstatua(); g.drawImage(S.cv, x - S.ax, y + 11 - S.ay); luz(11, -50, 26, "#7af0ff"); luz(0, -26, 30, "#ffd23f"); break; }
       case "hoguera_grande": hoguera(0, 0, "#ffb23f"); hoguera(-4, 3, "#ff8a2a"); hoguera(4, 3, "#ffd23f"); luz(0, -6, 40, "#ffb23f"); [[-14, 6], [14, 6], [0, 12]].forEach(([a, b]) => cilindro(g, x + a - 4, y + b - 2, 8, 2, "#6a4528")); break;
-      case "casas": [[-24, -6], [4, -12], [-8, 14], [26, 10]].forEach(([a, b]) => { sombra(a - 8, b, 18, 5); caja(a - 8, b, 16, 11, 4, "#b8afcf", "#8a4a3a"); r(a - 2, b - 6, 4, 6, "#3a2a20"); r(a + 4, b - 9, 3, 3, "#ffd76b"); }); break;
+      case "casas": [[-30, -18], [4, -24], [-14, 16], [28, 12]].forEach(([a, b]) => casita(a, b, true, nocturnidad(Math.floor(envolver(x, PW) / T)) > 0.6)); break;
       case "muralla": for (let k = -7; k <= 7; k++) { if (Math.abs(k) < 2) continue; caja(k * 14 - 7, 58, 14, 10, 4, "#8f85a8", "#b8afcf"); r(k * 14 - 7, 44, 4, 4, "#8f85a8"); r(k * 14 + 1, 44, 4, 4, "#8f85a8"); } break;
-      case "ciudad": [[-50, -20], [-20, -30], [20, -28], [50, -18], [-40, 20], [0, 26], [40, 22]].forEach(([a, b], i) => { sombra(a - 10, b, 20, 8); caja(a - 10, b, 20, 18 + (i % 3) * 8, 5, i % 2 ? "#d9d2c0" : "#b8afcf", "#8a4a3a"); ventanas(a - 6, b - 14, 3, 5, "#7ad7ff"); }); break;
+      case "ciudad": [[-54, -26], [-18, -36], [20, -34], [56, -24], [-40, 24], [2, 30], [44, 26]].forEach(([a, b], i) => { const NO = nocturnidad(Math.floor(envolver(x, PW) / T)) > 0.6, H = 24 + (i % 3) * 11, pl = Math.floor((H - 3) / 11), col = NO ? ["#5f5890", "#6a5a9a", "#4f5a8e"][i % 3] : ["#eadfc4", "#c88a66", "#d8cdb8"][i % 3]; M.suelo(a - 14, b + 2, 29, 9); M.pared(a - 14, b + 2, 28, H, col, i % 3 === 1 ? "ladrillo" : "piedra", { zocalo: 4, zcol: "#8a8294" }); M.tejado(a - 14, b + 1 - H, 28, 12, NO ? "#4a3a86" : ["#c0523a", "#4a7f96", "#8a4a5a"][i % 3], { vuelo: 2 }); for (let f = 0; f < pl; f++) for (const q of [-11, -3, 6]) if (f || q !== -3) M.ventana(a + q, b - 4 - f * 11, 5, 6, NO ? "#ffcf7a" : "#9adcff", { flores: f === 1 }); M.puerta(a, b + 2, 6, 9); }); break;
       case "puerto_espacial": caja(-40, 10, 80, 4, 10, "#9a9aa8", "#c9c9d3"); for (let k = -30; k <= 30; k += 12) r(k, 2, 6, 2, "#ffd23f"); torre(40, 10, 8, 50, "#d9d9e3"); r(41, -44, 6, 4, "#ff4a5a"); luz(44, -42, 16, "#ff4a5a"); break;
       case "crater": // el cráter del meteorito, con su cristal que brilla
         for (let k = 0; k < 14; k++) { const w = Math.round(Math.sqrt(1 - ((k - 7) / 7.5) ** 2) * 22); r(-w, -6 + k, w * 2, 1, k < 3 ? "#5a4636" : k > 11 ? "#8a7058" : "#2a1f24"); }
         r(-24, 1, 4, 2, "#8a7058"); r(20, 0, 5, 2, "#8a7058"); r(-6, -14, 3, 3, "#6a5a4a"); r(10, 10, 3, 2, "#6a5a4a");
         objeto(g, "cristalG", x, y + 4, luces); luz(0, -2, 26, "#7af0ff"); break;
       // ── el barrio del palacio: la casa que cada recién llegado se construye (cimientos → en obras → cabaña) ──
-      case "cimientos": sombra(-10, 2, 22, 4); caja(-9, 2, 18, 2, 4, "#8a6a4a", "#b08e62"); [[-9, -6], [7, -6], [-9, -2], [7, -2]].forEach(([a, b]) => r(a, b, 2, 4, "#7a5230")); r(-9, -6, 18, 1, "#c9a46a");
-        cilindro(g, x + 12, y + 3, 9, 2, "#6a4528"); cilindro(g, x + 13, y + 1, 7, 2, "#7a5230"); r(-16, 0, 4, 3, "#6a4528"); r(-16, -1, 4, 1, "#d9b47a"); break; // troncos y un tocón: ha talado
-      case "casa_obra": sombra(-8, 0, 18, 5); caja(-8, 0, 16, 7, 4, "#b08e62", "#8a6a4a"); r(-2, -6, 4, 6, "#3a2a20");
-        r(-10, -14, 1, 14, "#d9b47a"); r(9, -14, 1, 14, "#d9b47a"); r(-10, -14, 20, 1, "#d9b47a"); r(-7, -12, 1, 4, "#7a5230"); r(-3, -15, 1, 6, "#7a5230"); r(2, -15, 1, 6, "#7a5230"); r(6, -12, 1, 4, "#7a5230");
-        cilindro(g, x + 12, y + 3, 8, 2, "#6a4528"); r(-16, 0, 4, 3, "#6a4528"); r(-16, -1, 4, 1, "#d9b47a"); break;
-      case "cabana": if (NIVEL_PUEBLO >= 2) { casaEra(0, 0); break; } sombra(-8, 0, 18, 5); caja(-8, 0, 16, 10, 4, "#b08e62", (x + y) % 3 ? "#8a3f2a" : "#3f6a3a"); r(-8, -4, 16, 1, "#8a6a4a"); r(-2, -6, 4, 6, "#3a2a20"); r(4, -8, 3, 3, "#ffd76b");
-        r(-15, 0, 4, 3, "#6a4528"); r(-15, -1, 4, 1, "#d9b47a"); break;
+      case "cimientos": { M.suelo(-14, 5, 28, 5); r(-14, -7, 28, 12, "#120c20"); for (let j = 0; j < 10; j++) for (let i = 0; i < 26; i++) r(-13 + i, -6 + j, 1, 1, M.tn(j < 7 ? "#9a7450" : "#8a8294", (j < 7 ? (i % 4 === 3 ? -0.3 : hash3(x + i, y + j, 191, 1) < 0.15 ? 0.14 : 0) : ((i + (j % 2) * 3) % 6 === 5 ? -0.3 : 0.05)) + (j === 0 || j === 7 ? 0.25 : 0))); for (const [a, b] of [[-14, -4], [12, -4], [-14, 5], [12, 5]]) { r(a - 1, b - 12, 4, 13, "#120c20"); r(a, b - 11, 2, 11, "#a8743a"); r(a, b - 11, 1, 11, "#dca868"); } break; }
+      case "casa_obra": { M.suelo(-12, 2, 25, 6); M.pared(-12, 2, 24, 12, "#b98a56", "madera", { zocalo: 3, zcol: "#a89c90", alero: 0 }); r(-3, -7, 6, 9, "#120c20"); r(-2, -6, 4, 8, "#3a2618"); for (const a of [-12, -4, 4, 11]) { r(a - 1, -22, 3, 13, "#120c20"); r(a, -21, 1, 11, "#dca868"); } r(-13, -22, 27, 3, "#120c20"); r(-12, -21, 25, 1, "#dca868"); break; }
+      case "cabana": if (NIVEL_PUEBLO >= 2) { casaEra(0, 0); break; } casita(0, 0, false, false); break;
       // ── la ciudad que crece sola con los habitantes: tiendas → casas → edificios ──
       case "tienda_dia": tienda(0, 0, (x + y) % 2 ? "#f2ead2" : "#e8c070", "#c98c2e"); break;
       case "tienda_noche": tienda(0, 0, (x + y) % 2 ? "#3b2a5a" : "#2a3f6a", "#6a3fa0"); break;
-      case "casa_dia": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } sombra(-8, 0, 18, 5); caja(-8, 0, 16, 11, 4, "#e8d9b0", (x + y) % 3 ? "#c9662f" : "#2f8f9f"); r(-2, -6, 4, 6, "#3a2a20"); r(4, -9, 3, 3, "#7ad7ff"); break;
-      case "casa_noche": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } sombra(-8, 0, 18, 5); caja(-8, 0, 16, 11, 4, "#4a3f6a", (x + y) % 3 ? "#6a3fa0" : "#2a5f8e"); r(-2, -6, 4, 6, "#120c20"); r(4, -9, 3, 3, "#ffd76b"); luz(5, -8, 8, "#ffcf5a"); break;
-      case "bloque_dia": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } sombra(-9, 0, 20, 7); caja(-9, 0, 18, 22 + ((x * 7 + y) % 3) * 6, 5, (x + y) % 2 ? "#efe6cf" : "#d9d2c0", "#c9662f"); ventanas(-6, -18, 3, 5, "#7ad7ff"); ventanas(-6, -9, 3, 5, "#7ad7ff"); break;
-      case "bloque_noche": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } sombra(-9, 0, 20, 7); caja(-9, 0, 18, 22 + ((x * 7 + y) % 3) * 6, 5, (x + y) % 2 ? "#3a2f60" : "#2a2650", "#6a3fa0"); ventanas(-6, -18, 3, 5, "#ffd76b", "#ffcf5a"); ventanas(-6, -9, 3, 5, "#c06bff"); break;
+      case "casa_dia": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } casita(0, 0, true, false); break;
+      case "casa_noche": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } casita(0, 0, true, true); break;
+      case "bloque_dia": { if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } const NO = false, pl = 2 + ((x * 7 + y) % 2), H = pl * 11 + 3; M.suelo(-12, 2, 25, 8); M.pared(-12, 2, 24, H, NO ? "#5f5890" : (x + y) % 2 ? "#eadfc4" : "#c88a66", (x + y) % 2 ? "piedra" : "ladrillo", { zocalo: 4, zcol: NO ? "#4a4470" : "#a89c90" }); M.tejado(-12, 1 - H, 24, 10, NO ? "#4a3a86" : "#b8583a", { vuelo: 2 }); for (let f = 0; f < pl; f++) for (const a of [-9, 4]) if (f || a > 0) M.ventana(a, -4 - f * 11, 5, 6, NO ? "#ffcf7a" : "#9adcff", { flores: f === 1, enc: true }); M.puerta(-6, 2, 6, 9, NO ? "#5a3a7a" : "#7a4a2a"); break; }
+      case "bloque_noche": { if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } const NO = true, pl = 2 + ((x * 7 + y) % 2), H = pl * 11 + 3; M.suelo(-12, 2, 25, 8); M.pared(-12, 2, 24, H, NO ? "#5f5890" : (x + y) % 2 ? "#eadfc4" : "#c88a66", (x + y) % 2 ? "piedra" : "ladrillo", { zocalo: 4, zcol: NO ? "#4a4470" : "#a89c90" }); M.tejado(-12, 1 - H, 24, 10, NO ? "#4a3a86" : "#b8583a", { vuelo: 2 }); for (let f = 0; f < pl; f++) for (const a of [-9, 4]) if (f || a > 0) M.ventana(a, -4 - f * 11, 5, 6, NO ? "#ffcf7a" : "#9adcff", { flores: f === 1, enc: true }); M.puerta(-6, 2, 6, 9, NO ? "#5a3a7a" : "#7a4a2a"); break; }
       case "ruinas":
         [[-30, -10], [-18, -14], [-6, -16], [6, -16], [18, -14]].forEach(([a, b], i) => objeto(g, i % 2 ? "columnaRota" : "columna", x + a, y + b, luces));
         sombra(-14, 22, 28, 6); caja(-14, 22, 28, 16, 4, "#4a4566", "#6a6585"); r(-9, 9, 18, 12, "#1a1528"); r(-2, 12, 4, 4, "#5fe8ff"); r(-1, 13, 1, 1, "#ffffff"); luz(0, 14, 18, "#5fe8ff"); // puerta sellada
@@ -797,10 +862,10 @@
       case "pantano": return [OBJ_(0, 0, 9, 22), OBJ_(-18, 8, 9, 22), OBJ_(14, 6)];
       case "ruinas": return [...[[-30, -10], [-18, -14], [-6, -16], [6, -16], [18, -14]].map(([a, b]) => OBJ_(a, b, 4, 22)), CAJA(-14, 22, 28, 16, 4)];
       case "colonia_dia": case "colonia_noche": return [TIENDA(-18, -6), TIENDA(16, -10), TIENDA(0, 14), FUEGO(-2, 2), [-31, 2, -25, 9], [23, 1, 29, 11], [25, -23, 38, 1]];
-      case "mercado": return [[-24, 0], [0, -4], [24, 0]].map(([a, b]) => [a - 9, b - 14, a + 9, b + 1]);
-      case "torre_magia": return [[-9, -62, 9, 1]];
-      case "faro": return [[-8, -54, 8, 1]];
-      case "nave_varada": return [[-33, -16, 44, 9]];
+      case "mercado": return [[-50, -20, -18, 4], [-16, -29, 18, -5], [18, -20, 52, 4]];
+      case "torre_magia": return [[-24, -44, 24, 4]];
+      case "faro": return [[-22, -44, 23, 6]];
+      case "nave_varada": return [[-50, -20, 42, 11]];
       case "aliens": { const F = ALIEN_FASE, R = [[-68, 4, -20, 19], [15, 20, 29, 27], [33, 12, 47, 19]]; // la nave estrellada y las cápsulas; lo demás según lo que ya han levantado
         if (F >= 1) R.push([-12, -33, 28, -24]);
         if (F >= 2) R.push([59, -3, 66, 1]);
@@ -809,37 +874,37 @@
         if (F >= 5) R.push([-82, -27, -61, -18]);
         if (F >= 6) for (const [a, b] of [[-90, 40], [86, -10], [-10, 64]]) R.push([a - 2, b - 3, a + 3, b + 1]);
         return R; }
-      case "invernadero": return [[-16, -15, 16, 3]];
-      case "forja": return [CAJA(-12, 0, 24, 13, 5), [13, -4, 22, 2]];
-      case "capilla": return [CAJA(-11, 0, 22, 14, 5)];
+      case "invernadero": return [[-32, -26, 32, 5]];
+      case "forja": return [[-31, -36, 27, 5]];
+      case "capilla": return [[-26, -36, 25, 4]];
       case "muro": return [[-1, -2, 1, 0]];
       case "torre_muro": return [[-8, -6, 8, 2]];
-      case "molino": return [[-8, -10, 8, 1], [9, -6, 16, 1]];
-      case "mina": return [[-20, -18, 20, 1], [7, -2, 18, 5], [52, -6, 68, 3]];
-      case "cantera": return [[-22, -18, 22, 1], [5, -30, 8, 1], [52, -6, 68, 3]];
-      case "aserradero": return [CAJA(-16, 0, 26, 12, 5), [-27, -14, -12, 1], [52, -6, 68, 3]];
-      case "extractor": return [[-12, -34, 12, 4], [12, -15, 22, 1], [52, -6, 68, 3]];
-      case "fundicion": return [CAJA(-20, 0, 28, 14, 5), [8, -6, 15, 1], [-27, -6, -20, 1], [52, -6, 68, 3]];
-      case "ladrilleria": return [[-24, -14, 20, 5], [52, -6, 68, 3]];
-      case "carpinteria": return [CAJA(-18, 0, 28, 13, 6), [-29, -5, -20, 1], [52, -6, 68, 3]];
-      case "taller_cristal": return [[-20, -16, 16, 6], [52, -6, 68, 3]];
-      case "ensambladora": return [CAJA(-26, 0, 42, 18, 7), [52, -6, 68, 3]];
-      case "panaderia": return [CAJA(-10, 0, 20, 12, 4), CAJA(11, 0, 8, 7, 3)];
-      case "taberna": return [CAJA(-12, 0, 24, 16, 5), [-20, -6, -13, 1], [13, -6, 20, 1]];
-      case "granja": return [CAJA(24, 8, 16, 12, 4)];
+      case "molino": return [[-15, -36, 15, 4], [13, -8, 28, 7]];
+      case "mina": return [[-36, -28, 11, 3], [9, -4, 25, 7], [52, -6, 68, 3]];
+      case "cantera": return [[-36, -32, 17, 4], [-36, 4, -12, 15], [52, -6, 68, 3]];
+      case "aserradero": return [[-44, -26, 15, 5], [52, -6, 68, 3]];
+      case "extractor": return [[-25, -36, 32, 10], [52, -6, 68, 3]];
+      case "fundicion": return [[-43, -28, 15, 11], [52, -6, 68, 3]];
+      case "ladrilleria": return [[-46, -22, 16, 13], [52, -6, 68, 3]];
+      case "carpinteria": return [[-43, -28, 15, 5], [52, -6, 68, 3]];
+      case "taller_cristal": return [[-37, -26, 18, 5], [52, -6, 68, 3]];
+      case "ensambladora": return [[-41, -36, 17, 5], [52, -6, 68, 3]];
+      case "panaderia": return [[-29, -36, 34, 5], [-27, 2, -16, 9]];
+      case "taberna": return [[-37, -46, 37, 6]];
+      case "granja": return [[26, -20, 67, 21], [-41, -2, -35, 4]];
       case "portal": return [[-28, -48, 28, 12]];
       case "estatua": return [[-17, -34, 19, 11]];
       case "hoguera_grande": return [[-18, -10, 18, 13]];
-      case "casas": return [[-24, -6], [4, -12], [-8, 14], [26, 10]].map(([a, b]) => CAJA(a - 8, b, 16, 11, 4));
+      case "casas": return [[-45, -44, -15, -15], [-11, -50, 19, -21], [-29, -10, 1, 19], [13, -14, 43, 15]];
       case "muralla": return [[-106, 40, -17, 59], [20, 40, 109, 59]];
-      case "ciudad": return [[-50, -20], [-20, -30], [20, -28], [50, -18], [-40, 20], [0, 26], [40, 22]].map(([a, b], i) => CAJA(a - 10, b, 20, 18 + (i % 3) * 8, 5));
+      case "ciudad": return [[-54, -26], [-18, -36], [20, -34], [56, -24], [-40, 24], [2, 30], [44, 26]].map(([a, b]) => [a - 16, b - 28, a + 16, b + 4]);
       case "puerto_espacial": return [CAJA(-40, 10, 80, 4, 10), [40, -40, 48, 10]];
       case "tienda_dia": case "tienda_noche": return [TIENDA(0, 0)];
-      case "cimientos": return [[-10, -7, 10, 5]];
+      case "cimientos": return [[-14, -9, 14, 5]];
       case "crater": return [[-20, -8, 20, 8]];
-      case "casa_obra": return [CAJA(-8, 0, 16, 10, 4)]; case "cabana": return [NIVEL_PUEBLO >= 4 ? [-11, -30, 13, 2] : CAJA(-8, 0, 16, 12, 4)];
-      case "casa_dia": case "casa_noche": return [NIVEL_PUEBLO >= 4 ? [-11, -30, 13, 2] : CAJA(-8, 0, 16, 11, 4)];
-      case "bloque_dia": case "bloque_noche": return [NIVEL_PUEBLO >= 3 ? [-11, -30, 13, 2] : CAJA(-9, 0, 18, 34, 5)];
+      case "casa_obra": return [[-13, -24, 13, 3]]; case "cabana": return [NIVEL_PUEBLO >= 3 ? [-11, -30, 13, 2] : [-13, -28, 13, 3]];
+      case "casa_dia": case "casa_noche": return [NIVEL_PUEBLO >= 3 ? [-11, -30, 13, 2] : [-13, -28, 13, 3]];
+      case "bloque_dia": case "bloque_noche": return [NIVEL_PUEBLO >= 3 ? [-11, -30, 13, 2] : [-13, -36, 13, 3]];
       default: return [];
     }
   }
@@ -944,7 +1009,7 @@
     const OBRAS_Y = [...OBRAS].sort((a, b) => a.y - b.y); // las de atrás primero
     // el museo con sus vitrinas y la fila de monumentos no son obras: su sitio también va limpio (22-12: «hay un árbol por debajo»)
     const PAL_T = LUGARES_T.find((L) => L.id === "palacio"), enMuseo = (tx, ty) => { const dx = ((tx * T - PAL_T.tx * T + PW * 1.5) % PW) - PW / 2, dy = ty * T - PAL_T.ty * T; return (dx > MUSEO_DX - 60 && dx < MUSEO_DX + 60 && dy > -58 && dy < 78) || (dx < -48 && dx > -120 - PASO_MON * 6 && dy > -8 && dy < 82); };
-    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [22, 26] : [70, 55]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
+    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
     const cache = new Map(), orden = [];
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
     // el color de una baldosa de tierra, fundido con los biomas de alrededor (2 baldosas): las lindes son degradados, no cortes
@@ -1228,17 +1293,17 @@
   // 🛠️ trabajos que reparte el turno (turno/herramientas/planeta.mjs, asignarTrabajos): dónde, con qué gorro y qué hacen
   const TRABAJO = {
     granjero: { n: "Granjero", i: "🌾", obra: "granja", dx: 10, dy: 14, gorro: "paja", tareas: [["planta semillas", "🌱"], ["riega el huerto", "💧"], ["recoge zanahorias", "🥕"]] },
-    herrero: { n: "Herrero", i: "🔨", obra: "forja", dx: 17, dy: 4, tareas: [["forja una espada", "🔨"], ["aviva la fragua", "🔥"]] },
-    molinero: { n: "Molinero", i: "🌾", obra: "molino", dx: 8, dy: 6, tareas: [["muele el grano", "🌾"], ["carga sacos de harina", "🛍️"]] },
-    panadero: { n: "Panadero", i: "🍞", obra: "panaderia", dx: 14, dy: 5, gorro: "cocinero", tareas: [["amasa", "🥖"], ["saca el pan del horno", "🍞"]] },
-    tabernero: { n: "Tabernero", i: "🍺", obra: "taberna", dx: 0, dy: 8, tareas: [["sirve jarras", "🍺"], ["limpia la barra", "🧽"]] },
-    campanero: { n: "Campanero", i: "🔔", obra: "capilla", dx: 0, dy: 10, tareas: [["toca la campana", "🔔"], ["barre la capilla", "🧹"]] },
+    herrero: { n: "Herrero", i: "🔨", obra: "forja", dx: 19, dy: 12, tareas: [["forja una espada", "🔨"], ["aviva la fragua", "🔥"]] },
+    molinero: { n: "Molinero", i: "🌾", obra: "molino", dx: 2, dy: 13, tareas: [["muele el grano", "🌾"], ["carga sacos de harina", "🛍️"]] },
+    panadero: { n: "Panadero", i: "🍞", obra: "panaderia", dx: 22, dy: 13, gorro: "cocinero", tareas: [["amasa", "🥖"], ["saca el pan del horno", "🍞"]] },
+    tabernero: { n: "Tabernero", i: "🍺", obra: "taberna", dx: 0, dy: 13, tareas: [["sirve jarras", "🍺"], ["limpia la barra", "🧽"]] },
+    campanero: { n: "Campanero", i: "🔔", obra: "capilla", dx: 0, dy: 13, tareas: [["toca la campana", "🔔"], ["barre la capilla", "🧹"]] },
     minero: { n: "Minero", i: "⛏️", obra: "mina", dx: 0, dy: 8, gorro: "minero", tareas: [["pica hierro", "⛏️"], ["empuja la vagoneta", "🛒"]] },
     cantero: { n: "Cantero", i: "🪨", obra: "cantera", dx: -8, dy: 6, gorro: "minero", tareas: [["corta bloques", "🪨"], ["maneja la grúa", "🏗️"]] },
     lenador: { n: "Leñador", i: "🪓", obra: "aserradero", dx: -18, dy: 6, gorro: "gorra", tareas: [["tala un árbol", "🪓"], ["sierra tablones", "🪚"]] },
     tecnico: { n: "Técnico", i: "🔧", obra: "extractor", dx: 0, dy: 8, gorro: "minero", tareas: [["revisa el taladro", "🔧"], ["vigila la presión", "📟"]] },
     jardinero: { n: "Jardinero", i: "🌿", obra: "invernadero", dx: 0, dy: 8, gorro: "paja", tareas: [["riega las plantas", "💧"], ["poda un arbusto", "✂️"]] },
-    comerciante: { n: "Comerciante", i: "💰", obra: "mercado", dx: 0, dy: 10, tareas: [["vende agua fresca", "🫗"], ["regatea", "🤝"]] },
+    comerciante: { n: "Comerciante", i: "💰", obra: "mercado", dx: 0, dy: 14, tareas: [["vende agua fresca", "🫗"], ["regatea", "🤝"]] },
     albanil: { n: "Constructor", i: "🧱", muro: true, gorro: "minero", tareas: [["coloca piedras", "🧱"], ["sube al andamio", "🪜"]] },
     guardia: { n: "Guardia de la muralla", i: "🛡️", muro: true, gorro: "yelmo", tareas: [["vigila la muralla", "🛡️"], ["hace la ronda", "🔦"]] },
     pescador: { n: "Pescador", i: "🎣", lugar: "puerto", gorro: "gorra", tareas: [["pesca en la orilla", "🎣"], ["remienda la red", "🪢"]] },
@@ -1313,7 +1378,7 @@
     }
     return { cv, ax: PX + (w >> 1), ay: PY + h - 1 };
   }
-  const MUSEO_DX = 172, PASO_MON = 30, monX = (i) => (i ? 101 + i * PASO_MON : 72); // dónde va el museo y cada cuánto un monumento (desde el palacio)
+  const MUSEO_DX = 186, PASO_MON = 30, monX = (i) => (i ? 101 + i * PASO_MON : 72); // dónde va el museo y cada cuánto un monumento (desde el palacio)
   // museo y monumentos con volumen y textura (sprites de píxel: luz arriba, sombra abajo y a la derecha, juntas y estrías)
   const SPR_M = {};
   function spriteMuseo() { // templo grande: escalinata, ocho columnas, relieve en el frontón, cúpula detrás y dos leones
@@ -1572,12 +1637,13 @@
     const cabe = (id, cx, cy) => rectsDe(id, cx, cy).every((r) => { for (let xx = r.x0; xx <= r.x1; xx += 4) for (let yy = r.y0; yy <= r.y1; yy += 4) if (!firme(cx + xx, yy)) return false; return !choca(r); });
     const ocupar = (id, cx, cy) => ocupado.push(...rectsDe(id, cx, cy, 3));
     for (const L of LUGARES_T) ocupar(L.id, LUGARES[L.id].x, LUGARES[L.id].y);
+    { const P0 = LUGARES.palacio; ocupado.push({ cx: P0.x + MUSEO_DX, x0: -44, x1: 50, y0: P0.y - 52, y1: P0.y + 50 }, { cx: P0.x, x0: -56, x1: 56, y0: P0.y - 170, y1: P0.y - 62 }, { cx: P0.x - 130, x0: -34, x1: 72, y0: P0.y + 26, y1: P0.y + 50 }); } // el museo, los monumentos y lo que el palacio crece hacia arriba guardan su sitio
     const obras = [];
     for (const o of (estado.obras || []).filter((o) => o && LUGARES[o.lugar])) {
-      const L = LUGARES[o.lugar]; let x = L.x + (o.dx || 0), y = L.y + (o.dy || 0);
+      const L = LUGARES[o.lugar]; let x = L.x + (o.lugar === "palacio" && Math.abs(o.dx) === 90 ? Math.sign(o.dx) * 96 : o.dx || 0), y = L.y + (o.dy || 0); // los edificios grandes, un paso más allá del palacio
       if (!cabe(o.tipo, x, y)) { // espiral alrededor del lugar hasta encontrar tierra libre
         let ok = false;
-        for (let k = 0; k < 500 && !ok; k++) { const a = k * 2.39996, rr = 50 + 7 * Math.sqrt(k) * 3, cx = envolver(L.x + Math.cos(a) * rr, PW), cy = L.y + Math.sin(a) * rr * 0.7; if (cabe(o.tipo, cx, cy)) { x = cx; y = cy; ok = true; } }
+        for (let k = 0; k < 500 && !ok; k++) { const a = k * 2.39996, rr = 50 + 7 * Math.sqrt(k) * 3, cx = envolver(L.x + Math.cos(a) * rr, PW), cy = L.y + Math.sin(a) * rr * 0.7; if (PLANO[o.lugar] && cy > L.y - 40 && k < 420) continue; /* al sur va el barrio: los edificios, al norte */ if (cabe(o.tipo, cx, cy)) { x = cx; y = cy; ok = true; } }
       }
       ocupar(o.tipo, x, y); obras.push({ ...o, x, y });
     }
@@ -1623,7 +1689,7 @@
     // tramos hechos = días-habitante acumulados / 4 (se pintan en el mapa); el de hoy se levanta a lo largo del día
     const ANILLO = []; let HECHOS = 0, HOY_T = 0;
     if ((estado.habitantes || []).length >= 12) {
-      const P0 = LUGARES.palacio, casas = obras.filter((o) => o.lugar === "palacio"), dxs = casas.map((o) => Math.abs(haciaX(o.x, P0.x, PW))), y0 = Math.min(-150, ...casas.map((o) => o.y - P0.y - 60)), y1 = Math.max(190, ...casas.map((o) => o.y - P0.y + 50)), RX = Math.max(230, ...dxs.map((d) => d + 45)), cy = (y0 + y1) / 2, RY = (y1 - y0) / 2;
+      const P0 = LUGARES.palacio, casas = obras.filter((o) => o.lugar === "palacio"), dxs = casas.map((o) => Math.abs(haciaX(o.x, P0.x, PW))), y0 = Math.min(-150, ...casas.map((o) => o.y - P0.y - 60)), y1 = Math.max(190, ...casas.map((o) => o.y - P0.y + 50)), RX = Math.max(MUSEO_DX + 76, ...dxs.map((d) => d + 45)), cy = (y0 + y1) / 2, RY = (y1 - y0) / 2;
       const pts = [], borde = (k) => { const a = k * 6.283 - Math.PI / 2, c = Math.cos(a), q = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** 0.45 * RX, cy + Math.sign(q) * Math.abs(q) ** 0.45 * RY]; }, linea = []; // rectángulo de esquinas redondas que abraza la ciudad, con tramos de 12 px
       { let prev = borde(0), acum = 12; for (let k = 1; k <= 6000; k++) { const q = borde(k / 6000); acum += Math.hypot(q[0] - prev[0], q[1] - prev[1]); prev = q; if (acum >= 12) { linea.push(q); acum = 0; } } } const n = linea.length;
       for (let i = 0; i < n; i++) { const x = envolver(P0.x + linea[i][0], PW), y = P0.y + linea[i][1], b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T));
@@ -1766,7 +1832,7 @@
     let RONDA = null;
     function rondaPan() { // puertas en orden alrededor de la plaza, con el camino de una a otra
       if (RONDA || !PANADERIA) return RONDA; const P0 = LUGARES.palacio, casas = obras.filter((o) => o.auto && o.dueno && o.lugar === "palacio").sort((a, b) => a.y - b.y || (Math.round((a.y - P0.y) / FILA) % 2 ? a.x - b.x : b.x - a.x)).slice(0, 60);
-      const sale = [PANADERIA.x + 14, PANADERIA.y + 8]; let de = sale, t2 = 0; RONDA = { paradas: [], sale };
+      const sale = [PANADERIA.x + 14, PANADERIA.y + 12]; let de = sale, t2 = 0; RONDA = { paradas: [], sale };
       for (const o of [...casas, null]) { const a = o ? [o.x + 1, o.y + 9] : sale, pts = [de, ...(recorrido(...de, ...a) || [a])], l = largoDe(pts); RONDA.paradas.push({ o, pts, t0: t2, t1: t2 + l / VEL_PAN, dueno: o && gente.find((g) => g.apuntado && g.nombre === o.dueno) }); t2 += l / VEL_PAN + (o ? PARADA : 0); de = a; }
       RONDA.dura = t2; return RONDA; }
     const panLista = () => PANADERIA && hora == null && !(enObras.includes(PANADERIA) && progresoObra() < 1) && !(faseAtaque() && faseAtaque().fase !== "aviso");
@@ -1806,12 +1872,12 @@
       let casa = [x, y], radio = L.r * T, lugar = L.id, tareasCasa = null;
       const suya = h && BARRIO.get(h.nombre);
       if (suya) { // vive en el barrio del palacio, junto a la casa que se está haciendo
-        lugar = "palacio"; radio = 26; casa = [suya.x + (rr() < 0.5 ? -14 : 14), suya.y + 8];
+        lugar = "palacio"; radio = 26; casa = [suya.x + (rr() < 0.5 ? -13 : 13), suya.y + 13];
         tareasCasa = suya.tipo === "cabana" ? [["prepara ladrillos", "🧱"], ["mezcla argamasa", "🪣"], ["arregla el tejado", "🔨"], ["barre la entrada", "🧹"], ["descansa en su cabaña", "🏡"], ["corta leña", "🪓"]]
           : [["construye su casa", "🔨"], ["mezcla argamasa", "🪣"], ["tala un árbol", "🪓"], ["carga troncos", "🪵"], ["mide el terreno", "📏"], ["clava tablones", "🔨"]];
       }
-      if (OF && suya && OF.lugar !== "palacio") { lugar = suya.lugar; radio = Math.max(OF.radio || 0, 70); casa = [suya.x + (rr() < 0.5 ? -14 : 14), suya.y + 8]; } // su casa, junto a su trabajo
-      else if (OF && suya) casa = [suya.x + 14, suya.y + 8]; // trabaja en palacio, pero duerme en su casa del barrio (no en la puerta del palacio)
+      if (OF && suya && OF.lugar !== "palacio") { lugar = suya.lugar; radio = Math.max(OF.radio || 0, 70); casa = [suya.x + (rr() < 0.5 ? -13 : 13), suya.y + 13]; } // su casa, junto a su trabajo
+      else if (OF && suya) casa = [suya.x + 13, suya.y + 13]; // trabaja en palacio, pero duerme en su casa del barrio (no en la puerta del palacio)
       else if (OF) { // vive donde trabaja: junto a su obra si ya existe (la granja, el mercado…), si no en su lugar
         const o = OF.obra && obras.find((b) => b.tipo === OF.obra), base = o ? { x: o.x, y: o.y + 18 } : LUGARES[OF.lugar];
         lugar = o ? o.lugar : OF.lugar; radio = OF.radio || (o ? 40 : 90);
@@ -1878,7 +1944,7 @@
       const c = C.fase !== "vueltos" && (C.fase !== "ritual" || C.min < elCortejo(C).llega + 4) ? elCortejo(C) : null, w = c ? c.van.indexOf(p) : -1;
       if (w < 0) { if (p.vela) { p.vela = false; p.clave = null; p.estado = "tarea"; p.espera = 1; } return false; }
       const n = C.lista.length, lleva = w < n * 2, tarea = lleva ? `lleva a ${C.lista[w >> 1].nombre} al cementerio` : `despide a ${C.lista.length > 1 ? "los caídos" : C.lista[0].nombre}`, icono = lleva ? "⚰️" : "🕯️"; p.vela = true;
-      if (C.fase === "lucha" || C.fase === "cae") { ponte(p, envolver(C.L.x - 34 + (w % 6) * 13, PW), C.L.y + 62 + (w % 2) * 6, "defiende la plaza", "⚔️", "acude"); return p.estado !== "anda"; } // acuden desde la alarma: así ya están allí cuando hay que llevarlo
+      if (C.fase === "lucha" || C.fase === "cae") { { let px = envolver(C.L.x - 34 + (w % 6) * 13, PW), py = C.L.y + 62 + (w % 2) * 6; for (let k = 0; k < 40 && !andable(px, py); k++) { const a = k * 2.4, d = 6 + k * 1.6; px = envolver(C.L.x - 34 + (w % 6) * 13 + Math.cos(a) * d, PW); py = C.L.y + 62 + Math.sin(a) * d * 0.7; } ponte(p, px, py, "defiende la plaza", "⚔️", "acude"); } return p.estado !== "anda"; } // acuden desde la alarma: así ya están allí cuando hay que llevarlo
       if (C.fase === "ritual") { const m = w - n * 2, fila = lleva ? 0 : 1, k = lleva ? w : m; ponte(p, envolver(CEM.x - 30 + (k % 6) * 12, PW), CEM.y + 14 + fila * 9, "despide a los caídos", "🕯️", "adios"); return p.estado !== "anda"; }
       const [x, y, d, anda] = enCortejo(C, lleva ? 26 + (w >> 1) * 34 + (w % 2 ? 11 : -11) : 26 + n * 34 + ((w - n * 2) >> 1) * 11);
       if (!anda && C.min < c.sale + 0.4) { ponte(p, x, y + (lleva ? 0 : (w % 2 ? 5 : -5)), tarea, icono, "sale"); return p.estado !== "anda"; }
@@ -1890,10 +1956,11 @@
     const TROPA = gente.filter((p) => p.apuntado && p.oficio === "imperial"), JEFE = TROPA.find((p) => /comandante|general|capit[aá]n/i.test(p.rol || "")) || null, SOLDADOS = TROPA.filter((p) => p !== JEFE);
     TROPA.forEach((p) => { p.armadura = p === JEFE ? "comandante" : "guerrero"; p.gorro = null; p.sombrero2 = false; p.capa = p === JEFE ? "#2f6fe0" : "#b01f35"; p._spr = null; if (p === JEFE) { p.escala = 1.12; p.frases = ["¡Firmes!", "¡Más alto esa lanza!", "¡El Emperador os mira!", "¡Otra vez, desde el principio!"]; } else p.frases = ["¡A sus órdenes!", "Hoy no se me cae la lanza", "¡Por el Emperador!", "Este yelmo da calor", "¿Has visto mi escudo?"]; });
     const CAMPO = (() => { if (!TROPA.length) return null; const P0 = LUGARES.palacio, alto = Math.min(5, Math.max(3, Math.ceil(SOLDADOS.length / 4))), an = 74, al = 40; let mejor = null;
-      for (let d = 150; d < 420 && !mejor; d += 14) for (let g = 0; g < 32; g++) { const a = g / 32 * 6.283, x = envolver(P0.x + Math.cos(a) * d, PW), y = P0.y + 20 + Math.sin(a) * d * 0.7; let ok = true;
+      for (let d = 150; d < 620 && !mejor; d += 14) for (let g = 0; g < 32; g++) { const a = g / 32 * 6.283, x = envolver(P0.x + Math.cos(a) * d, PW), y = P0.y + 20 + Math.sin(a) * d * 0.7; let ok = true;
         for (let u = -an - 8; u <= an + 8 && ok; u += 8) for (let w = -al - 8; w <= al + 8 && ok; w += 8) { const X = envolver(x + u, PW); if (!andable(X, y + w) || CAMINOS.tiles[Math.floor((y + w) / T) * MW + envolver(Math.floor(X / T), MW)]) ok = false; }
         if (ok && Math.abs(distX(x, CEM.x, PW)) < 150 && Math.abs(y - CEM.y) < 110) ok = false; if (ok && obras.some((o) => Math.abs(distX(o.x, x, PW)) < an + 26 && Math.abs(o.y - y) < al + 34)) ok = false;
         if (ok && Math.abs(distX(P0.x + MUSEO_DX, x, PW)) < an + 62 && y > P0.y - 110 && y < P0.y + 120) ok = false;
+        if (ok && ANILLO.some((w) => Math.abs(distX(w.x, x, PW)) < an + 20 && w.y > y - al - 20 && w.y < y + al + 40)) ok = false; // ni donde irá la muralla
         if (ok && recorrido(P0.x + 20, P0.y + 80, x, y + al + 6)) { mejor = { x, y, an, al, filas: alto }; break; } }
       return mejor; })();
     if (CAMPO) for (const k of [-1, 0, 1]) SOLIDOS.push({ cx: CAMPO.x + CAMPO.an - 10, x0: -5, x1: 5, y0: CAMPO.y + k * 22 - 4, y1: CAMPO.y + k * 22 + 3 }); // los muñecos de paja
@@ -1953,7 +2020,7 @@
     const VIAS = ["dia", "noche"]; let DIN = [], cacheCar = { t: -1, v: [] };
     // sus rutas: del corral del campamento (fuera de los caminos, para no estorbar) a la plaza del palacio, y del puesto al corral
     const RUTA_M = {}; for (const id of VIAS) { const via = RED[id]?.palacio, P0 = LUGARES.palacio; if (!via) continue; const lado = haciaX(LUGARES[id].x, P0.x, PW) > 0 ? 1 : -1, [cx, cy] = via[0]; let corral = null;
-      for (let d = 44; d < 230 && !corral; d += 8) for (let g = 0; g < 28 && !corral; g++) { const a = g / 28 * 6.283, x = envolver(cx + Math.cos(a) * d, PW), y = cy + Math.sin(a) * d * 0.8; let ok = true; for (let u = -36; u <= 36 && ok; u += 6) for (let w = -14; w <= 12 && ok; w += 5) if (!andable(envolver(x + u, PW), y + w) || CAMINOS.tiles[Math.floor((y + w) / T) * MW + envolver(Math.floor((x + u) / T), MW)]) ok = false; if (ok && caminoLibre(x, y + 9, cx, cy)) corral = { x, y }; }
+      for (let d = 44; d < 520 && !corral; d += 8) for (let g = 0; g < 28 && !corral; g++) { const a = g / 28 * 6.283, x = envolver(cx + Math.cos(a) * d, PW), y = cy + Math.sin(a) * d * 0.8; let ok = true; for (let u = -36; u <= 36 && ok; u += 6) for (let w = -14; w <= 12 && ok; w += 5) if (!andable(envolver(x + u, PW), y + w) || CAMINOS.tiles[Math.floor((y + w) / T) * MW + envolver(Math.floor((x + u) / T), MW)]) ok = false; if (ok && caminoLibre(x, y + 9, cx, cy)) corral = { x, y }; }
       corral ||= { x: cx, y: cy + 20 }; const S = { x: envolver(P0.x + lado * 38, PW), y: P0.y + 48 }, casa = [[corral.x, corral.y + 9, 1], ...[1, 2, 3].map((i) => [envolver(corral.x + (i - 2) * 22, PW), corral.y - 3, 1])], plaza = [[S.x, S.y - 5, 1], ...[13, 51, 93].map((q) => [envolver(P0.x + lado * q, PW), P0.y + 78, -lado])];
       const ida = [casa[0].slice(0, 2), ...recorta([...via].reverse(), 16).reverse()], vuelta = [plaza[0].slice(0, 2), [S.x, P0.y + PLANO.palacio.av], ...recorta([...via].reverse(), 40), casa[0].slice(0, 2)]; RUTA_M[id] = { ida, vuelta, L1: largoDe(ida), L2: largoDe(vuelta), casa, plaza, corral, puesto: S }; }
     if (pint) pint.tapa = (x, y) => enCementerio(x, y) || enCorral(x, y);
@@ -2204,7 +2271,7 @@
           let dx = p.tx - p.x; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
           const dy = p.ty - p.y, d = Math.hypot(dx, dy), v = 9 * (p.lento || 1) * (p.carga ? 0.75 : 1) * (p.ruta ? 1.5 : 1) * dt; // por camino se anda más ligero
           if (d < v + 0.5) {
-            if (p.ruta?.length) { [p.tx, p.ty] = p.ruta.shift(); continue; } p.ruta = null;
+            if (p.ruta?.length) { do [p.tx, p.ty] = p.ruta.shift(); while (p.ruta.length && !andable(p.tx, p.ty)); continue; } p.ruta = null;
             p.estado = "tarea"; p.espera = 2 + p.r() * 7;
             if (p.va) { // iba a algo del horario: dormir, comer, la fiesta o su obra
               const v = p.va; p.va = null;
@@ -2307,9 +2374,9 @@
               if (hora == null && PAN && (p.oficio === "cocinero" || p.oficio === "panadero") && fr !== "dormir" && hh3 < 14 && cerca(PAN.x + 15, PAN.y + 4, 5, "hornea", "hornea pan", "🍞")) continue;
               if (hora == null && PAN && fr === "despertar" && p.lugar === "palacio" && p.r() < 0.35 && cerca(PAN.x - 6, PAN.y + 6, 10, "compra", "compra pan", "🥖")) continue;
               if (hora == null && TAB && fr === "fiesta" && hh3 >= 22 && p.lugar === "palacio" && p.r() < 0.4 && cerca(TAB.x, TAB.y + 10, 14, "taberna", "brinda en la taberna", "🍺")) continue; }
-            if (fr === "trabajo" && p.oficio === "herrero" && forjaO() && cerca(forjaO().x + 17, forjaO().y + 3, 6, "forja", "va a la forja", "🔨")) continue;
+            if (fr === "trabajo" && p.oficio === "herrero" && forjaO() && cerca(forjaO().x + 19, forjaO().y + 12, 6, "forja", "va a la forja", "🔨")) continue;
             if (hora == null && capillaO() && new Date().getDay() === 0 && horaAhora() >= 11 && horaAhora() < 12 && p.lugar === "palacio" && p.r() < 0.7 && cerca(capillaO().x, capillaO().y + 16, 18, "misa", "va a la capilla", "⛪")) continue;
-            { const mi = BARRIO.get(p.nombre); if (fr === "trabajo" && mi && mi.tipo !== "cabana" && hora == null && cerca(mi.x + 12, mi.y + 4, 4, "sucasa", "construye su casa", "🔨")) continue; }
+            { const mi = BARRIO.get(p.nombre); if (fr === "trabajo" && mi && mi.tipo !== "cabana" && hora == null && cerca(mi.x + 12, mi.y + 12, 3, "sucasa", "construye su casa", "🔨")) continue; }
             if (fr === "trabajo" && p.construye && progresoObra() < 1 && p.r() < 0.85 && cerca(p.construye.x, p.construye.y + 14, 26, "obra", "va a la obra", "🏗️")) continue;
           }
           if (p.espera <= 0) {
@@ -2815,7 +2882,7 @@
       if (zp >= 0.9 && NIVEL_PUEBLO < 2) for (const o of obras) { if (o.tipo !== "cabana" || !o.dueno) continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y)) continue;
         const d = gente.find((q) => q.nombre === o.dueno), rg = d?.rango || 0;
         ctx.fillStyle = "#1a1020"; ctx.fillRect(x - 6 * z, y - 16 * z, 3 * z, 5 * z); ctx.fillStyle = "#8a6a4a"; ctx.fillRect(x - 5.6 * z, y - 15.6 * z, 2.2 * z, 4.6 * z); ctx.fillStyle = "#b08e62"; ctx.fillRect(x - 5.6 * z, y - 15.6 * z, 0.8 * z, 4.6 * z); // chimenea
-        if ((h >= 7 && h < 9.5) || (h >= 19 && h < 23)) humo(ctx, x - 4.5 * z, y - 16 * z, u * 0.6, t + o.x, 4);
+        if ((h >= 7 && h < 9.5) || (h >= 19 && h < 23)) humo(ctx, x + (NIVEL_PUEBLO < 3 ? 6 : -4.5) * z, y - (NIVEL_PUEBLO < 3 ? 31 : 16) * z, u * 0.6, t + o.x, 4);
         if (rg >= 1) { const col = ["", "#c0c4cc", "#c42a3f", "#cd7f32", "#dde0ea", "#ffd23f", "#ffd23f"][Math.min(6, rg)], ond = Math.sin(t * 3 + o.x) * 0.6 * z;
           ctx.fillStyle = "#3a2a20"; ctx.fillRect(x + 6 * z, y - 20 * z, 0.8 * z, 9 * z); ctx.fillStyle = col; ctx.fillRect(x + 6.8 * z, y - 20 * z, 4 * z, 2.6 * z + ond); }
       }
@@ -2845,9 +2912,9 @@
       if (zp >= 0.9) { cementerio(ctx, pant, W, H, z, true); memoria(ctx, pant, W, H, z, u, t); }
       // 16) las casas del barrio se levantan a lo largo del día: estacas y montón de tablas el primer día, paredes tabla a tabla y tejado el segundo
       if (zp >= 0.9 && hora == null) { const ut = Math.max(0, Math.min(1, (h - 9) / 11)); for (const o of obras) {
-        if (o.tipo !== "cimientos" && o.tipo !== "casa_obra") continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y)) continue; tapa(x + 4 * z, y + 4 * z, 34 * z, 22 * z);
+        if (o.tipo !== "cimientos" && o.tipo !== "casa_obra") continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y)) continue; tapa(x + 4 * z, y + 5 * z, 44 * z, 30 * z); ctx.save(); ctx.translate(x, y + z); ctx.scale(1.38, 1.38); ctx.translate(-x, -y);
         const tablas = o.tipo === "cimientos" ? Math.round(8 * (1 - ut * 0.4)) : Math.round(8 * (1 - ut)); // el montón baja según las usan
-        for (let k = 0; k < tablas; k++) { const tx = x + (11 + (k % 2) * 1) * z, ty = y + (2 - Math.floor(k / 2) * 1.3) * z; ctx.fillStyle = "#1a1020"; ctx.fillRect(tx - 0.3 * z, ty - 1.6 * z, 9.6 * z, 1.9 * z); ctx.fillStyle = k % 2 ? "#c08a4a" : "#a8743a"; ctx.fillRect(tx, ty - 1.3 * z, 9 * z, 1.3 * z); ctx.fillStyle = "#e0b070"; ctx.fillRect(tx, ty - 1.3 * z, 9 * z, 0.4 * z); }
+        for (let k = 0; k < tablas; k++) { const tx = x + (11 + (k % 2) * 1) * z, ty = y + (2 - Math.floor(k / 2) * 1.3) * z; ctx.fillStyle = "#1a1020"; ctx.fillRect(tx - 0.3 * z, ty - 1.6 * z, 5.6 * z, 1.9 * z); ctx.fillStyle = k % 2 ? "#c08a4a" : "#a8743a"; ctx.fillRect(tx, ty - 1.3 * z, 5 * z, 1.3 * z); ctx.fillStyle = "#e0b070"; ctx.fillRect(tx, ty - 1.3 * z, 5 * z, 0.4 * z); }
         if (o.tipo === "cimientos") { // estacas con cuerda y la primera hilera de tablas en la tarde
           [[-11, 3], [9, 3], [-11, -7], [9, -7]].forEach(([a, b]) => { ctx.fillStyle = "#5a3a20"; ctx.fillRect(x + a * z, y + (b - 4) * z, z, 4 * z); ctx.fillStyle = "#e8d8b0"; ctx.fillRect(x + a * z, y + (b - 4) * z, z, 0.6 * z); });
           ctx.strokeStyle = "rgba(255,240,200,.7)"; ctx.lineWidth = Math.max(1, 0.4 * z); ctx.strokeRect(x - 10.5 * z, y - 10 * z, 20 * z, 9 * z);
@@ -2861,12 +2928,12 @@
           if (ut > 0.5) { const tej = Math.floor((ut - 0.5) * 2 * 16); for (let k = 0; k < tej; k++) { ctx.fillStyle = k % 3 ? "#8a3f2a" : "#a84f32"; ctx.fillRect(x + (-8 + (k % 8) * 2.5) * z, y - (11 + Math.floor(k / 8) * 2) * z, 2.4 * z, 2 * z); } }
           if (ut > 0 && ut < 1) { ctx.fillStyle = "#6a4a2a"; ctx.fillRect(x - 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x + 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x - 10 * z, y - 12 * z, 21 * z, 0.6 * z); } // andamio
         }
-        if (z >= 6) cartel(ctx, x, y - 16 * z, `🔨 ${o.dueno}`, z, ut); // corto, para que no se pisen en la fila; el detalle sale al tocarla
+        ctx.restore(); if (z >= 6) cartel(ctx, x, y - 28 * z, `🔨 ${o.dueno}`, z, ut); // corto, para que no se pisen en la fila; el detalle sale al tocarla
       } }
       // 17) la forja: chispas al martillear (de día) y la boca roja de noche; la campana de la capilla a las 12 y a las 21
-      if (forjaO() && zp >= 0.9) { const [x, y] = pant(forjaO().x + 17, forjaO().y - 4); if (!fuera(x, y)) { humo(ctx, x - 13 * z, y - 30 * z, u * 0.7, t, 5);
+      if (forjaO() && zp >= 0.9) { const [x, y] = pant(forjaO().x + 17, forjaO().y - 4); if (!fuera(x, y)) { humo(ctx, x - 12 * z, y - 44 * z, u * 0.7, t, 5);
         if (fr === "trabajo" && Math.sin(t * 5) > 0.3) for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (hash3(k, Math.floor(t * 5), 1, 1) - 0.5) * 2.4, d = (t * 5 % 1) * 8 * z; ctx.fillStyle = k % 2 ? "#ffd23f" : "#ff8a2a"; ctx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.9 * z, 0.9 * z); } } }
-      if (capillaO() && hora == null) { const dm = Math.min(Math.abs(h - 12), Math.abs(h - 21)) * 60; if (dm < 2) { const [x, y] = pant(capillaO().x, capillaO().y - 30); if (!fuera(x, y)) {
+      if (capillaO() && hora == null) { const dm = Math.min(Math.abs(h - 12), Math.abs(h - 21)) * 60; if (dm < 2) { const [x, y] = pant(capillaO().x, capillaO().y - 38); if (!fuera(x, y)) {
         for (let k = 0; k < 3; k++) { const rr = ((t * 0.8 + k / 3) % 1) * 22 * z; ctx.strokeStyle = `rgba(255,220,120,${1 - rr / (22 * z)})`; ctx.lineWidth = Math.max(1, 0.6 * z); ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.stroke(); }
         if (z >= 1.2) cartel(ctx, x, y - 10 * z, "🔔 ¡Dong, dong!", z, null); } } }
       // 19) molino: aspas que giran (más rápido con bruma o lluvia); panadería con humo y olor por la mañana; taberna con música de noche
@@ -2874,18 +2941,18 @@
       for (const o of obras) { const I = INDUSTRIA[o.tipo]; if (!I || zp < 0.9 || (enObras.includes(o) && pg < 1)) continue; const [x0, y0] = pant(o.x, o.y); if (fuera(x0, y0, 80 * z) && !I.drones) continue;
         for (let k = 0; k < 7; k++) { const ph = (t * 0.12 + k / 7) % 1, [x, y] = pant(o.x + 16 + ph * 34, o.y - 6); ctx.fillStyle = "#120c20"; ctx.fillRect(x - 1.6 * z, y - 1.6 * z, 3.2 * z, 3.2 * z); ctx.fillStyle = I.col; ctx.fillRect(x - 1.2 * z, y - 1.2 * z, 2.4 * z, 2.4 * z); ctx.fillStyle = I.brillo; ctx.fillRect(x - 1.2 * z, y - 1.2 * z, z, z); }
         if (o.tipo === "extractor") { const [x, y] = pant(o.x, o.y - 6 - Math.abs(Math.sin(t * 2.2)) * 10); ctx.fillStyle = "#120c20"; ctx.fillRect(x - 2.6 * z, y - 2.6 * z, 5.2 * z, 5.2 * z); ctx.fillStyle = "#e8ecf4"; ctx.fillRect(x - 2 * z, y - 2 * z, 4 * z, 4 * z); ctx.fillStyle = "#8a94a8"; ctx.fillRect(x, y - 2 * z, 2 * z, 4 * z); }
-        if (o.tipo === "cantera") { const [x, y] = pant(o.x + 18, o.y - 18 + Math.sin(t * 0.8) * 4); ctx.fillStyle = "#3a3020"; ctx.fillRect(x - 0.5 * z, y - 10 * z, z, 10 * z); }
+        if (o.tipo === "cantera") { const [x, y] = pant(o.x + 18, o.y - 26 + Math.sin(t * 0.8) * 1.5); ctx.fillStyle = "#3a3020"; ctx.fillRect(x - 0.5 * z, y - 10 * z, z, 10 * z); }
         if (!I.de) for (let k = 0; k < 3; k++) { const ph = (t * 0.5 + k / 3) % 1, dx = o.tipo === "mina" ? 0 : o.tipo === "aserradero" ? -3 : 50, [x, y] = pant(o.x + dx + Math.sin(k * 3 + t) * 3, o.y - 6 - ph * 10); ctx.globalAlpha = 0.35 * (1 - ph); ctx.fillStyle = o.tipo === "aserradero" ? "#e0b070" : "#d8d0c4"; ctx.fillRect(x - z, y - z, 2 * z, 2 * z); } ctx.globalAlpha = 1; // polvo / serrín
         if (I.de) fabrica(ctx, pant, o, I, x0, y0, z, t);
-        if (z >= 1.4) cartel(ctx, x0 + 30 * z, y0 - (I.cartel || (o.tipo === "extractor" ? 40 : 32)) * z, `${I.i} ${cantidadDe(o).toLocaleString("es-ES")} ${I.de ? "" : "de "}${I.rec}`, z, null);
+        if (z >= 1.4) cartel(ctx, x0 + 30 * z, y0 - (I.cartel || (o.tipo === "extractor" ? 68 : 52)) * z, `${I.i} ${cantidadDe(o).toLocaleString("es-ES")} ${I.de ? "" : "de "}${I.rec}`, z, null);
       }
-      { const MO = obraDe("molino"); if (MO && zp >= 0.9) { const [x, y] = pant(MO.x, MO.y - 22); if (!fuera(x, y)) { const C2 = clima(), vel = C2.tipo ? 1.6 : 0.6, a0 = t * vel;
+      { const MO = obraDe("molino"); if (MO && zp >= 0.9) { const [x, y] = pant(MO.x, MO.y - 37); if (!fuera(x, y)) { const C2 = clima(), vel = C2.tipo ? 1.6 : 0.6, a0 = t * vel;
         for (let k = 0; k < 4; k++) { const a = a0 + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a); ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-          ctx.fillStyle = "#1a1020"; ctx.fillRect(-0.6 * z, -0.6 * z, 17 * z, 1.8 * z); ctx.fillStyle = "#6a4a2a"; ctx.fillRect(0, -0.3 * z, 16 * z, 1.2 * z);
-          ctx.fillStyle = "#f2ead2"; ctx.fillRect(4 * z, 0.9 * z, 11 * z, 3.4 * z); ctx.fillStyle = "#c8bfa6"; for (let q = 0; q < 4; q++) ctx.fillRect((5 + q * 2.8) * z, 0.9 * z, 0.4 * z, 3.4 * z); ctx.restore(); }
+          ctx.fillStyle = "#1a1020"; ctx.fillRect(-0.6 * z, -0.6 * z, 23 * z, 1.8 * z); ctx.fillStyle = "#6a4a2a"; ctx.fillRect(0, -0.3 * z, 22 * z, 1.2 * z);
+          ctx.fillStyle = "#f2ead2"; ctx.fillRect(4 * z, 0.9 * z, 17 * z, 4.6 * z); ctx.fillStyle = "#c8bfa6"; for (let q = 0; q < 6; q++) ctx.fillRect((5 + q * 2.8) * z, 0.9 * z, 0.4 * z, 4.6 * z); ctx.restore(); }
         ctx.fillStyle = "#3a2a20"; ctx.fillRect(x - 1.5 * z, y - 1.5 * z, 3 * z, 3 * z); } } }
-      { const PA = obraDe("panaderia"); if (PA && zp >= 0.9 && panLista()) { const [x, y] = pant(PA.x - 3, PA.y - 18); if (!fuera(x, y)) { if (h >= 5 && h < 13) { humo(ctx, x, y, u * 0.7, t, 6); if (z >= 1.4 && h >= 7 && h < 10) cartel(ctx, x, y - 6 * z, "🍞 Pan recién hecho", z, null); } } } }
-      { const TA = obraDe("taberna"); if (TA && zp >= 0.9 && hora == null && (h >= 20 || h < 1.5)) { const [x, y] = pant(TA.x, TA.y - 22); if (!fuera(x, y)) {
+      { const PA = obraDe("panaderia"); if (PA && zp >= 0.9 && panLista()) { const [x, y] = pant(PA.x - 3, PA.y - 46); if (!fuera(x, y)) { if (h >= 5 && h < 13) { humo(ctx, x, y, u * 0.7, t, 6); if (z >= 1.4 && h >= 7 && h < 10) cartel(ctx, x, y - 6 * z, "🍞 Pan recién hecho", z, null); } } } }
+      { const TA = obraDe("taberna"); if (TA && zp >= 0.9 && hora == null && (h >= 20 || h < 1.5)) { const [x, y] = pant(TA.x, TA.y - 54); if (!fuera(x, y)) {
         ctx.font = `${Math.round(Math.max(12, 6 * z))}px sans-serif`; ctx.textAlign = "center"; for (let k = 0; k < 4; k++) { const f = (t * 0.4 + k / 4) % 1; ctx.globalAlpha = 1 - f; ctx.fillText(k % 2 ? "🎵" : "🎶", x + Math.sin(f * 6 + k) * 8 * z, y - f * 22 * z); } ctx.globalAlpha = 1;
         if (z >= 1.4) cartel(ctx, x, y - 26 * z, "🍺 Taberna abierta", z, null);
         if (h >= 0 && h < 1.5) { const f = (t * 0.05) % 1, bx = TA.x + 20 + f * 120, by = TA.y + 14 + Math.sin(f * 40) * 6, [px, py] = pant(bx, by); BORRACHO.dir = 1; BORRACHO.fase = t; BORRACHO.estado = "anda"; ctx.save(); ctx.translate(px, py); ctx.rotate(Math.sin(t * 3) * 0.25); sprite(ctx, BORRACHO, 0, 0, zp); ctx.restore(); if (zp >= 1.8) bocadillo(ctx, px, py - 17 * zp, "¡Hip! Por el planeta…", zp); } } } }
@@ -3006,10 +3073,10 @@
         const [x, y] = pant(wx, wy); ctx.fillStyle = "#120c20"; ctx.fillRect(x - 1.6 * z, y - 2.6 * z, 3.2 * z, 3.2 * z); ctx.fillStyle = I.col; ctx.fillRect(x - 1.2 * z, y - 2.2 * z, 2.4 * z, 2.4 * z); ctx.fillStyle = I.brillo; ctx.fillRect(x - 1.2 * z, y - 2.2 * z, 1 * z, 0.8 * z); }
     }
     function fabrica(ctx, pant, o, I, x0, y0, z, t) {
-      const humoDe = { fundicion: [[11, -38]], ladrilleria: [[-11, -21], [7, -21]], ensambladora: [[12, -26]] }[o.tipo] || [];
+      const humoDe = { fundicion: [[10, -55]], ladrilleria: [[-21, -30], [3, -30]], ensambladora: [[11, -45]] }[o.tipo] || [];
       for (const [hx, hy] of humoDe) for (let k = 0; k < 4; k++) { const ph = (t * 0.35 + k / 4) % 1, [x, y] = pant(o.x + hx + Math.sin(k * 2 + t) * 2 + ph * 6, o.y + hy - ph * 16);
         ctx.globalAlpha = 0.45 * (1 - ph); ctx.fillStyle = o.tipo === "ensambladora" ? "#c8d0e0" : "#5a5058"; const r = (1.5 + ph * 3) * z; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.globalAlpha = 1; }
-      if (o.tipo === "fundicion" || o.tipo === "ladrilleria") { const b = 0.5 + 0.5 * Math.sin(t * 3); const [x, y] = pant(o.x + (o.tipo === "fundicion" ? -7 : -12), o.y - 5); ctx.fillStyle = `rgba(255,${120 + b * 80},40,${0.25 + b * 0.25})`; ctx.fillRect(x - 5 * z, y - 4 * z, 10 * z, 8 * z); }
+      if (o.tipo === "fundicion" || o.tipo === "ladrilleria") { const b = 0.5 + 0.5 * Math.sin(t * 3); const [x, y] = pant(o.x + (o.tipo === "fundicion" ? -9 : -21), o.y - 4); ctx.fillStyle = `rgba(255,${120 + b * 80},40,${0.25 + b * 0.25})`; ctx.fillRect(x - 5 * z, y - 4 * z, 10 * z, 8 * z); }
       if (o.tipo === "carpinteria" && Math.sin(t * 4) > 0) for (let k = 0; k < 4; k++) { const [x, y] = pant(o.x - 3 + hash3(k, Math.floor(t * 6), 4, 1) * 6, o.y - 3 - hash3(k, Math.floor(t * 6), 5, 1) * 4); ctx.fillStyle = "#f0c890"; ctx.fillRect(x, y, 0.8 * z, 0.8 * z); }
       if (o.tipo === "taller_cristal") for (let k = 0; k < 5; k++) { const ph = (t * 0.4 + k / 5) % 1, [x, y] = pant(o.x - 2 + Math.cos(k * 1.3 + t) * 10, o.y - 10 - ph * 14); ctx.globalAlpha = 1 - ph; ctx.fillStyle = k % 2 ? "#ffffff" : "#e0b0ff"; ctx.fillRect(x, y, 1.2 * z, 1.2 * z); ctx.globalAlpha = 1; }
       if (o.tipo === "ensambladora") {
@@ -3022,9 +3089,9 @@
           ctx.fillStyle = "#5fe8ff"; ctx.fillRect(x + (ida ? 0 : -1.5) * z, y - 7 * z - bote, 1.5 * z, 1 * z); ctx.fillStyle = Math.sin(t * 5 + k) > 0 ? "#ff4a5a" : "#5a2030"; ctx.fillRect(x - 0.4 * z, y - 9.6 * z - bote, 0.8 * z, 1.2 * z);
           ctx.fillStyle = "#4a5468"; ctx.fillRect(x - 1.6 * z, y - 0.6 * z, 1 * z, 0.8 * z); ctx.fillRect(x + 0.6 * z, y - 0.6 * z, 1 * z, 0.8 * z); }
         // drones: van de cada fábrica que la alimenta con una caja de su material y vuelven
-        for (const d of I.de) { const src0 = obraDe(d); if (!src0) continue; const src = { x: src0.x + 26, y: src0.y + 24 }, S2 = INDUSTRIA[d], dx = haciaX(o.x - 17, src.x, PW);
+        for (const d of I.de) { const src0 = obraDe(d); if (!src0) continue; const src = { x: src0.x + 26, y: src0.y + 24 }, S2 = INDUSTRIA[d], dx = haciaX(o.x - 16, src.x, PW);
           for (let k = 0; k < 3; k++) { const ph = (t * 0.016 + k / 3 + (d.length % 3) * 0.11) % 1, ida = ph < 0.5, u = ida ? ph * 2 : 2 - ph * 2, e = u * u * (3 - 2 * u);
-            const carril = (k - 1) * 5, wx = envolver(src.x + dx * e, PW), wy = src.y + (o.y - 23 - src.y) * e + carril * Math.sin(e * Math.PI), alto = Math.sin(e * Math.PI) * 34 + 3, [x, y] = pant(wx, wy - alto);
+            const carril = (k - 1) * 5, wx = envolver(src.x + dx * e, PW), wy = src.y + (o.y - 38 - src.y) * e + carril * Math.sin(e * Math.PI), alto = Math.sin(e * Math.PI) * 34 + 3, [x, y] = pant(wx, wy - alto);
             ctx.fillStyle = "rgba(10,6,24,.2)"; { const [sx, sy] = pant(wx, wy); ctx.fillRect(sx - 3 * z, sy, 6 * z, 1.2 * z); }
             ctx.fillStyle = "#120c20"; ctx.fillRect(x - 4 * z, y - 1.6 * z, 8 * z, 3.4 * z); ctx.fillStyle = "#5a6478"; ctx.fillRect(x - 3.4 * z, y - z, 6.8 * z, 2.2 * z); ctx.fillStyle = "#8a94a8"; ctx.fillRect(x - 3.4 * z, y - z, 6.8 * z, 0.7 * z);
             const hel = Math.sin(t * 40) > 0 ? 3 : 1.5; ctx.fillStyle = "#d8e0ec"; ctx.fillRect(x - 4.5 * z - hel * z / 2, y - 2.6 * z, hel * z, 0.6 * z); ctx.fillRect(x + 4.5 * z - hel * z / 2, y - 2.6 * z, hel * z, 0.6 * z);
