@@ -1415,9 +1415,30 @@
     const recursos = () => { const R = {}; for (const o of obras) { const I = INDUSTRIA[o.tipo]; if (I) R[I.rec] = (R[I.rec] || 0) + cantidadDe(o); } return R; };
     const obraDe = (() => { const m = {}; return (t) => (t in m ? m[t] : (m[t] = obras.find((o) => o.tipo === t) || null)); })();
     let FORJA_ = undefined, CAPILLA_ = undefined; const forjaO = () => FORJA_ === undefined ? (FORJA_ = obras.find((o) => o.tipo === "forja") || null) : FORJA_, capillaO = () => CAPILLA_ === undefined ? (CAPILLA_ = obras.find((o) => o.tipo === "capilla") || null) : CAPILLA_;
+    // 👽 La invasión (idea del creador, 22-12-2026). estado.invasion = { meta, desde, fin, batalla, vecinos? }: desde que se desvela la base,
+    // los aliens entrenan y juntan naves; al acabar el plazo («fin») se cuentan los vecinos y en «batalla» atacan el palacio 24 minutos.
+    // Cuantos más vecinos, menos se rompe; con la meta cumplida no cae nada. Lo roto se repara hasta las 21 del día siguiente.
+    // En los vídeos solo se ve si traen estado.invasion.video = [{ fase, a, b, u0, u1 }] (segundos del vídeo).
+    let cacheInv = { t: -1, v: null };
+    function invasion() {
+      const I = estado.invasion; if (!I) return null;
+      const n = I.vecinos ?? (estado.habitantes || []).filter((h) => h && h.nombre).length, base = { n, meta: I.meta, fuerza: Math.min(1, n / I.meta), k: 31 };
+      if (hora != null) { const f = (I.video || []).find((q) => reloj >= q.a && reloj < q.b); return f ? { ...base, fase: f.fase, naves: 9, u: (f.u0 ?? 0) + ((f.u1 ?? 1) - (f.u0 ?? 0)) * (reloj - f.a) / (f.b - f.a) } : null; }
+      const ms = Date.now(); if (ms - cacheInv.t < 250 && ms >= cacheInv.t) return cacheInv.v;
+      const t0 = Date.parse(I.desde), t1 = Date.parse(I.fin), t2 = Date.parse(I.batalla), t3 = t2 + 24 * 60e3, t4 = t1 + 864e5, gana = n >= I.meta; let v = null;
+      const naves = Math.min(9, 2 + Math.floor((ms - t0) / 864e5)); // cada día aterriza una más
+      if (ms >= t0 && ms < t2) v = { fase: ms < t1 ? "cuenta" : "vispera", falta: (ms < t1 ? t1 : t2) - ms, naves, u: ms >= t2 - 15 * 60e3 ? 1 - (t2 - ms) / (15 * 60e3) : -1 };
+      else if (ms >= t2 && ms < t3) v = { fase: "batalla", u: (ms - t2) / (t3 - t2), naves };
+      else if (ms >= t3 && ms < t4) v = { fase: gana ? "victoria" : "reparar", u: (ms - t3) / (t4 - t3), naves: 0 };
+      cacheInv = { t: ms, v: v && { ...base, ...v } }; return cacheInv.v;
+    }
     let cacheAtaque = { t: -1, v: null };
     function faseAtaque() {
-      if (hora != null) return null; // los vídeos, siempre en calma
+      const V = invasion(), P0 = { lugar: "palacio", L: LUGARES.palacio, nombre: "el palacio", k: 31, invasion: true };
+      if (V?.fase === "batalla") return { ...P0, fase: "ataque", u: V.u };
+      if (V?.fase === "reparar") return { ...P0, fase: "reparar", u: V.u };
+      if (V?.fase === "vispera") return V.u >= 0 ? { ...P0, fase: "aviso", u: V.u } : null; // hoy no hay bichos
+      if (hora != null || V?.fase === "victoria") return null; // los vídeos, siempre en calma
       const ms = Date.now(); if (ms - cacheAtaque.t < 1000) return cacheAtaque.v;
       let v = null; const d = new Date(), apuntados = (estado.habitantes || []).length, prueba = estado.ataque_prueba;
       if ((apuntados >= UMBRAL_ATAQUE && d.getDay() !== 0) || prueba) {
@@ -1681,8 +1702,26 @@
       gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), usuario: h ? String(h.usuario || "").replace(/^@/, "").toLowerCase() : null, red: h?.red || (h ? "instagram" : null), youtube: h?.youtube || null, rango: h?.rango || 0, rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas || tareasCasa, gorro: OF?.gorro, ...(OF?.frases ? { frases: OF.frases } : {}), pal, x: casa[0], y: casa[1], casa, cama: suya ? [suya.x - 1, suya.y + 1] : null, dentro: suya?.tipo === "cabana", radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && (h?.rango || 0) < 3 && rr() < 0.2 });
     }
     // lo que rompen los bichos: las 2 construcciones más cercanas a la plaza atacada; y quién cae herido y quién cura
-    const rotasDe = (lugar) => { const L = LUGARES[lugar]; return obras.filter((o) => o.auto).sort((a, b) => Math.hypot(distX(a.x, L.x, PW), a.y - L.y) - Math.hypot(distX(b.x, L.x, PW), b.y - L.y)).slice(0, 2); };
+    let caidas = null; // en la invasión: tantas como falte para la meta (hasta 14), repartidas por la ciudad
+    const rotasDe = (lugar) => { const V = invasion();
+      if (V && (V.fase === "batalla" || V.fase === "reparar")) { const n = Math.ceil((1 - V.fuerza) * 14); if (caidas?.n !== n) { const P0 = LUGARES.palacio; caidas = { n, l: obras.filter((o) => !/muro|cimientos/.test(o.tipo) && Math.hypot(distX(o.x, P0.x, PW), o.y - P0.y) < 330).map((o, i) => [hash3(i, 31, 12, semilla), o]).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]) }; } return caidas.l; }
+      const L = LUGARES[lugar]; return obras.filter((o) => o.auto).sort((a, b) => Math.hypot(distX(a.x, L.x, PW), a.y - L.y) - Math.hypot(distX(b.x, L.x, PW), b.y - L.y)).slice(0, 2); };
+    // los aliens entrenan de 9 a 21: los 3 primeros disparan a muñecos del Emperador y el resto desfila delante de las naves
+    const BLANCO = (k) => [30 - k * 4, 78 + k * 19], TIRADOR = (k) => [-44 + k * 4, 78 + k * 19];
+    function entrena(p) {
+      const V = invasion(), hh = horaAhora(); if (!V || V.fase !== "cuenta" || hh < 9 || hh >= 21) { if (p.marcha) { p.marcha = false; p.estado = "tarea"; p.espera = 1; } return false; }
+      const A = LUGARES.aliens, k = +p.id.slice(5), tira = k < 3, [dx, dy] = tira ? TIRADOR(k) : [-58 + (k - 3) * 12, -60], x = A.x + dx, y = A.y + dy, ido = p.x - x;
+      if (!p.marcha) {
+        if (Math.hypot(ido, p.y - y) > 3 && reloj > 0.5) { if (p.estado !== "anda" || p.va !== "entrena") { const q = recorrido(p.x, p.y, x, y); p.ruta = q || [[x, y]]; [p.tx, p.ty] = p.ruta.shift(); p.estado = "anda"; p.va = "entrena"; p.tarea = "va a entrenar"; p.icono = ""; } return false; }
+        p.marcha = true; p.ruta = null; p.va = null; p.x = x; p.y = y; p.t0 = reloj;
+      }
+      if (tira) { p.estado = "tarea"; p.dir = 1; p.tarea = "dispara a un muñeco del Emperador"; p.icono = "🎯"; }
+      else { const q = ((reloj - p.t0) * 8) % 160, m = q < 80 ? q : 160 - q; p.estado = "anda"; p.x = x + m; p.y = y; p.dir = q < 80 ? 1 : -1; p.tarea = "desfila con su escuadrón"; p.icono = "🥁"; }
+      if (!(p.dice && reloj < p.hasta) && p.r() < 0.0008) { p.dice = ["¡Un, dos! ¡Glorp, zib!", "¡Al de la corona!", "Queda poco…", "¡Más naves!"][(p.r() * 4) | 0]; p.hasta = reloj + 3; }
+      return true;
+    }
     const papelEnAtaque = (p, A) => {
+      if (A.invasion && A.fase === "reparar" && (horaAhora() >= 21 || horaAhora() < 9)) return null; // Nochevieja: se celebra y se duerme; se repara de día
       if (p.oficio === "boticaria" && A.fase === "reparar") return "cura"; // la boticaria acude a curar vaya donde vaya el ataque
       if (p.lugar !== A.lugar || p.especial || p.id === "emperador" || p.id === "forastero") return null;
       const los = gente.filter((q) => q.lugar === A.lugar && !q.especial && q.id !== "emperador" && q.id !== "forastero");
@@ -1837,6 +1876,7 @@
             if (p.job.t <= 0) { TALADOS.set(p.job.k, Date.now()); guardaTala(); p.job.fase = "llevar"; p.carga = "tronco"; const c = p.casa || [p.x, p.y];
               p.tx = c[0]; p.ty = c[1]; p.estado = "anda"; p.tarea = "lleva el tronco a casa"; p.icono = "🪵"; p.va = "soltar"; p.dice = "¡Árbol va!"; p.hasta = reloj + 2.5; } }
         }
+        if (p.alien && entrena(p)) continue;
         if (p.estado === "anda") {
           let dx = p.tx - p.x; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
           const dy = p.ty - p.y, d = Math.hypot(dx, dy), v = 9 * (p.lento || 1) * (p.carga ? 0.75 : 1) * (p.ruta ? 1.5 : 1) * dt; // por camino se anda más ligero
@@ -1847,6 +1887,7 @@
               const v = p.va; p.va = null;
               if (v === "talar" && p.job) { p.tarea = "tala un árbol"; p.icono = "🪓"; p.job.fase = "talar"; p.job.t = 22 + p.r() * 16; p.espera = 30; p.dir = haciaX(p.job.o[1], p.x, PW) > 0 ? 1 : -1; continue; }
               if (v === "soltar") { p.carga = null; p.job = null; p.tarea = "apila los troncos"; p.icono = "🪵"; p.espera = 4 + p.r() * 4; continue; }
+              if (v === "dormir" && faseAtaque()?.fase === "ataque") { p.tarea = "se esconde en su casa"; p.icono = "😱"; p.espera = 8 + p.r() * 8; continue; }
               if (v === "dormir") { p.tarea = "duerme"; p.icono = "💤"; p.espera = 40 + p.r() * 40; continue; }
               if (v === "curro" && p.trabajo) { const TR = TRABAJO[p.trabajo.oficio], t2 = TR.tareas[(p.r() * TR.tareas.length) | 0]; p.tarea = t2[0]; p.icono = t2[1]; p.espera = 15 + p.r() * 20; if (/tala un árbol/.test(p.tarea)) empiezaTala(p); continue; }
               if (v === "obra") { const o = p.construye; p.tarea = progresoObra() < 0.45 ? "pone los cimientos" : "levanta la obra"; p.icono = ["🔨", "🪵", "🧱"][(p.r() * 3) | 0]; p.espera = 4 + p.r() * 6; continue; }
@@ -1875,12 +1916,12 @@
             const A = faseAtaque(), papel = A && A.fase !== "aviso" ? papelEnAtaque(p, A) : null;
             if (!A && eclipse() > 0.3) { p.estado = "tarea"; p.tarea = "mira el eclipse"; p.icono = "😮"; p.espera = 20; continue; }
             if (!A && clima().tipo === "lluvia" && !clima().pedido && fr !== "dormir") { if (Math.hypot(distX(p.x, p.casa[0], PW), p.y - p.casa[1]) < 4) { p.estado = "tarea"; p.tarea = "se resguarda de la lluvia"; p.icono = "☔"; p.espera = 25; } else if (!cerca(p.casa[0], p.casa[1], 2, "dormir", "corre a casa", "☔")) p.espera = 3; continue; }
-            if (A?.fase === "aviso" && p.lugar === A.lugar && p.r() < 0.5) { p.dice = ["¡Vienen bichos!", "¿Lo has oído?", "¡A la plaza!", "¡Cuidado!"][(p.r() * 4) | 0]; p.hasta = reloj + 3; }
+            if (A?.fase === "aviso" && p.lugar === A.lugar && p.r() < 0.5) { p.dice = (A.invasion ? ["¡Ya vienen!", "¡Mirad al sur!", "¡Todos a la plaza!", "¡Por el Emperador!"] : ["¡Vienen bichos!", "¿Lo has oído?", "¡A la plaza!", "¡Cuidado!"])[(p.r() * 4) | 0]; p.hasta = reloj + 3; }
             if (papel === "defiende" && cerca(A.L.x, A.L.y + 20, 60, "defiende", "corre a defender", "⚔️")) { p.dice = ["¡Fuera de aquí!", "¡Por el planeta!", "¡No pasaréis!"][(p.r() * 3) | 0]; p.hasta = reloj + 2.5; continue; }
             if (papel === "esconde") { if (!cerca(p.casa[0], p.casa[1], 3, "dormir", "se esconde", "😱")) p.espera = 3; continue; }
             if (papel === "herido") { if (Math.hypot(distX(p.x, A.L.x - 20, PW), p.y - A.L.y - 44) < 10) { p.estado = "tarea"; p.tarea = "está herido"; p.icono = "🤕"; p.espera = 30; } else if (!cerca(A.L.x - 20, A.L.y + 44, 6, "herido", "va a que le curen", "🤕")) p.espera = 3; continue; }
             if (papel === "cura" && cerca(A.L.x - 14, A.L.y + 46, 10, "cura", "va a curar", "🩹")) continue;
-            if (papel === "repara") { const o = rotasDe(A.lugar)[(p.r() * 2) | 0]; if (o && cerca(o.x, o.y + 12, 22, "repara", "va a reparar", "🔨")) continue; }
+            if (papel === "repara") { const RT = rotasDe(A.lugar), o = RT[(p.r() * RT.length) | 0]; if (o && cerca(o.x, o.y + 12, 22, "repara", "va a reparar", "🔨")) continue; }
             const hh2 = horaAhora();
             if (BODA && BODA.includes(p) && hora == null && hh2 >= 18 && hh2 < 20) { const P0 = LUGARES.palacio; p.x = P0.x + (p === BODA[0] ? -5 : 5); p.y = P0.y + 58; p.estado = "tarea"; p.tarea = `se casa con ${p.amigo.nombre}`; p.icono = "💍"; p.espera = 5; continue; }
             if (BODA && hora == null && hh2 >= 18 && hh2 < 20 && p.r() < 0.5 && cerca(LUGARES.palacio.x, LUGARES.palacio.y + 70, 26, "cumplefiesta", "va a la boda", "💐")) continue;
@@ -2195,6 +2236,59 @@
       ctx.globalAlpha = 1;
     }
 
+    // ── 👽 la invasión: el campo de tiro, las naves en tierra y la batalla ──
+    function platillo(ctx, x, y, e, t, i, patas) { // casco con luz por arriba y sombra por debajo, cabina de cristal y luces que corren
+      const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * e), Math.round(y + b * e), Math.ceil(w * e), Math.ceil(h * e)); };
+      if (patas) for (const a of [-9, 0, 8]) { R(a, 3, 1.6, 5, "#0c0a20"); R(a + 0.3, 3, 0.8, 4.4, "#8a84a8"); }
+      R(-6, -9, 12, 3, "#0c0a20"); R(-7, -7, 14, 6, "#0c0a20"); R(-5, -8, 10, 6, "#4a9a62"); R(-4, -8, 5, 2, "#c8ffd0"); R(-2, -6, 4, 4, "#1a3a26"); R(-1.4, -5.2, 0.9, 0.9, "#ff4a5a"); R(0.6, -5.2, 0.9, 0.9, "#ff4a5a");
+      R(-17, -2, 34, 5, "#0c0a20"); R(-13, -3, 26, 7, "#0c0a20"); R(-16, -1, 32, 3, "#6a6488"); R(-12, -2, 24, 1.2, "#b8b0d8"); R(-12, 2, 24, 1.2, "#3a3450"); R(-7, 3, 14, 1.4, "#241f38");
+      for (let q = -10; q < 12; q += 5) R(q, -0.8, 0.6, 2.6, "#4a4466"); for (let q = 0; q < 6; q++) R(-14 + q * 5.2, 0.1, 2, 1.4, Math.floor(t * 6 + i + q) % 3 ? "#3a5a3a" : "#aaff7a");
+    }
+    function estalla(ctx, x, y, e, k) { // k 0..1: bola de fuego que crece, trozos que salen y humo
+      if (k < 0 || k > 1) return; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 1 - k; const q = (10 + 34 * k) * e; ctx.drawImage(halo("#ff9a3a"), x - q, y - q, q * 2, q * 2); ctx.restore();
+      for (let i = 0; i < 16; i++) { const a = i * 2.4, d = (4 + 24 * Math.sqrt(k) * (0.5 + (i % 5) / 6)) * e, w = (5 - 4.4 * k) * e * (i % 3 ? 0.8 : 1.2); ctx.globalAlpha = 1 - k * k; ctx.fillStyle = k < 0.25 ? "#fff3c0" : ["#ffb23f", "#ff6a2a", "#5a5068"][i % 3]; ctx.fillRect(x + Math.cos(a) * d - w / 2, y + Math.sin(a) * d * 0.8 + k * k * 8 * e - w / 2, w, w); } ctx.globalAlpha = 1;
+    }
+    function rayo(ctx, x0, y0, x1, y1, u, e, col) { // un disparo que viaja (u 0..1) con su brillo
+      if (u < 0 || u > 1) return; const xa = x0 + (x1 - x0) * u, ya = y0 + (y1 - y0) * u, d = Math.hypot(x1 - x0, y1 - y0) || 1, l = Math.min(9 * e, d * u);
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; for (const [w, c] of [[3.4, col + "66"], [1.6, col], [0.7, "#ffffff"]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, w * e); ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xa - (x1 - x0) / d * l, ya - (y1 - y0) / d * l); ctx.stroke(); } ctx.restore();
+    }
+    function campamentoAlien(ctx, pant, W, H, u, t, fuera) { // naves en tierra, dianas y disparos
+      const V = invasion(); if (!V || (V.fase !== "cuenta" && V.fase !== "vispera")) return; const A = LUGARES.aliens, R = (x, y, a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * u), Math.round(y + b * u), Math.ceil(w * u), Math.ceil(h * u)); };
+      for (const i of [5, 6, 7, 8, 0, 1, 2, 3, 4]) { if (i >= V.naves) continue; const [x, y] = pant(A.x - 84 + (i % 5) * 37 + (i > 4 ? 18 : 0), A.y - (i > 4 ? 108 : 84)); if (fuera(x, y)) continue; R(x, y, -15, 6.5, 32, 2.6, "rgba(10,6,24,.35)"); platillo(ctx, x, y, u * 0.95, t, i, true); }
+      const hh = horaAhora(), activo = V.fase === "cuenta" && hh >= 9 && hh < 21;
+      for (let k = 0; k < 3; k++) { const [bx, by] = BLANCO(k), [x, y] = pant(A.x + bx, A.y + by); if (fuera(x, y)) continue; const c = (reloj * 0.8 + k * 0.37) % 1, gol = activo && c > 0.5 && c < 0.72 ? Math.sin((c - 0.5) * 60) * 1.2 : 0;
+        R(x, y, -5, 0, 11, 1.8, "rgba(10,6,24,.35)"); R(x, y, -0.8, -3, 2, 4, "#5a3a1a"); // el Emperador de paja: poste, capa roja, cara y corona
+        R(x, y, -4.6 + gol, -10.6, 9.6, 8.6, "#120c20"); R(x, y, -4 + gol, -10, 8.4, 7.4, "#b02a3a"); R(x, y, -4 + gol, -10, 8.4, 1.4, "#f0ece0"); R(x, y, -1.4 + gol, -8.6, 3.2, 6, "#e0b85a"); R(x, y, 2.6 + gol, -8.6, 1.8, 6, "#7a1a2a"); for (let q = 0; q < 3; q++) R(x, y, -1 + q + gol, -7.4 + q * 1.7, 1, 0.7, "#a87a2a");
+        R(x, y, -3.6 + gol, -17, 7.6, 7, "#120c20"); R(x, y, -3 + gol, -16.4, 6.4, 5.8, "#e8c870"); R(x, y, 1.8 + gol, -16.4, 1.6, 5.8, "#b8924a"); R(x, y, -1.8 + gol, -14.6, 1.2, 1.2, "#120c20"); R(x, y, 1 + gol, -14.6, 1.2, 1.2, "#120c20"); R(x, y, -1 + gol, -12.4, 2.6, 0.8, "#120c20");
+        R(x, y, -4 + gol, -21, 8.4, 4.6, "#120c20"); R(x, y, -3.4 + gol, -18.6, 7.2, 1.8, "#ffd23f"); for (const q of [-3.4, -0.6, 2.2]) R(x, y, q + gol, -20.4, 1.6, 2.4, "#ffe88a"); R(x, y, -0.4 + gol, -18.2, 1.2, 1, "#c42a3f");
+        if (!activo) continue; const [tx, ty] = TIRADOR(k), [x0, y0] = pant(A.x + tx + 5, A.y + ty - 6); if (!gente.some((p) => p.id === `alien${k}` && p.marcha)) continue;
+        rayo(ctx, x0, y0, x, y - 7 * u, c / 0.5, u, "#7affa8"); if (c < 0.1) { ctx.save(); ctx.globalCompositeOperation = "lighter"; const q = 6 * u; ctx.drawImage(halo("#7affa8"), x0 - q, y0 - q, q * 2, q * 2); ctx.restore(); }
+        if (c > 0.5) for (let q = 0; q < 6; q++) { const v = (c - 0.5) / 0.5, a = q * 1.05 - 2.6; ctx.globalAlpha = 1 - v; R(x, y, Math.cos(a) * v * 13, -8 + Math.sin(a) * v * 9 + v * v * 9, 1.3, 1.3, q % 2 ? "#ffe08a" : "#b8ffd0"); } ctx.globalAlpha = 1; // paja que salta
+      }
+    }
+    const PUESTOS_NAVE = [[0, -128], [-104, -88], [108, -84], [-150, 6], [152, 2], [-88, 96], [90, 100], [-8, 138], [-190, -70]];
+    function batalla(ctx, pant, W, H, z, u, t) {
+      const V = invasion(); if (!V) return; const P0 = LUGARES.palacio, gana = V.fuerza >= 1, e = u * 1.6;
+      if (V.fase === "victoria") { const h = horaAhora(); if (h < 21) return; for (let k = 0; k < 5; k++) { const c = (t * 0.45 + k / 5) % 1, s = Math.floor(t * 0.45 + k / 5) * 7 + k, [x, y] = pant(P0.x + (hash3(s, 1, 9, 5) - 0.5) * 260, P0.y - 70 - hash3(s, 2, 9, 5) * 90); // fuegos artificiales
+          for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = 34 * Math.sqrt(c) * u * (i % 2 ? 1 : 0.6); ctx.globalAlpha = 1 - c; ctx.fillStyle = ["#ffd23f", "#5af0ff", "#ff5a8a", "#8aff7a"][s & 3]; ctx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d + c * c * 12 * u, 1.8 * u, 1.8 * u); } } ctx.globalAlpha = 1; return; }
+      if (V.fase !== "batalla") return;
+      const { u: b } = V, osc = Math.min(1, b / 0.08, (1 - b) / 0.06); ctx.fillStyle = `rgba(8,3,28,${0.4 * Math.max(0, osc)})`; ctx.fillRect(0, 0, W, H); // se apaga el cielo
+      const RT = rotasDe("palacio"), fuego = Math.max(0, Math.min(1, (b - 0.2) / 0.4));
+      RT.forEach((o, i) => { if (fuego * RT.length < i) return; const [a, b0, c, d] = caja(o), [x0, y0] = pant(o.x + a, o.y + b0), [x1, y1] = pant(o.x + c, o.y + d); if (x1 < -80 || x0 > W + 80 || y1 < -80 || y0 > H + 80) return; const an = x1 - x0; // arde de verdad: brillo, llamas y humo
+        ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6 + 0.2 * Math.sin(t * 9 + i); const q = Math.max(an, 18 * u); ctx.drawImage(halo("#ff6a2a"), (x0 + x1) / 2 - q, (y0 + y1) / 2 - q, q * 2, q * 2); ctx.restore();
+        for (let k = 0; k < 6; k++) { const f = (2 + 2 * Math.abs(Math.sin(t * 7 + k * 1.9 + i))) * u * 1.6, x = x0 + an * (0.08 + k * 0.15), y = y0 + (y1 - y0) * (k % 2 ? 0.45 : 0.8); ctx.fillStyle = "#ff4a1a"; ctx.fillRect(x, y - f * 1.7, 3.4 * u, f * 1.7); ctx.fillStyle = "#ffb03a"; ctx.fillRect(x + 0.7 * u, y - f * 1.1, 2 * u, f * 1.1); ctx.fillStyle = "#fff0b0"; ctx.fillRect(x + 1.2 * u, y - f * 0.5, 1 * u, f * 0.5); } humo(ctx, (x0 + x1) / 2, y0, u * 1.3, t + i, 5); });
+      const pos = (i) => { const [dx, dy] = PUESTOS_NAVE[i], ll = Math.max(0, Math.min(1, (b - i * 0.012) / 0.16)), s = 1 - (1 - ll) ** 3, muere = gana ? 0.42 + i * 0.055 : i === 2 || i === 5 ? 0.6 + i * 0.03 : 9, huye = Math.max(0, (b - 0.88) / 0.12);
+        return { x: P0.x + dx + Math.sin(t * 0.9 + i * 2) * 9, y: P0.y + dy + (1 - s) * (620 + i * 40) + Math.sin(t * 1.7 + i) * 4 + huye * huye * 700, muere, viva: b < muere, dentro: ll >= 1 && huye <= 0 }; };
+      for (let i = 0; i < 9; i++) { const N = pos(i), [x, y] = pant(N.x, N.y), [, ys] = pant(N.x, N.y + 46), dur = hora != null ? 0.12 : 0.004;
+        if (!N.viva) { estalla(ctx, x, y, u * 1.5, (b - N.muere) / dur); continue; } if (x < -300 || x > W + 300 || y < -300 || y > H + 300) continue;
+        ctx.fillStyle = "rgba(6,3,18,.4)"; ctx.fillRect(x - 15 * e, ys, 30 * e, 3 * e); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; const q = 24 * e; ctx.drawImage(halo("#7aff9a"), x - q, y - q * 0.7, q * 2, q * 1.6); ctx.restore(); platillo(ctx, x, y, e, t, i);
+        if (!N.dentro) continue; const c = (t * 0.55 + i * 0.29) % 1, s = Math.floor(t * 0.55 + i * 0.29), o = RT.length && hash3(s, i, 14, 3) < 0.6 ? RT[(hash3(s, i, 13, 3) * RT.length) | 0] : null, [bx, by] = o ? pant(o.x, o.y - 8) : pant(N.x + (hash3(s, i, 15, 3) - 0.5) * 90, N.y + 50 + hash3(s, i, 16, 3) * 40);
+        if (gana) { const mx = x + (bx - x) * 0.6, my = y + 4 * e + (by - y) * 0.6; rayo(ctx, x, y + 4 * e, mx, my, c / 0.4, u * 1.3, "#7aff7a"); if (c > 0.4 && c < 0.8) { const v = (c - 0.4) / 0.4, rr = (9 + 5 * v) * u; // con la meta cumplida, un escudo para cada disparo en el aire
+            ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 1 - v; ctx.drawImage(halo("#5af0ff"), mx - rr * 1.6, my - rr * 1.6, rr * 3.2, rr * 3.2); for (let q = 0; q < 9; q++) { const a = -2.9 + q * 0.33; ctx.fillStyle = q % 2 ? "#5af0ff" : "#ffffff"; ctx.fillRect(mx + Math.cos(a) * rr - u, my + Math.sin(a) * rr * 0.7, 2.6 * u, 1.8 * u); } ctx.restore(); } }
+        else { rayo(ctx, x, y + 4 * e, bx, by, c / 0.4, u * 1.3, "#7aff7a"); if (c > 0.4) estalla(ctx, bx, by, u * 0.55, (c - 0.4) / 0.35); } // disparan
+        for (let d2 = 0; d2 < (gana ? 3 : 1); d2++) { const c2 = (t * 0.8 + i * 0.43 + d2 * 0.31) % 1, [dx0, dy0] = pant(P0.x + (i % 2 ? 1 : -1) * (30 + (i * 23 + d2 * 31) % 90), P0.y + 34 + (i * 17) % 30); rayo(ctx, dx0, dy0, x, y, c2 / 0.6, u * 1.1, "#ffd23f"); if (c2 > 0.6) estalla(ctx, x + (i % 3 - 1) * 6 * e, y, u * 0.35, (c2 - 0.6) / 0.3); } } // y los vecinos responden
+    }
+
     // ── lo que cambia con la hora de verdad, encima del mundo ──
     const CARRETERO = { id: "carretero", nombre: "Carretero", pal: { h: "#3b2a1e", p: "#c49a74", c: "#8a5a2a", a: "#d9c7a3" }, gorro: "paja", estado: "anda", fase: 0, dir: 1 };
     const RUTAS = [[LUGARES.dia, LUGARES.palacio, "dia"], [LUGARES.noche, LUGARES.palacio, "noche"]];
@@ -2440,12 +2534,13 @@
             const pr = (a2, b2, w2, h2, c2) => { ctx.fillStyle = c2; ctx.fillRect(Math.round(x + a2 * z), Math.round(y + b2 * z), Math.ceil(w2 * z), Math.ceil(h2 * z)); };
             pr(-9, -28, 18, 3, "#241c38"); pr(-8, -27, 16, 2, "#cfc7e6"); pr(-8, -27, 16, 1, "#e4ddf6");
             for (let k = 0; k < 4; k++) { pr(-9 + k * 5, -30.5, 4, 3.5, "#241c38"); pr(-8 + k * 5, -29.5, 2, 2, "#e4ddf6"); pr(-6 + k * 5, -29.5, 1, 2, "#a59cc2"); } }
-          if (A && A.fase === "aviso" && Math.sin(t * 6) > 0) { ctx.font = `${Math.round(Math.max(12, 5 * z))}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("📯", x + 6 * z, y - 34 * z); if (z >= 1.2) cartel(ctx, x, y - 40 * z, "📯 ¡Alarma! Vienen bichos", z, null); } if (h >= 20 || h < 7) { ctx.globalCompositeOperation = "lighter"; const rr = 14 * z; ctx.drawImage(halo("#ffb23f"), x - rr, y - 24 * z - rr, rr * 2, rr * 2); ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#ffd23f"; ctx.fillRect(x, y - 25 * z, z, 2 * z); } }
+          if (A && A.fase === "aviso" && Math.sin(t * 6) > 0) { ctx.font = `${Math.round(Math.max(12, 5 * z))}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("📯", x + 6 * z, y - 34 * z); if (z >= 1.2) cartel(ctx, x, y - 40 * z, A.invasion ? "📯 ¡Alarma! Vienen los aliens" : "📯 ¡Alarma! Vienen bichos", z, null); } if (h >= 20 || h < 7) { ctx.globalCompositeOperation = "lighter"; const rr = 14 * z; ctx.drawImage(halo("#ffb23f"), x - rr, y - 24 * z - rr, rr * 2, rr * 2); ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#ffd23f"; ctx.fillRect(x, y - 25 * z, z, 2 * z); } }
       }
+      if (zp >= 0.9) campamentoAlien(ctx, pant, W, H, u, t, fuera);
       // 7) ataque de bichos: llegan, pelean en la plaza y se van; luego humo, andamios en lo roto y heridos curándose
       if (A) {
         const L = A.L, n = 7;
-        if (A.fase !== "reparar") for (let i = 0; i < n; i++) {
+        if (A.fase !== "reparar" && !A.invasion) for (let i = 0; i < n; i++) {
           const ang = hash3(i, A.k, 9, semilla) * 6.283, lejos = 260 + hash3(i, A.k, 10, semilla) * 120;
           const llega = A.fase === "aviso" ? 0.15 * A.u : A.u < 0.35 ? 0.15 + 0.85 * (A.u / 0.35) : A.u > 0.8 ? 1 - (A.u - 0.8) / 0.2 : 1;
           const r2 = lejos * (1 - llega) + (26 + (i % 3) * 10) * llega, jit = A.fase === "ataque" && llega >= 1 ? Math.sin(t * 6 + i) * 4 : 0;
@@ -2458,7 +2553,7 @@
           if (A.fase === "ataque" && A.u > 0.4) { humo(ctx, (x0 + x1) / 2, y0, u, t); for (let k = 0; k < 3; k++) { const f = Math.sin(t * 11 + k * 2) * u; ctx.fillStyle = k % 2 ? "#ff5a2a" : "#ffb03a"; ctx.fillRect(x0 + (x1 - x0) * (0.25 + k * 0.25), y0 + (y1 - y0) * 0.5 - 3 * u - f, 1.6 * u, 3 * u + f); } }
           if (A.fase === "reparar") { if (A.u < 0.5) humo(ctx, (x0 + x1) / 2, y0, u, t, 3); andamio(ctx, x0, y0, x1, y1, z, A.u); if (z >= 0.8) cartel(ctx, (x0 + x1) / 2, y0 - 2, `🔨 ${Math.round(A.u * 100)} %`, z, A.u, "#3fd17a"); }
         }
-        if (A.fase === "ataque" && z >= 0.6) { const [x, y] = pant(L.x, L.y - 76); cartel(ctx, x, y, `⚔️ ¡Ataque en ${A.nombre}!`, Math.max(z, 2.4), null); }
+        if (A.fase === "ataque" && z >= 0.6) { const [x, y] = pant(L.x, L.y - 76); cartel(ctx, x, y, A.invasion ? "👽 ¡La invasión!" : `⚔️ ¡Ataque en ${A.nombre}!`, Math.max(z, 2.4), null); }
         if (A.fase === "reparar" && A.u < 0.97) { const [x, y] = pant(L.x - 17, L.y + 50); if (!fuera(x, y)) { ctx.fillStyle = "#1a1020"; ctx.fillRect(x - 9 * u, y - 2 * u, 18 * u, 4 * u); ctx.fillStyle = "#f0ece0"; ctx.fillRect(x - 8.5 * u, y - 1.6 * u, 17 * u, 3 * u); ctx.fillStyle = "#c42a3f"; ctx.fillRect(x - 1 * u, y - 1.6 * u, 2 * u, 3 * u); } } // la manta de los heridos
       }
     }
@@ -2754,6 +2849,7 @@
           for (let q = 0; q < 5; q++) { ctx.fillStyle = Math.floor(t * 5) % 5 === q ? "#ffd23f" : "#5a5e6a"; ctx.fillRect(Math.round(x + (-8 + q * 4) * zs / 1), Math.round(yy - 2 * zs + 0 * zs), Math.ceil(zs), Math.ceil(zs)); }
         }
       }
+      if (z >= 0.25) batalla(ctx, pant, W, H, z, Math.max(0.6, zp), t);
       if (EFECTO && t >= EFECTO.a && t <= EFECTO.b) efectos(ctx, EFECTO, t, W, H, pant, z);
       cielo(ctx, cam, W, H, z, t, pant);
       // iconos de lo que hacen, bocadillos y nombres de los lugares
@@ -2811,6 +2907,7 @@
       if (TESORO > 0 && en(P0.x, P0.y, 57, -16, 104, 20)) return { x: P0.x + 75, y: P0.y - 2, titulo: "💰 Tesoro Imperial", linea: `${TESORO} monedas`, texto: "Cada «me gusta» en un vídeo es una moneda. Al llenarse el cofre, se construye también lo que perdió una votación." };
       { const n = (estado.habitantes || []).length, l = METAS.filter((m) => n >= m); for (let i = 0; i < l.length; i++) if (en(P0.x - 70 - i * 26, P0.y + 44, -9, -26, 9, 6)) return { x: P0.x - 70 - i * 26, y: P0.y + 34, titulo: `🏅 Monumento a los ${l[i]}`, linea: `Se levantó al llegar a ${l[i]} habitantes`, texto: "" }; }
       if (en(P0.x, P0.y, -40, -60, 44, 4)) { const n = (estado.habitantes || []).filter((h) => h && h.nombre).length, sig = [30, 75, 150, 300].find((k) => k > n); return { x: P0.x, y: P0.y - 40, titulo: "🏰 Palacio del Emperador", linea: ["De los primeros colonos", "De los primeros colonos", "Era del pueblo: cuatro torres nuevas", "Era industrial: chapa, reloj y vapor", "Era de neón: rascacielos imperial", "Imperio espacial: el palacio flota"][NIVEL_PUEBLO], texto: sig ? `Crece con todos: cambia al llegar a ${sig} vecinos (somos ${n}).` : "Ha llegado a lo más alto." }; }
+      { const A = LUGARES.aliens, V = invasion(); if (en(A.x, A.y, -80, -60, 80, 40)) return { x: A.x, y: A.y - 40, titulo: "👽 Base alienígena", linea: V?.fase === "cuenta" ? `${V.naves} naves listas · atacan el 31` : "Crece un poco cada día", texto: V?.fase === "cuenta" ? `Somos ${V.n} de ${V.meta}. Con ${V.meta} vecinos, el palacio aguanta.` : "Nadie sabe a qué han venido." }; }
       let m = null, md = 1e9; for (const o of obras) { if (/muro|^casa_(dia|noche)|^tienda_|^bloque_/.test(o.tipo)) continue; const [a, b, c, d] = caja(o); if (!en(o.x, o.y, a - 3, b - 6, c + 3, d + 4)) continue; const q = Math.abs(haciaX(wx, o.x, PW)) + Math.abs(wy - o.y); if (q < md) { md = q; m = o; } }
       if (!m) return null; const alto = m.y - 14;
       if (m.dueno) return { x: m.x, y: alto, titulo: `🏠 Casa de ${m.dueno}`, linea: { cimientos: "Día 1: suelo y postes", casa_obra: "Día 2: paredes y tejado", cabana: "Terminada" }[m.tipo] || "", texto: m.tipo === "cabana" ? "" : "Se construye de 9:00 a 20:00. En dos días estará lista." };
@@ -2844,7 +2941,7 @@
         return LLEGADA;
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
-      reloj: () => reloj, franja, progresoObra, enObras, faseAtaque, viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      reloj: () => reloj, franja, progresoObra, enObras, faseAtaque, invasion, viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
       irA(t) { while (reloj < t - 1e-6) paso(Math.min(1 / 30, t - reloj)); },

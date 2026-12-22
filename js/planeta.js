@@ -11,7 +11,7 @@
     salir();
     el.innerHTML = `<div class="pl-marco"><button type="button" class="mapa-ampliar" data-ampliar aria-label="Ampliar el mapa"></button>
       <canvas class="pl-lienzo" aria-label="El planeta"></canvas>
-      <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip" id="pl-hora" hidden></span><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
+      <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip" id="pl-hora" hidden></span><span class="pl-chip pl-invasion" id="pl-inv" hidden></span><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
       <div class="pl-ir"><button class="boton peq" data-ir="palacio">👑 Palacio</button><button class="boton peq pl-ver-lista" aria-expanded="false">👥 Habitantes</button><button class="boton peq pl-ver-vecino" hidden>⭐ Vecino del día</button><button class="boton peq pl-ver-mapa" aria-expanded="false">🗺️ Mapa del Explorador</button><button class="boton peq pl-ver-soc" aria-expanded="false">🏛️ Sociedad</button><a class="boton peq" href="#mando">📋 Control</a><select class="campo pl-sel" aria-label="Ir a un lugar"><option value="">Ir a…</option></select></div>
       <div class="pl-zoom"><button class="boton peq" data-z="1" aria-label="Acercar">+</button><button class="boton peq" data-z="-1" aria-label="Alejar">−</button></div>
       <canvas class="pl-mini" width="240" height="113" aria-label="Minimapa"></canvas>
@@ -243,7 +243,11 @@
     let mini_t = 0;
     // qué está haciendo el planeta a esta hora (el motor sigue la hora de verdad)
     const HORA_TXT = { dormir: "💤 Duermen", despertar: "☕ Desayunan", trabajo: "🔨 Trabajan", comida: "🍲 Comen juntos", fiesta: "🎉 Fiesta en la plaza" };
-    const chipHora = el.querySelector("#pl-hora"), ponerHora = () => { if (!motor?.franja) return; const pg = motor.progresoObra(), ob = motor.enObras?.length && pg < 1 ? ` · 🏗️ ${Math.round(pg * 100)} %` : ""; chipHora.textContent = (motor.eclipse?.() > 0 ? "🌑 ¡Eclipse! · " : motor.clima?.().tipo === "lluvia" ? "🌧️ Llueve · " : motor.clima?.().tipo === "bruma" ? "🌫️ Bruma · " : motor.clima?.().tipo === "nieve" ? "❄️ Nieva · " : motor.clima?.().tipo === "aurora" ? "🌌 Aurora · " : "") + HORA_TXT[motor.franja()] + ob; chipHora.hidden = false; };
+    let chipHora = el.querySelector("#pl-hora"), ponerHora = () => { if (!motor?.franja) return; const pg = motor.progresoObra(), ob = motor.enObras?.length && pg < 1 ? ` · 🏗️ ${Math.round(pg * 100)} %` : ""; chipHora.textContent = (motor.eclipse?.() > 0 ? "🌑 ¡Eclipse! · " : motor.clima?.().tipo === "lluvia" ? "🌧️ Llueve · " : motor.clima?.().tipo === "bruma" ? "🌫️ Bruma · " : motor.clima?.().tipo === "nieve" ? "❄️ Nieva · " : motor.clima?.().tipo === "aurora" ? "🌌 Aurora · " : "") + HORA_TXT[motor.franja()] + ob; chipHora.hidden = false; ponerInvasion(); };
+    // 👽 la invasión: cuánto queda, cuántos somos y cuántos hacen falta (motor.invasion())
+    const chipInv = el.querySelector("#pl-inv"), ponerInvasion = () => { const V = motor?.invasion?.(); chipInv.hidden = !V; if (!V) return;
+      const m = Math.max(0, Math.ceil((V.falta || 0) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24, queda = d ? `${d} d ${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
+      chipInv.textContent = { cuenta: `👽 Ataque en ${queda} · ${V.n}/${V.meta}`, vispera: `🚨 Atacan en ${queda} · somos ${V.n}`, batalla: "⚔️ ¡Nos atacan!", reparar: `🔨 Reconstruyendo la ciudad · ${Math.round(V.u * 100)} %`, victoria: `🎉 ¡Aguantamos! ${V.n} vecinos contra los aliens` }[V.fase]; };
     ponerHora(); const relojHora = setInterval(ponerHora, 30000); const quitarAntes = montar.quitar; montar.quitar = () => { clearInterval(relojHora); quitarAntes?.(); };
     const bucle = (ahora) => {
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
