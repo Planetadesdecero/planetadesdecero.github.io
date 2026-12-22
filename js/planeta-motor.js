@@ -57,7 +57,8 @@
     acido: [["#c4e04a", "#b8d642", "#cde852"], ["#2e4a1a", "#2a4518", "#33501e"]], // ciénaga ácida que burbujea
     dunas: [["#f2a07a", "#ea9672", "#f8aa84", "#e48e6a"], ["#4a2a4a", "#452746", "#502e50"]], // dunas de coral con agujas y huesos
     hongos: [["#5ab0e0", "#52a6d8", "#62bae8"], ["#102a50", "#0e264a", "#133058"]], // bosque de hongos azules que brillan
-    volcan: [["#3a3036", "#342a30", "#40353c"], ["#1a1420", "#17121c", "#1d1724"]], // campo volcánico de basalto con grietas de lava
+    volcan: [["#3a3036", "#342a30", "#40353c"], ["#1a1420", "#17121c", "#1d1724"]], // la ladera del volcán: basalto con grietas de lava
+    ceniza: [["#7a7068", "#736a62", "#827870"], ["#2a2630", "#27232c", "#2e2a34"]], // el anillo de ceniza, con troncos quemados
     lava: [["#ff6a1a", "#ff7a2a", "#f25a12"], ["#e0480e", "#d84010", "#ec5214"]], // ríos de lava (no se pisan)
   };
   const BIO_ID = Object.keys(BIO);
@@ -76,30 +77,48 @@
   };
 
   // ── el terreno: altura → agua/tierra/roca; humedad y «rareza» → oasis, salinas, cristal, pantano ──
+  // Con sentido de clima: el agua manda en la humedad (oasis y pantanos en lo bajo y húmedo, salinas en cuencas secas,
+  // cristal tierra adentro junto a las sierras); en las Tierras Lejanas, la latitud da la temperatura (frío junto a los hielos,
+  // selva en el centro húmedo, dunas a la sombra seca de los volcanes) y cada volcán es un monte de verdad:
+  // cráter de lava → coladas → basalto → anillo de ceniza → el bioma de al lado.
+  const VOLCANES = [{ tx: 150, ty: MH0 + 92, r: 36 }, { tx: 705, ty: MH0 + 104, r: 30 }, { tx: 880, ty: MH0 + 62, r: 20 }];
   function generar(seed) {
     const bio = new Uint8Array(MW * MH), alto = new Float32Array(MW * MH);
     const B = (n) => BIO_ID.indexOf(n);
+    const FORZADO = { oasis: "oasis", pantano: "pantano", cristal: "cristal" };
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       const i = y * MW + x, lejos = y >= MH0, polo = lejos ? MH - 1 - y : Math.min(y, MH0 - 1 - y);
-      let e = fbm(x, y, seed, 150, 6);
-      for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx, MW), (y - L.ty) * 1.25); if (d < L.r) e = Math.max(e, 0.5 + 0.1 * (1 - d / L.r)); }
+      let e = fbm(x, y, seed, 150, 6), suyo = null;
+      for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx, MW), (y - L.ty) * 1.25); if (d < L.r) { e = Math.max(e, 0.5 + 0.1 * (1 - d / L.r)); if (FORZADO[L.id] && d < L.r * 0.9) suyo = FORZADO[L.id]; } }
+      let vd = 9, vsombra = 0; // distancia (0 = cráter, 1 = fin de la ceniza) al volcán más cercano
+      if (lejos) for (const V of VOLCANES) { const d = Math.hypot(distX(x, V.tx, MW), (y - V.ty) * 1.2) * (0.72 + 0.56 * fbm(x + 1500, y, seed + 123, 24, 3)) / V.r; if (d < vd) vd = d; }
+      if (vd < 1) e = Math.max(e, 0.47) + 0.3 * (1 - vd) - (vd < 0.14 ? 0.12 * (1 - vd / 0.14) : 0); // el monte, con su cráter hundido
+      if (vd < 1.7) vsombra = 1 - Math.max(0, vd - 1) / 0.7;
       alto[i] = e;
       const hu = fbm(x + 777, y, seed + 99, 70, 3), ra = fbm(x + 333, y + 50, seed + 55, 45, 3), n = nocturnidad(x);
+      const hum = hu + (0.5 - e) * 0.9; // lo bajo, cerca del agua, es más húmedo
       let b;
       if (polo < 10 + 9 * fbm(x, y, seed + 7, 30, 2) || (lejos && y < MH0 + 12 + 8 * fbm(x, y, seed + 8, 30, 2))) b = "hielo"; // el estrecho helado
+      else if (vd < 1) {
+        const colada = Math.abs(fbm(x, y + 900, seed + 124, 26, 3) - 0.5) < 0.008 + 0.022 * Math.max(0, 0.75 - vd);
+        b = vd < 0.13 ? "lava" : vd < 0.72 ? (colada ? "lava" : "volcan") : "ceniza";
+      }
       else if (lejos) {
-        const vo = fbm(x + 1500, y, seed + 123, 55, 3), base = Math.hypot(distX(x, FRONTERA - 60, MW), (y - MH0 - 95) * 1.25) < 42;
-        if (!base && vo > 0.64 && e > 0.4) b = vo > 0.69 && fbm(x, y + 900, seed + 124, 18, 3) > 0.55 ? "lava" : "volcan";
-        else if (e < 0.36) b = "hondo"; else if (e < 0.43) b = "agua"; else if (e > 0.7) b = "roca";
+        const lat = (y - MH0) / (MH - MH0), temp = 1 - Math.abs(lat - 0.55) * 2.2 + (fbm(x, y, seed + 130, 60, 2) - 0.5) * 0.3, h2 = hum - vsombra * 0.2;
+        const base = Math.hypot(distX(x, FRONTERA - 60, MW), (y - MH0 - 95) * 1.25) < 42;
+        if (e < 0.36) b = "hondo"; else if (e < 0.43) b = "agua"; else if (e > 0.7) b = "roca";
         else if (base) b = "alien";
-        else b = hu > 0.6 ? "acido" : hu < 0.38 ? "dunas" : ra > 0.58 ? "selva" : ra < 0.4 ? "hongos" : "alien";
+        else if (e < 0.475 && h2 > 0.5) b = "acido"; // ciénaga en la orilla baja y húmeda
+        else if (temp < 0.32) b = h2 > 0.5 ? "hongos" : "alien"; // el frío junto a los hielos: hongos donde hay humedad
+        else b = h2 > 0.56 ? "selva" : h2 < 0.42 ? "dunas" : "alien";
       }
       else if (e < 0.33) b = "hondo";
       else if (e < 0.41) b = "agua";
       else if (e > 0.68) b = "roca";
+      else if (suyo) b = suyo;
       else if (Math.abs(n - 0.5) < 0.3 + 0.25 * fbm(x, y, seed + 31, 25, 3)) b = "pradera";
-      else if (n < 0.5) b = hu > 0.62 ? "oasis" : ra > 0.64 ? "sal" : "arena";
-      else b = ra > 0.62 ? "cristal" : hu > 0.62 ? "pantano" : "arena";
+      else if (n < 0.5) b = hum > 0.6 ? "oasis" : (e < 0.47 && hu < 0.46) || (ra > 0.66 && hu < 0.42) ? "sal" : "arena"; // salinas: lagos secos
+      else b = hum > 0.6 ? "pantano" : ra > 0.58 && e > 0.5 ? "cristal" : "arena";
       bio[i] = B(b);
     }
     return { bio, alto };
@@ -196,6 +215,7 @@
       g.fillStyle = "#1a1418"; g.fillRect(x - 14, y - 1, 28, 1); g.fillStyle = "#ff9a2a"; g.fillRect(x - 4, y - 17, 9, 2); g.fillStyle = "#ffe14a"; g.fillRect(x - 2, y - 17, 4, 1);
       g.fillStyle = "#ff5a1a"; g.fillRect(x - 1, y - 15, 2, 6); g.fillRect(x - 2, y - 10, 1, 5); g.fillRect(x - 3, y - 6, 1, 4); g.fillRect(x + 2, y - 9, 1, 4); g.fillStyle = "#ffb03a"; g.fillRect(x - 1, y - 15, 1, 3);
       g.fillStyle = "rgba(130,120,130,.75)"; g.fillRect(x - 2, y - 22, 4, 3); g.fillRect(x, y - 26, 5, 3); g.fillStyle = "rgba(160,150,160,.55)"; g.fillRect(x + 2, y - 29, 4, 2); } },
+    troncoQ: { w: 12, h: 18, dib(g, x, y) { cilindro(g, x - 1, y - 11, 3, 11, "#2a2226"); g.fillStyle = "#1a1418"; g.fillRect(x - 4, y - 8, 3, 1); g.fillRect(x - 4, y - 10, 1, 2); g.fillRect(x + 2, y - 6, 3, 1); g.fillRect(x + 4, y - 9, 1, 3); g.fillStyle = "#5a5058"; g.fillRect(x - 1, y - 11, 1, 3); g.fillStyle = "#ff7a2a"; g.fillRect(x, y - 2, 1, 1); } },
     columna: { w: 14, h: 22, dib(g, x, y) { cilindro(g, x - 4, y - 2, 8, 2, "#8f85a8"); cilindro(g, x - 3, y - 16, 6, 14, "#a89ec0"); cilindro(g, x - 4, y - 18, 8, 2, "#b8afcf"); g.fillStyle = "#6b6385"; g.fillRect(x - 1, y - 11, 1, 4); g.fillRect(x + 1, y - 7, 1, 2); } },
     columnaRota: { w: 18, h: 14, dib(g, x, y) { cilindro(g, x - 4, y - 2, 8, 2, "#8f85a8"); cilindro(g, x - 3, y - 8, 6, 6, "#a89ec0"); g.fillStyle = "#a89ec0"; g.fillRect(x - 3, y - 9, 3, 1); g.fillRect(x - 2, y - 10, 1, 1); cilindro(g, x + 4, y - 3, 6, 3, "#9a90b5"); } },
   };
@@ -249,9 +269,22 @@
     if (b === "acido") return h < 0.06 ? "burbuja" : h < 0.18 ? "junco" : h < 0.21 ? "seta" : null;
     if (b === "dunas") return h < 0.035 ? "espira" : h < 0.05 ? "hueso" : h < 0.065 ? "piedra" : null;
     if (b === "hongos") return h < 0.11 ? "setaA" : h < 0.2 ? "seta" : null;
-    if (b === "volcan") return h < 0.022 ? "conoV" : h < 0.1 ? "rocaV" : null;
+    if (b === "volcan") return h < 0.012 ? "conoV" : h < 0.07 ? "rocaV" : null;
+    if (b === "ceniza") return h < 0.05 ? "troncoQ" : h < 0.075 ? "rocaV" : null;
     if (b === "alien") return h < 0.05 ? (h2 < 0.3 ? "cristalG" : "cristal") : h < 0.09 ? "setaG" : h < 0.11 ? "piedra" : null;
     return null;
+  }
+
+  // El objeto de una baldosa, con sentido: bosques con claros (la densidad va por manchas), nada grande pegado a la linde
+  // del bioma (un volcán no asoma en el prado), la orilla despejada y más piedras al pie de las sierras.
+  function objetoEn(m, tx, ty, h, seed) {
+    const b = bioEn(m, tx, ty), al = m.alto[Math.max(0, Math.min(MH - 1, ty)) * MW + envolver(tx, MW)];
+    if (al < 0.425 && b !== "pantano" && b !== "acido" && b !== "oasis" && b !== "hielo") return null; // la orilla
+    const dens = fbm(tx, ty, seed + 60, 14, 2), f = Math.max(0.12, Math.min(1.7, (dens - 0.32) * 4.2));
+    let k = objetoDe(b, nocturnidad(tx), h / f, hash3(tx, ty, 51, seed));
+    if (!k && al > 0.63 && b !== "roca" && b !== "hielo" && b !== "lava" && b !== "volcan" && b !== "ceniza" && h < 0.05) k = "piedra"; // pedregal al pie de la sierra
+    if (k && OBJ[k].w >= 20) for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1]]) if (bioEn(m, tx + dx, ty + dy) !== b) return null;
+    return k;
   }
 
   // Edificios de cada lugar, con volumen: cara delantera, tejado claro arriba, lado derecho en sombra y sombra en el suelo.
@@ -619,14 +652,15 @@
 
   // ── el fondo por trozos ──
   // detalle fino de cada baldosa de tierra: transición tramada con el bioma vecino, granos, piedrecitas y marcas propias
-  function detalleSuelo(m, g, b, n, c, tx, ty, X, Y, seed) {
+  function detalleSuelo(m, g, b, n, c, tx, ty, X, Y, seed, suave) {
     const H = (k) => hash3(tx, ty, 300 + k, seed), px = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(X + x, Y + y, w, h); };
     const tinte = (k, a) => css(mezclaA(c, k > 0 ? [255, 255, 255] : OSCURO, a)), dia = n < 0.5;
     // borde con el bioma de arriba y el de la izquierda: tramado de 2 píxeles en vez de corte recto
-    for (const [dx, dy] of [[0, -1], [-1, 0]]) {
-      const ob = bioEn(m, tx + dx, ty + dy); if (ob === b || ob === "agua" || ob === "hondo") continue;
-      const [D, N] = BIO[ob]; g.fillStyle = css(mezclaA(hex(D[0]), hex(N[0]), n));
-      for (let i = 0; i < T; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2 === 0 && hash3(tx * 8 + i, ty * 8 + j, 310 + dx, seed) < (j ? 0.45 : 0.85)) dy ? g.fillRect(X + i, Y + j, 1, 1) : g.fillRect(X + j, Y + i, 1, 1);
+    // (por los cuatro lados y 4 píxeles hacia dentro, cada vez más ralo: la linde se deshace en motas)
+    for (const [dx, dy] of [[0, -1], [-1, 0], [0, 1], [1, 0]]) {
+      const ob = bioEn(m, tx + dx, ty + dy); if (ob === b || ob === "agua" || ob === "hondo" || b === "lava") continue;
+      g.fillStyle = css(mezclaA(c, suave(tx + dx, ty + dy), 0.75));
+      for (let i = 0; i < T; i++) for (let j = 0; j < 4; j++) if (hash3(tx * 8 + i, ty * 8 + j, 310 + dx * 2 + dy, seed) < [0.62, 0.4, 0.22, 0.1][j]) { const a = dy ? i : (dx < 0 ? j : T - 1 - j), bb = dy ? (dy < 0 ? j : T - 1 - j) : i; g.fillRect(X + a, Y + bb, 1, 1); }
     }
     // granos sueltos claros y oscuros
     for (let q = 0; q < 4; q++) { const h = H(q); px(((h * 61) | 0) % T, ((h * 233) | 0) % T, 1, 1, tinte(h < 0.5 ? -1 : 1, 0.13)); }
@@ -651,6 +685,9 @@
       if (h < 0.1) px(((h * 300) | 0) % 7, ((h * 700) | 0) % 7, 1, 1, dia ? "#fff6c8" : "#9ad8ff"); // astilla de cristal
     } else if (b === "hielo") {
       if (h < 0.2) px(((h * 300) | 0) % 6, ((h * 700) | 0) % 7, 2, 1, "#ffffff");
+    } else if (b === "ceniza") { // copos de ceniza y alguna brasa
+      for (let q = 0; q < 3; q++) { const hq = H(50 + q); if (hq < 0.5) px(((hq * 77) | 0) % T, ((hq * 311) | 0) % T, 1, 1, q ? "#b8b0a8" : "#4a4248"); }
+      if (h2 < 0.04) px(((h2 * 900) | 0) % 7, ((h2 * 400) | 0) % 7, 1, 1, "#ff7a2a");
     } else if (b === "volcan") { // grietas que brillan y ceniza
       if (h < 0.3) { let x = ((h * 300) | 0) % 5, y = 1 + ((h * 900) | 0) % 4; for (let i = 0; i < 4; i++) { px(x, y, 1, 1, i === 1 || i === 2 ? "#ff6a1a" : tinte(-1, 0.35)); x++; if (hash3(tx, ty, 340 + i, seed) < 0.5) y++; } }
       if (h2 < 0.25) px(((h2 * 300) | 0) % 7, ((h2 * 700) | 0) % 7, 1, 1, "#8a8090");
@@ -678,6 +715,14 @@
     const cercaDeObra = (tx, ty) => OBRAS.some((o) => { const [rx, ry] = o.auto ? [22, 26] : [70, 55]; return distX(tx * T, o.x, PW) < rx && Math.abs(ty * T - o.y + 6) < ry; });
     const cache = new Map(), orden = [];
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
+    // el color de una baldosa de tierra, fundido con los biomas de alrededor (2 baldosas): las lindes son degradados, no cortes
+    const VEC = [[1, 0, 1.3], [-1, 0, 1.3], [0, 1, 1.3], [0, -1, 1.3], [1, 1, 0.8], [-1, 1, 0.8], [1, -1, 0.8], [-1, -1, 0.8], [2, 0, 0.5], [-2, 0, 0.5], [0, 2, 0.5], [0, -2, 0.5]];
+    function suave(tx, ty, v = 0) {
+      const b = bioEn(m, tx, ty), n = nocturnidad(tx), c0 = tono(b, n, v); if (b === "agua" || b === "hondo" || b === "lava") return c0;
+      let r = c0[0] * 4, g2 = c0[1] * 4, bl = c0[2] * 4, w = 4, mezcla = false;
+      for (const [dx, dy, p] of VEC) { const ob = bioEn(m, tx + dx, ty + dy); let c = c0; if (ob !== b && ob !== "agua" && ob !== "hondo") { c = tono(ob, n, 0); mezcla = true; } r += c[0] * p; g2 += c[1] * p; bl += c[2] * p; w += p; }
+      return mezcla ? [r / w, g2 / w, bl / w] : c0;
+    }
     function trozo(cx, cy, vivo) {
       cx = envolver(cx, Math.ceil(PW / CH));
       const k = cx + "," + cy + (vivo ? "v" : "");
@@ -689,18 +734,22 @@
       for (let ty = ty0; ty < ty0 + tn && ty < MH; ty++) for (let tx = tx0; tx < tx0 + tn; tx++) {
         const b = bioEn(m, tx, ty), n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2);
         const v = (hash3(tx, ty, 1, seed) * 4) | 0, X = tx * T, Y = ty * T;
-        let c = tono(b, n, v);
+        let c = b === "agua" || b === "hondo" ? tono(b, n, v) : suave(tx, ty, v);
         if (b !== "agua" && b !== "hondo") {
           const al = (xx, yy) => m.alto[Math.max(0, Math.min(MH - 1, yy)) * MW + envolver(xx, MW)];
           const pend = (al(tx - 1, ty - 1) - al(tx + 1, ty + 1)) * (b === "roca" ? 26 : 14);
-          if (pend) c = mezclaA(c, pend > 0 ? [255, 255, 255] : OSCURO, Math.min(0.28, Math.abs(pend)));
+          if (pend && b !== "lava") c = mezclaA(c, pend > 0 ? [255, 255, 255] : OSCURO, Math.min(b === "volcan" || b === "ceniza" ? 0.13 : 0.28, Math.abs(pend)));
           if (b === "roca" && al(tx, ty + 1) < 0.68 && bioEn(m, tx, ty + 1) !== "roca") c = mezclaA(c, OSCURO, 0.35); // borde del acantilado
+          const a0 = al(tx, ty);
+          if (b === "roca" && a0 > 0.745) c = mezclaA(c, n < 0.5 ? [250, 252, 255] : [150, 170, 220], Math.min(0.85, (a0 - 0.745) * 22 + (hash3(tx, ty, 7, seed) - 0.5) * 0.3)); // cumbres nevadas
+          else if (b !== "roca" && b !== "hielo" && b !== "lava" && a0 > 0.62 && a0 < 0.7) c = mezclaA(c, tono("roca", n, v), Math.min(0.5, (a0 - 0.62) * 8)); // el pie de la sierra ya es pedregoso
+          if (b !== "hielo" && b !== "lava" && a0 < 0.44 && (bioEn(m, tx, ty + 1) === "agua" || bioEn(m, tx, ty - 1) === "agua" || bioEn(m, tx + 1, ty) === "agua" || bioEn(m, tx - 1, ty) === "agua" || a0 < 0.425)) c = mezclaA(c, n < 0.5 ? [90, 110, 120] : [10, 20, 50], 0.2); // arena mojada en la orilla
         } else if (b === "agua" && ["arena", "oasis", "sal", "pradera", "cristal", "pantano"].includes(bioEn(m, tx, ty - 1))) c = mezclaA(c, [255, 255, 255], 0.25); // orilla con espuma
         const tierra = b !== "agua" && b !== "hondo";
-        if (tierra) { const pm = fbm(tx, ty, seed + 5, 5, 2); c = mezclaA(c, pm > 0.5 ? [255, 255, 255] : OSCURO, Math.min(0.12, Math.abs(pm - 0.5) * 0.3)); } // manchas grandes: el suelo no es de un solo color
+        if (tierra && b !== "lava") { const pm = fbm(tx, ty, seed + 5, 5, 2); c = mezclaA(c, pm > 0.5 ? [255, 255, 255] : OSCURO, Math.min(0.12, Math.abs(pm - 0.5) * 0.3)); } // manchas grandes: el suelo no es de un solo color
         if (crep > 0) c = mezclaA(c, hex(b === "agua" || b === "hondo" ? "#3b3f8f" : "#6b3f7a"), crep * 0.55);
         g.fillStyle = css(c); g.fillRect(X, Y, T, T);
-        if (tierra) detalleSuelo(m, g, b, n, c, tx, ty, X, Y, seed);
+        if (tierra) detalleSuelo(m, g, b, n, c, tx, ty, X, Y, seed, (x2, y2) => suave(x2, y2, v));
         for (let q = 0; q < 3; q++) { const hq = hash3(tx, ty, 10 + q, seed); g.fillStyle = css(mezclaA(c, hq < 0.5 ? [0, 0, 0] : [255, 255, 255], 0.07)); g.fillRect(X + ((hq * 97) | 0) % T, Y + ((hq * 389) | 0) % T, 1, 1); }
         const h = hash3(tx, ty, 2, seed);
         if (b === "arena" && n < 0.3 && h < 0.35) { g.fillStyle = "#f6dc8c"; g.fillRect(X + ((h * 40) | 0) % 6, Y + 3, 3, 1); }
@@ -714,7 +763,7 @@
       for (let ty = ty0; ty < ty0 + tn + 4 && ty < MH; ty++) for (let tx = tx0 - 2; tx < tx0 + tn + 2; tx++) {
         const tw = envolver(tx, MW), h = hash3(tw, ty, 50, seed); if (h > 0.5) continue;
         if (LUGARES_T.some((L) => distX(tx, L.tx, MW) < L.r * 0.7 && Math.abs(ty - L.ty) < L.r * 0.6) || cercaDeObra(tw, ty)) continue;
-        const k2 = objetoDe(bioEn(m, tw, ty), nocturnidad(tw), h, hash3(tw, ty, 51, seed));
+        const k2 = objetoEn(m, tw, ty, h, seed);
         if (k2) objs.push([k2, tx * T + 4 + (((h * 977) | 0) % 3) - 1, ty * T + 7]);
       }
       objs.sort((a, b) => a[2] - b[2]);
@@ -761,7 +810,7 @@
       for (let ty = ty0; ty < ty0 + tn && ty < MH; ty++) for (let tx = tx0; tx < tx0 + tn; tx++) {
         const h = hash3(tx, ty, 50, seed); if (h > 0.5) continue;
         if (LUGARES_T.some((L) => distX(tx, L.tx, MW) < L.r * 0.7 && Math.abs(ty - L.ty) < L.r * 0.6) || cercaDeObra(tx, ty)) continue;
-        const k2 = objetoDe(bioEn(m, tx, ty), nocturnidad(tx), h, hash3(tx, ty, 51, seed));
+        const k2 = objetoEn(m, tx, ty, h, seed);
         if (k2) out.push([k2, tx * T + 4 + (((h * 977) | 0) % 3) - 1, ty * T + 7]);
       }
       listas.set(k, out); if (listas.size > 400) listas.delete(listas.keys().next().value);
@@ -775,7 +824,7 @@
       const K = 2, cv = document.createElement("canvas"); cv.width = MW * K; cv.height = MH * K;
       const g = cv.getContext("2d"), img = g.createImageData(cv.width, cv.height), d = img.data;
       const ponPx = (x, y, c) => { const i = (y * cv.width + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
-      const colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", arbolS: "#d04fa0", burbuja: "#b8ff3a", espira: "#f4a084", setaA: "#3fd0ff", rocaV: "#2c2632", conoV: "#ff6a1a", pino: "#e8f6ff" };
+      const colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", arbolS: "#d04fa0", burbuja: "#b8ff3a", espira: "#f4a084", setaA: "#3fd0ff", rocaV: "#2c2632", conoV: "#ff6a1a", troncoQ: "#2a2226", pino: "#e8f6ff" };
       for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
         const b = bioEn(m, tx, ty), n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2);
         for (let q = 0; q < 4; q++) {
@@ -784,7 +833,7 @@
           ponPx(tx * K + (q & 1), ty * K + (q >> 1), c);
         }
         const h = hash3(tx, ty, 50, seed);
-        if (h <= 0.5) { const o = objetoDe(b, n, h, hash3(tx, ty, 51, seed)); if (o) ponPx(tx * K, ty * K, hex(colObj[o] || "#ffffff")); }
+        if (h <= 0.5) { const o = objetoEn(m, tx, ty, h, seed); if (o) ponPx(tx * K, ty * K, hex(colObj[o] || "#ffffff")); }
       }
       g.putImageData(img, 0, 0);
       for (const L of LUGARES_T) { g.fillStyle = L.id === "palacio" ? "#ffd23f" : "#f2ead2"; g.fillRect(L.tx * K - 6, L.ty * K - 4, 12, 8); }
@@ -1177,7 +1226,7 @@
     }
     const mapa = generar(semilla);
     // ── dónde va cada obra: siempre en tierra firme y sin pisar otra (si su hueco cae en el agua, se busca otro cerca) ──
-    const firme = (x, y) => { const b = bioEn(mapa, Math.floor(envolver(x, PW) / T), Math.floor(y / T)); return b !== "agua" && b !== "hondo" && b !== "roca"; };
+    const firme = (x, y) => { const b = bioEn(mapa, Math.floor(envolver(x, PW) / T), Math.floor(y / T)); return b !== "agua" && b !== "hondo" && b !== "roca" && b !== "lava"; };
     const ocupado = [];
     const rectsDe = (id, cx, cy, m = 5) => { const R = solidosDe(id); return (R.length ? R : [[-20, -20, 20, 8]]).map(([a, b, c, d]) => ({ cx, x0: a - m, y0: cy + b - m, x1: c + m, y1: cy + d + m })); };
     const choca = (r) => ocupado.some((o) => { let dx = o.cx - r.cx; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW; return dx + o.x0 < r.x1 && dx + o.x1 > r.x0 && o.y0 < r.y1 && o.y1 > r.y0; });
