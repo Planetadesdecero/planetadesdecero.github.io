@@ -95,6 +95,7 @@
       const i = y * MW + x, lejos = y >= MH0, polo = lejos ? MH - 1 - y : Math.min(y, MH0 - 1 - y);
       let e = fbm(x, y, seed, 150, 6), suyo = null;
       for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx, MW), (y - L.ty) * 1.25); if (d < L.r) { e = Math.max(e, 0.5 + 0.1 * (1 - d / L.r)); if (FORZADO[L.id] && d < L.r * 0.9) suyo = FORZADO[L.id]; } if (PLANO[L.id] && d < L.r * 1.5) e = Math.min(e, 0.6 + 0.3 * Math.max(0, d / L.r - 1)); } // donde va una ciudad, sin peñascos en medio
+      { const P0 = LUGARES_T[0], dx = distX(x, P0.tx, MW) / 27, dy = y - P0.ty, d = Math.max(dx, dy > 0 ? dy / 63 : -dy / 22), k = d < 1 ? 1 : d < 1.35 ? 1 - (d - 1) / 0.35 : 0; if (k) e += (Math.max(0.47, Math.min(0.6, e)) - e) * sm(k); } // y hacia el sur, llano para que quepan todos
       let vd = 9, vsombra = 0; // distancia (0 = cráter, 1 = fin de la ceniza) al volcán más cercano
       if (lejos) for (const V of VOLCANES) { const d = Math.hypot(distX(x, V.tx, MW), (y - V.ty) * 1.2) * (0.72 + 0.56 * fbm(x + 1500, y, seed + 123, 24, 3)) / V.r; if (d < vd) vd = d; }
       if (vd < 1) e = Math.max(e, 0.47) + 0.3 * (1 - vd) - (vd < 0.14 ? 0.12 * (1 - vd / 0.14) : 0); // el monte, con su cráter hundido
@@ -309,7 +310,10 @@
   // Edificios de cada lugar, con volumen: cara delantera, tejado claro arriba, lado derecho en sombra y sombra en el suelo.
   // De campamento a imperio: con los habitantes apuntados, las tiendas de los dos campamentos pasan a casas de madera (10),
   // pueblo de piedra con plaza empedrada (30), villa con torre del reloj (75) y ciudad amurallada (150). crear() lo fija.
-  let NIVEL_PUEBLO = 0; const nivelPueblo = (n) => (n >= 150 ? 4 : n >= 75 ? 3 : n >= 30 ? 2 : n >= 10 ? 1 : 0);
+  let NIVEL_PUEBLO = 0; const nivelPueblo = (n) => (n >= 300 ? 5 : n >= 150 ? 4 : n >= 75 ? 3 : n >= 30 ? 2 : n >= 10 ? 1 : 0);
+  // Las eras (22-12, el creador: «la idea es que acabe siendo un imperio futurista»): 2 pueblo de piedra (30), 3 industria (75),
+  // 4 ciudad de neón (150), 5 imperio espacial (300). Cambian casas, calles, muralla, palacio y transporte; lo votado se queda.
+  const NEONES = ["#5af0ff", "#ff5ad8", "#9b7bff", "#ffd23f", "#5affa8"];
   let TESORO = 0; // monedas del Tesoro Imperial (likes): el montón junto al palacio (crear() lo fija)
   let ALIEN_FASE = 1; // la base alien crece un paso cada día real desde su llegada (crear() la fija)
   const faseAlien = (estado, hora) => { const d0 = Date.parse((estado.aliens_desde || "2026-12-22") + "T00:00:00"); return Math.max(1, Math.floor((Date.now() - d0) / 864e5) + 1); };
@@ -348,12 +352,31 @@
       if (piedra) { r(dx - 6, dy - 11, 3, 3, "#120c20"); r(dx - 6, dy - 11, 2, 2, v); r(dx + 4, dy - 11, 3, 3, "#120c20"); r(dx + 4, dy - 11, 2, 2, v); }
       r(dx + 5, dy - h - 8, 3, 5, tonos(pared)[1]); r(dx + 5, dy - h - 8, 3, 1, "#120c20"); // chimenea
     };
+    // la casa de un vecino en cada era; todas ocupan la misma parcela
+    const casaEra = (dx, dy) => { const E = NIVEL_PUEBLO, q = Math.abs(((x + dx) * 7 + (y + dy) * 13) | 0), neon = NEONES[q % 5], n2 = NEONES[(q + 2) % 5];
+      if (E === 2) return casita(dx, dy, true, nocturnidad(Math.floor(envolver(x + dx, PW) / T)) > 0.7);
+      if (E === 3) { // industria: ladrillo, ventanal, tejado de chapa en sierra, tubería y chimenea
+        const h2 = Math.floor(hash3(x + dx, y + dy, 61, 1) * 6), c = ["#a85f48", "#8f6a5a", "#7a7284"][h2 % 3], t = tonos(c), H = 13 + (h2 % 2) * 4; sombra(dx - 9, dy, 20, 6); caja(dx - 8, dy, 16, H, 4, c, "#5a6478");
+        for (let j = 2; j < H; j += 3) for (let i = (j % 2) * 2; i < 15; i += 5) r(dx - 7 + i, dy - j, 3, 1, t[1]);
+        for (let k = 0; k < 3; k++) { r(dx - 8 + k * 6, dy - H - 5, 5, 1, "#1b1530"); r(dx - 8 + k * 6, dy - H - 4, 5, 3, "#8a94a8"); r(dx - 8 + k * 6, dy - H - 4, 1, 3, "#c8d0e0"); r(dx - 4 + k * 6, dy - H - 4, 1, 3, "#4a5266"); }
+        r(dx - 7, dy - H + 2, 9, 5, "#1b1530"); for (let i = 0; i < 4; i++) r(dx - 6 + i * 2, dy - H + 3, 1, 3, i % 2 ? "#ffb84a" : "#ffe08a"); luz(dx - 2, dy - H + 4, 13, "#ffb23f");
+        r(dx + 2, dy - 6, 5, 6, "#1b1530"); r(dx + 3, dy - 5, 3, 5, "#4a5266"); r(dx + 5, dy - 3, 1, 1, "#ffd23f"); cilindro(g, x + dx + 9, y + dy - H - 9, 3, H + 8, "#7a7f8e"); r(dx + 9, dy - H - 9, 3, 1, "#c42a3f"); r(dx - 10, dy - 9, 2, 9, "#6a4a3a"); r(dx - 10, dy - 9, 1, 9, "#b07a50"); return; }
+      if (E === 4) { // neón: torre de cristal oscuro con las aristas encendidas, ventanas de colores y cartel
+        const H = 21 + (q % 3) * 4, W2 = 16; sombra(dx - 9, dy, 20, 9); r(dx - 10, dy, 21, 2, "#1a1838"); caja(dx - 8, dy, W2, H, 5, ["#26325a", "#2e2a58", "#1f3a52"][q % 3], "#4a5a90");
+        for (let j = 0; j * 4 < H - 6; j++) for (let i = 0; i < 4; i++) { const v = hash3(q + i, j, 60, 1); r(dx - 6 + i * 3, dy - H + 3 + j * 4, 2, 2, v < 0.22 ? "#141a38" : v < 0.62 ? neon : v < 0.84 ? "#fff3c0" : n2); }
+        r(dx - 8, dy - H, 1, H, neon); r(dx + 7, dy - H, 1, H, neon); r(dx - 8, dy - H, W2, 1, "#ffffff"); r(dx - 2, dy - 5, 4, 5, "#0c0a20"); r(dx - 2, dy - 6, 4, 1, n2);
+        r(dx + 9, dy - H + 3, 4, 12, "#0c0a20"); for (let k = 0; k < 3; k++) r(dx + 10, dy - H + 4 + k * 4, 2, 2, n2); r(dx - 4, dy - H - 10, 1, 6, "#8a94b8"); r(dx - 4, dy - H - 11, 1, 1, "#ff4a5a");
+        luz(dx, dy - H / 2, 26, neon); luz(dx + 11, dy - H + 8, 12, n2); luz(dx, dy, 14, neon); return; }
+      // imperio espacial: aguja blanca por tramos, bandas doradas, cristal cian y un anillo que flota
+      const H = 3; sombra(dx - 10, dy, 22, 9); r(dx - 11, dy, 23, 2, "#8a94b8"); r(dx - 11, dy, 23, 1, "#ffffff"); caja(dx - 8, dy, 16, 11, 4, "#d5deef", "#ffffff"); caja(dx - 6, dy - 11, 12, 9, 3, "#c3cfe6", "#ffffff"); caja(dx - 3, dy - 20, 7, 7, 2, "#d5deef", "#ffffff");
+      r(dx - 8, dy - 11, 16, 1, "#ffd23f"); r(dx - 6, dy - 20, 12, 1, "#ffd23f"); for (const [a, b, w2] of [[-6, -8, 12], [-4, -17, 8], [-1, -25, 3]]) { r(dx + a, dy + b, w2, 3, "#0f4a6a"); r(dx + a, dy + b, w2, 1, "#aef8ff"); r(dx + a, dy + b + 1, w2, 1, "#3fd8f0"); }
+      r(dx - 1, dy - 4, 3, 4, "#0f2a4a"); r(dx, dy - 37, 1, 9, "#ffffff"); r(dx, dy - 38, 1, 1, neon);
+      for (let k = 0; k < 40; k++) { const a = k / 40 * 6.283, yy = Math.round(Math.sin(a) * 3); if (yy < 0 && Math.abs(Math.cos(a)) < 0.4) continue; r(Math.round(dx + Math.cos(a) * 9), dy - 29 + yy, 1, 1, neon); }
+      luz(dx, dy - 29, 18, neon); luz(dx, dy - 7, 16, "#5af0ff"); };
     const empedrado = (rx, ry, c1, c2) => { for (let k = 0; k < 260; k++) { const a = hash3(k, 1, 140, 1) * 6.283, d = Math.sqrt(hash3(k, 2, 140, 1)); r(Math.round(Math.cos(a) * d * rx), Math.round(Math.sin(a) * d * ry) + 8, 3, 2, k % 3 ? c1 : c2); } };
     const pueblo = (sitios, noche, tiendaDe) => { const N = NIVEL_PUEBLO;
-      if (N >= 2) empedrado(58, 34, noche ? "rgba(120,110,170,.5)" : "rgba(190,170,140,.6)", noche ? "rgba(70,60,110,.5)" : "rgba(150,130,100,.6)");
-      [...sitios.entries()].sort((a, b) => a[1][1] - b[1][1]).forEach(([i, [a, b]]) => { if (N >= 2 || (N === 1 && i % 2 === 0)) casita(a, b, N >= 3 || (N === 2 && i % 2 === 0), noche); else tiendaDe(a, b, i); });
-      if (N >= 3) { const c = noche ? "#5a5480" : "#cfc6b8"; sombra(-70, -22, 12, 6); caja(-74, -22, 10, 30, 4, c, noche ? "#2a2248" : "#b0483a"); r(-72, -46, 6, 6, "#120c20"); r(-71, -45, 4, 4, "#fff6d8"); r(-69, -44, 1, 2, "#120c20"); luz(-69, -43, 9, "#fff6d8"); } // torre del reloj
-      if (N >= 4) for (let k = 0; k < 44; k++) { const a = (k / 44) * 6.283, px = Math.round(Math.cos(a) * 84), py = Math.round(Math.sin(a) * 50) + 6; if (Math.abs(Math.cos(a)) < 0.12) continue; caja(px - 3, py, 7, 5, 2, noche ? "#4a4570" : "#b8b0a0"); if (k % 4 === 0) r(px - 1, py - 8, 3, 2, noche ? "#6a6590" : "#d8d0c0"); } // muralla
+      if (N === 2) empedrado(58, 34, noche ? "rgba(120,110,170,.5)" : "rgba(190,170,140,.6)", noche ? "rgba(70,60,110,.5)" : "rgba(150,130,100,.6)");
+      [...sitios.entries()].sort((a, b) => a[1][1] - b[1][1]).forEach(([i, [a, b]]) => { if (N >= 3) casaEra(a, b); else if (N >= 2 || (N === 1 && i % 2 === 0)) casita(a, b, N >= 3 || (N === 2 && i % 2 === 0), noche); else tiendaDe(a, b, i); });
     };
     const cupula = (dx, dy) => { sombra(dx - 6, dy, 18, 5); caja(dx - 9, dy, 18, 5, 2, "#d9cba3"); esfera(g, x + dx, y + dy - 6, 8, 7, "#efe6cf", 5, { mitad: true }); r(dx - 1, dy - 5, 3, 5, "#1f8a9a"); r(dx, dy - 4, 1, 4, "#2fc9d0"); r(dx - 1, dy - 15, 2, 2, "#2fc9d0"); };
     const panel = (dx, dy) => { r(dx - 1, dy - 2, 2, 3, "#5a5a6a"); const t = tonos("#2a4f8e"); r(dx - 6, dy - 7, 12, 5, t[0]); for (let k = 0; k < 3; k++) r(dx - 5 + k, dy - 6 + k, 10, 1, t[3 - k]); r(dx - 5, dy - 6, 1, 1, "#ffffff"); };
@@ -478,6 +501,10 @@
         cinta(); monton(INDUSTRIA.ensambladora.col, 6); break;
       }
       case "palacio": {
+        if (NIVEL_PUEBLO >= 5) { // el palacio flota: sombra abajo, islote de roca y metal con motores encendidos
+          for (let j = -8; j <= 8; j++) { const w = Math.round(Math.sqrt(1 - (j / 9) ** 2) * 56); g.fillStyle = "rgba(10,6,24,.32)"; g.fillRect(x - w, y + 8 + j, w * 2, 1); }
+          y -= 16; for (let k = 0; k < 12; k++) { const w = 54 - Math.round((k / 12) ** 1.6 * 34); r(-w, 6 + k, w * 2, 1, k < 2 ? "#ffd23f" : k < 4 ? "#c3cfe6" : k % 3 ? "#5a6694" : "#46507c"); r(-w, 6 + k, 3, 1, "#e8f0ff"); }
+          for (const a of [-30, 0, 30]) { r(a - 4, 17, 8, 3, "#5af0ff"); r(a - 2, 20, 4, 5, "rgba(174,248,255,.7)"); luz(a, 20, 26, "#5af0ff"); } }
         if (TESORO > 0) { // 💰 el Tesoro Imperial: un cofre abierto y un montón de monedas que crece con los «me gusta»
           const bx = 70, by = 14, N = Math.sqrt(TESORO), W2 = 11, H2 = 9; // W2 = medio ancho del cofre, H2 = alto de la caja
           const M1 = "#9a5f2e", M2 = "#7d4822", M3 = "#5c3216", BORDE = "#1c0f0a", HI = "#8d93a3", HO = "#4b4f5e", ORO = ["#7a4a08", "#c98a14", "#ffc933", "#fff3a8"];
@@ -514,6 +541,30 @@
         sombra(-44, 8, 92, 10);
         caja(-44, 8, 88, 6, 4, "#4a3f6a", "#6a5a8f");
         for (let i = 0; i < 3; i++) caja(-10 + i * 1, 14 + i * 2, 20 - i * 2, 2, 1, "#5a4a8a");
+        // el palacio crece por detrás con las eras; el de siempre queda delante, como casco antiguo. Mitad día, mitad noche
+        { const E = NIVEL_PUEBLO, cri = (dx, dy, w, h, c, a, b, paso = 3) => { for (let j = 0; j * 4 < h - 4; j++) for (let i = 0; i * paso < w - 3; i++) { const v = hash3(dx + i, j, 160, 1); r(dx + 2 + i * paso, dy - h + 2 + j * 4, paso - 1, 2, v < 0.25 ? c : v < 0.7 ? a : b); } };
+          if (E === 2 || E === 3) { // pueblo: torreón partido en dos y cuatro torres de piedra; en la industria, con chapa, chimeneas, reloj y focos
+            for (const [a, w, h, c, tj, v] of [[-46, 11, 50, "#d9cdb0", "#d4af37", "#7ad7ff"], [-33, 10, 66, "#efe6cf", "#d4af37", "#7ad7ff"], [23, 10, 66, "#3d2f6b", "#8a5ac0", "#c06bff"], [35, 11, 50, "#33285a", "#6a3fa0", "#c06bff"]]) {
+              torre(a, -6, w, h, c); for (let k = 10; k < h; k += 9) r(a, -6 - k, w, 1, tonos(c)[1]); r(a, -6 - h, w, 2, tj);
+              if (E === 2) { cono(g, x + a + w / 2, y - 6 - h, w + 4, 12, tj); r(a + w / 2 - 1, -h - 26, 1, 8, "#8a7a6a"); r(a + w / 2, -h - 26, 5, 3, a < 0 ? "#c42a3f" : "#8a5ac0"); }
+              else { esfera(g, x + a + w / 2, y - 6 - h, w / 2 + 1, 6, a < 0 ? "#c98a4a" : "#5a8a8a", 4, { mitad: true }); r(a, -30, w, 2, "#5a6478"); r(a, -30, w, 1, "#9aa4b8"); }
+              r(a + w / 2 - 1, -h + 6, 2, 5, "#120c20"); r(a + w / 2 - 1, -h + 7, 2, 3, v); luz(a + w / 2, -h + 8, 9, v); }
+            caja(-17, -18, 17, 62, 0, "#efe6cf", "#d4af37"); caja(0, -18, 17, 62, 5, "#3a2f60", "#6a3fa0"); for (let k = 0; k < 6; k++) { r(-17 + k * 3, -83, 2, 3, "#d4af37"); r(1 + k * 3, -83, 2, 3, "#8a5ac0"); }
+            for (let k = 26; k < 78; k += 6) { r(-17, -k, 17, 1, "#c9bd9a"); r(0, -k, 17, 1, "#2a2148"); } ventanas(-14, -72, 3, 5, "#7ad7ff"); ventanas(4, -72, 3, 5, "#c06bff", "#9b6bff");
+            if (E === 2) { cono(g, x, y - 80, 20, 14, "#d4af37"); r(0, -102, 1, 9, "#ffd23f"); r(1, -102, 8, 4, "#c42a3f"); }
+            else { esfera(g, x, y - 80, 13, 11, "#c98a4a", 6, { mitad: true }); r(0, -99, 1, 9, "#c8d0e0"); r(0, -100, 1, 1, "#ff4a5a"); esfera(g, x, y - 62, 7, 7, "#fff3c0", 1); r(0, -67, 1, 6, "#120c20"); r(0, -62, 4, 1, "#120c20"); luz(0, -62, 18, "#ffe08a");
+              for (const a of [-52, 48]) { cilindro(g, x + a, y - 62, 5, 64, "#8f5a4a"); for (const k of [14, 30, 46]) r(a, -k, 5, 1, "#5a6478"); r(a, -62, 5, 2, "#c42a3f"); for (let k = 0; k < 5; k++) esfera(g, x + a + 3 + k * 3, y - 67 - k * 5, 2 + k * 0.7, 2 + k * 0.6, "#a8a2b4", k, { contorno: false }); }
+              for (const [a, d] of [[-28, -1], [28, 1]]) for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(255,240,180,${0.2 * (1 - k / 40)})`; g.fillRect(x + a + d * k - k * 0.22, y - 76 - k, 3 + k * 0.45, 1); } } }
+          if (E === 4) { // neón: rascacielos de cristal con las aristas encendidas, puentes de luz y pista de aterrizaje
+            for (const [a, w, h, c, n2] of [[-50, 14, 66, "#24507a", "#5af0ff"], [35, 14, 66, "#4a2470", "#ff5ad8"], [-34, 14, 96, "#1f4468", "#5af0ff"], [19, 14, 96, "#3d1f62", "#ff5ad8"]]) { caja(a, -4, w, h, 4, c, tonos(c)[3]); cri(a, -4, w, h, "#101a34", n2, "#fff3c0"); r(a, -4 - h, 1, h, n2); r(a + w - 1, -4 - h, 1, h, n2); r(a, -4 - h, w, 1, "#ffffff"); r(a + 6, -h - 16, 1, 9, "#c8d0ff"); r(a + 6, -h - 17, 1, 1, "#ff4a5a"); luz(a + w / 2, -h / 2, 34, n2); }
+            caja(-17, -10, 17, 124, 0, "#1c4a72", "#5af0ff"); caja(0, -10, 17, 124, 6, "#43206a", "#ff5ad8"); cri(-17, -10, 17, 100, "#0f1c38", "#5af0ff", "#e8fbff"); cri(0, -10, 17, 100, "#1c0f38", "#ff5ad8", "#ffe0f8");
+            r(-17, -134, 1, 124, "#5af0ff"); r(16, -134, 1, 124, "#ff5ad8"); r(-1, -134, 2, 124, "#ffffff"); r(-12, -127, 24, 14, "#0c0a20"); for (const [a, b, w, h] of [[-9, -124, 3, 8], [6, -124, 3, 8], [-9, -118, 18, 3], [-2, -125, 4, 8]]) r(a, b, w, h, "#ffd23f"); // la corona, en pantalla
+            for (const k of [44, 74]) { r(-36, -k, 72, 2, "#0c0a20"); r(-36, -k, 72, 1, "#aef8ff"); } luz(0, -120, 46, "#ffd23f"); luz(-16, -80, 46, "#5af0ff"); luz(16, -80, 46, "#ff5ad8"); }
+          if (E >= 5) { // imperio espacial: agujas blancas y doradas por tramos, anillos y la gran aguja del trono
+            const aguja = (a, h, w, n2) => { let b = -6, k = 0; while (w >= 4 && b > -h) { const hh = Math.max(10, Math.round(h * 0.3 - k * 3)); caja(a - (w >> 1), b, w, hh, 3, k % 2 ? "#c3cfe6" : "#dbe4f4", "#ffffff"); r(a - (w >> 1), b - hh, w, 2, "#ffd23f"); for (let q = 5; q < hh - 3; q += 6) { r(a - (w >> 1) + 1, b - q, w - 2, 2, "#0f4a6a"); r(a - (w >> 1) + 1, b - q, w - 2, 1, n2); } b -= hh; w -= 4; k++; } r(a, b - 14, 1, 14, "#ffffff"); r(a, b - 15, 1, 2, n2); luz(a, b - 8, 22, n2); return b; };
+            const aro = (a, b, rx, ry, c) => { for (let k = 0; k < rx * 8; k++) { const q = k / (rx * 8) * 6.283, yy = Math.sin(q) * ry; if (yy < 0 && Math.abs(Math.cos(q)) < 0.3) continue; r(Math.round(a + Math.cos(q) * rx), Math.round(b + yy), 1, 1, c); } };
+            for (const [a, h, w, n2] of [[-46, 60, 14, "#5af0ff"], [46, 60, 14, "#ff9ae8"], [-29, 92, 16, "#5af0ff"], [29, 92, 16, "#ff9ae8"]]) { const b = aguja(a, h, w, n2); aro(a, b + 8, w * 0.7, 3, n2); }
+            const b = aguja(0, 112, 30, "#aef8ff"); aro(0, b + 34, 26, 7, "#ffd23f"); aro(0, b + 35, 26, 7, "#fff3a8"); aro(0, b + 16, 18, 5, "#5af0ff"); luz(0, -90, 60, "#5af0ff"); luz(0, b + 30, 50, "#ffd23f"); } }
         // dos alas: la del día (blanca y dorada) y la de la noche (oscura y violeta)
         caja(-38, 2, 36, 26, 5, "#efe6cf", "#d4af37"); caja(2, 2, 36, 26, 5, "#3a2f60", "#6a3fa0");
         ventanas(-34, -18, 4, 8, "#7ad7ff"); ventanas(6, -18, 4, 8, "#c06bff", "#9b6bff");
@@ -548,6 +599,9 @@
         r(-3, 2, 6, 24, "#9a1c30"); r(-3, 2, 1, 24, "#d4af37"); r(2, 2, 1, 24, "#d4af37"); for (let k = 4; k < 26; k += 4) r(-2, k, 4, 1, "#b8283f");
         [[-30, 18], [30, 18]].forEach(([a, b]) => { cilindro(g, x + a - 4, y + b - 3, 8, 4, "#8a7a6a"); esfera(g, x + a, y + b - 7, 5, 5, "#3f8f4a", 4); r(a - 1, b - 11, 2, 1, "#8fdc7a"); });
         farol(-14, 24); farol(14, 24);
+        if (NIVEL_PUEBLO >= 4) { // las aristas del palacio, encendidas, y una corona de luz encima
+          for (const [a, b, w2, h2, c] of [[-39, -26, 1, 28, "#5af0ff"], [33, -26, 1, 28, "#ff5ad8"], [-39, 2, 73, 1, "#5af0ff"], [-29, -52, 1, 23, "#ffd23f"], [-15, -52, 1, 23, "#ffd23f"], [16, -52, 1, 23, "#ff5ad8"], [30, -52, 1, 23, "#ff5ad8"], [-8, -38, 1, 39, "#5af0ff"], [10, -38, 1, 39, "#ff5ad8"]]) r(a, b, w2, h2, c);
+          luz(-40, -10, 26, "#5af0ff"); luz(40, -10, 26, "#ff5ad8"); }
         luz(-22, -58, 14, "#ffd23f"); luz(22, -60, 22, "#9b6bff"); luz(0, -30, 12, "#ff4a5a");
         for (let i = -3; i <= 3; i++) r(i * 10 - 4, 26, 8, 1, "#5a4a8a");
         break;
@@ -589,6 +643,7 @@
         r(-18, -4, 4, 4, "#8a5a2b"); r(-18, -4, 4, 1, "#b08e62"); break;
       case "muro": { // tramo de piedra con volumen: sombra, cara de sillares, adarve por arriba y almenas; sigue la curva del anillo
         const { bx, by } = L.o, H = 13, p = 3, len = Math.hypot(bx, by) || 1, ux = bx / len, uy = by / len;
+        if (NIVEL_PUEBLO >= 4) { const N = NIVEL_PUEBLO > 4 ? "255,210,90" : "90,240,255"; for (let d = 0; d <= len; d++) { const px = Math.round(ux * d), py = Math.round(uy * d); r(px, py - 3, 2, 5, "#1a1838"); r(px, py - 3, 2, 1, "#6a78b0"); for (let h = 4; h < 24; h++) { g.fillStyle = `rgba(${N},${(h % 5 === 0 ? 0.55 : 0.2) * (1 - h / 40)})`; g.fillRect(x + px, y + py - h, 1, 1); } r(px, py - 24, 1, 1, `rgb(${N})`); } luz(bx / 2, by / 2 - 12, 20, `rgb(${N})`.replace(/rgb\((\d+),(\d+),(\d+)\)/, (_, a, b2, c) => "#" + [a, b2, c].map((v) => Number(v).toString(16).padStart(2, "0")).join(""))); break; }
         const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x + pts[0][0], y + pts[0][1]); for (const [a, b] of pts.slice(1)) g.lineTo(x + a, y + b); g.closePath(); g.fill(); };
         poly([[0, 1], [bx, by + 1], [bx + 6, by - 2], [6, -2]], "rgba(10,6,24,.3)"); // sombra en el suelo
         poly([[-1, 1], [bx + 1, by + 1], [bx + 1 + p, by - H - p - 1], [-1 + p, -H - p - 1]], "#241c38"); poly([[-1, 1], [bx + 1, by + 1], [bx + 1, by - H - 1], [-1, -H - 1]], "#241c38"); // contorno
@@ -603,6 +658,7 @@
           g.fillStyle = "#241c38"; g.fillRect(mx - 1, my - 4, 4, 5); g.fillStyle = cara; g.fillRect(mx, my - 3, 2, 3); g.fillStyle = "#e4ddf6"; g.fillRect(mx, my - 3, 2, 1); g.fillStyle = "#6a6088"; g.fillRect(mx + 2, my - 3, 1, 3); }
         break; }
       case "torre_muro": { // torre redonda en píxeles nítidos: bandas de luz a sombra, sillares, almenas, aspilleras y banderín
+        if (NIVEL_PUEBLO >= 4) { const c = NIVEL_PUEBLO > 4 ? "#ffd23f" : "#5af0ff"; sombra(-6, 1, 14, 6); caja(-6, 1, 12, 5, 3, "#3a4270", "#6a78b0"); cilindro(g, x - 3, y - 30, 6, 28, "#5a6694"); for (let k = 0; k < 4; k++) r(-3, -9 - k * 6, 6, 1, c); esfera(g, x, y - 33, 4, 4, c, 3, { contorno: false }); luz(0, -33, 30, c); break; } // pilón del escudo
         sombra(-8, 1, 18, 7); const H = 26, cols = ["#e4ddf6", "#cfc7e6", "#bdb4d8", "#b0a7cc", "#a59cc2", "#978eb6", "#8a81aa", "#7c7398", "#6e6588", "#5f5778"];
         r(-8, -H - 1, 16, H + 2, "#241c38"); // contorno
         r(-7, -H, 2, H, "#bdb4d8"); r(-5, -H, 3, H, "#e4ddf6"); r(-2, -H, 5, H, "#c4bbdc"); r(3, -H, 3, H, "#a59cc2"); r(6, -H, 1, H, "#857ca4"); // bandas planas: luz, medio, sombra
@@ -645,15 +701,15 @@
       case "casa_obra": sombra(-8, 0, 18, 5); caja(-8, 0, 16, 7, 4, "#b08e62", "#8a6a4a"); r(-2, -6, 4, 6, "#3a2a20");
         r(-10, -14, 1, 14, "#d9b47a"); r(9, -14, 1, 14, "#d9b47a"); r(-10, -14, 20, 1, "#d9b47a"); r(-7, -12, 1, 4, "#7a5230"); r(-3, -15, 1, 6, "#7a5230"); r(2, -15, 1, 6, "#7a5230"); r(6, -12, 1, 4, "#7a5230");
         cilindro(g, x + 12, y + 3, 8, 2, "#6a4528"); r(-16, 0, 4, 3, "#6a4528"); r(-16, -1, 4, 1, "#d9b47a"); break;
-      case "cabana": sombra(-8, 0, 18, 5); caja(-8, 0, 16, 10, 4, "#b08e62", (x + y) % 3 ? "#8a3f2a" : "#3f6a3a"); r(-8, -4, 16, 1, "#8a6a4a"); r(-2, -6, 4, 6, "#3a2a20"); r(4, -8, 3, 3, "#ffd76b");
+      case "cabana": if (NIVEL_PUEBLO >= 2) { casaEra(0, 0); break; } sombra(-8, 0, 18, 5); caja(-8, 0, 16, 10, 4, "#b08e62", (x + y) % 3 ? "#8a3f2a" : "#3f6a3a"); r(-8, -4, 16, 1, "#8a6a4a"); r(-2, -6, 4, 6, "#3a2a20"); r(4, -8, 3, 3, "#ffd76b");
         r(-15, 0, 4, 3, "#6a4528"); r(-15, -1, 4, 1, "#d9b47a"); break;
       // ── la ciudad que crece sola con los habitantes: tiendas → casas → edificios ──
       case "tienda_dia": tienda(0, 0, (x + y) % 2 ? "#f2ead2" : "#e8c070", "#c98c2e"); break;
       case "tienda_noche": tienda(0, 0, (x + y) % 2 ? "#3b2a5a" : "#2a3f6a", "#6a3fa0"); break;
-      case "casa_dia": sombra(-8, 0, 18, 5); caja(-8, 0, 16, 11, 4, "#e8d9b0", (x + y) % 3 ? "#c9662f" : "#2f8f9f"); r(-2, -6, 4, 6, "#3a2a20"); r(4, -9, 3, 3, "#7ad7ff"); break;
-      case "casa_noche": sombra(-8, 0, 18, 5); caja(-8, 0, 16, 11, 4, "#4a3f6a", (x + y) % 3 ? "#6a3fa0" : "#2a5f8e"); r(-2, -6, 4, 6, "#120c20"); r(4, -9, 3, 3, "#ffd76b"); luz(5, -8, 8, "#ffcf5a"); break;
-      case "bloque_dia": sombra(-9, 0, 20, 7); caja(-9, 0, 18, 22 + ((x * 7 + y) % 3) * 6, 5, (x + y) % 2 ? "#efe6cf" : "#d9d2c0", "#c9662f"); ventanas(-6, -18, 3, 5, "#7ad7ff"); ventanas(-6, -9, 3, 5, "#7ad7ff"); break;
-      case "bloque_noche": sombra(-9, 0, 20, 7); caja(-9, 0, 18, 22 + ((x * 7 + y) % 3) * 6, 5, (x + y) % 2 ? "#3a2f60" : "#2a2650", "#6a3fa0"); ventanas(-6, -18, 3, 5, "#ffd76b", "#ffcf5a"); ventanas(-6, -9, 3, 5, "#c06bff"); break;
+      case "casa_dia": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } sombra(-8, 0, 18, 5); caja(-8, 0, 16, 11, 4, "#e8d9b0", (x + y) % 3 ? "#c9662f" : "#2f8f9f"); r(-2, -6, 4, 6, "#3a2a20"); r(4, -9, 3, 3, "#7ad7ff"); break;
+      case "casa_noche": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } sombra(-8, 0, 18, 5); caja(-8, 0, 16, 11, 4, "#4a3f6a", (x + y) % 3 ? "#6a3fa0" : "#2a5f8e"); r(-2, -6, 4, 6, "#120c20"); r(4, -9, 3, 3, "#ffd76b"); luz(5, -8, 8, "#ffcf5a"); break;
+      case "bloque_dia": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } sombra(-9, 0, 20, 7); caja(-9, 0, 18, 22 + ((x * 7 + y) % 3) * 6, 5, (x + y) % 2 ? "#efe6cf" : "#d9d2c0", "#c9662f"); ventanas(-6, -18, 3, 5, "#7ad7ff"); ventanas(-6, -9, 3, 5, "#7ad7ff"); break;
+      case "bloque_noche": if (NIVEL_PUEBLO >= 3) { casaEra(0, 0); break; } sombra(-9, 0, 20, 7); caja(-9, 0, 18, 22 + ((x * 7 + y) % 3) * 6, 5, (x + y) % 2 ? "#3a2f60" : "#2a2650", "#6a3fa0"); ventanas(-6, -18, 3, 5, "#ffd76b", "#ffcf5a"); ventanas(-6, -9, 3, 5, "#c06bff"); break;
       case "ruinas":
         [[-30, -10], [-18, -14], [-6, -16], [6, -16], [18, -14]].forEach(([a, b], i) => objeto(g, i % 2 ? "columnaRota" : "columna", x + a, y + b, luces));
         sombra(-14, 22, 28, 6); caja(-14, 22, 28, 16, 4, "#4a4566", "#6a6585"); r(-9, 9, 18, 12, "#1a1528"); r(-2, 12, 4, 4, "#5fe8ff"); r(-1, 13, 1, 1, "#ffffff"); luz(0, 14, 18, "#5fe8ff"); // puerta sellada
@@ -716,9 +772,9 @@
       case "tienda_dia": case "tienda_noche": return [TIENDA(0, 0)];
       case "cimientos": return [[-10, -7, 10, 5]];
       case "crater": return [[-20, -8, 20, 8]];
-      case "casa_obra": case "cabana": return [CAJA(-8, 0, 16, 10, 4)];
-      case "casa_dia": case "casa_noche": return [CAJA(-8, 0, 16, 11, 4)];
-      case "bloque_dia": case "bloque_noche": return [CAJA(-9, 0, 18, 34, 5)];
+      case "casa_obra": return [CAJA(-8, 0, 16, 10, 4)]; case "cabana": return [NIVEL_PUEBLO >= 4 ? [-11, -30, 13, 2] : CAJA(-8, 0, 16, 12, 4)];
+      case "casa_dia": case "casa_noche": return [NIVEL_PUEBLO >= 4 ? [-11, -30, 13, 2] : CAJA(-8, 0, 16, 11, 4)];
+      case "bloque_dia": case "bloque_noche": return [NIVEL_PUEBLO >= 3 ? [-11, -30, 13, 2] : CAJA(-9, 0, 18, 34, 5)];
       default: return [];
     }
   }
@@ -792,13 +848,18 @@
           const d = Math.hypot(x + 0.5 - px, y + 0.5 - py) / (c.w / 2), k = y * CH + x; if (d < D[k]) { D[k] = d; S[k] = i * 2; Q[k] = q; } } } } });
     if (!hay) return;
     const P1 = (x, y, c) => { g.fillStyle = c; g.fillRect(X0 + x, Y0 + y, 1, 1); }, agua = (x, y) => { const b = bioEn(m, Math.floor((X0 + x) / T), Math.floor((Y0 + y) / T)); return b === "agua" || b === "hondo"; };
-    const tierra = new Map(), colorDe = (tx, ty) => { const k = tx + "," + ty; let c = tierra.get(k); if (!c) { const n = nocturnidad(tx); c = { c: mezclaA(suave(tx, ty), mezclaA([164, 116, 70], [84, 74, 112], n), 0.62), p: mezclaA([176, 164, 158], [112, 112, 150], n) }; tierra.set(k, c); } return c; };
+    const vistas = new Set(), tierra = new Map(), colorDe = (tx, ty) => { const k = tx + "," + ty; let c = tierra.get(k); if (!c) { const n = nocturnidad(tx); c = { c: mezclaA(suave(tx, ty), mezclaA([164, 116, 70], [84, 74, 112], n), 0.62), p: mezclaA([176, 164, 158], [112, 112, 150], n) }; tierra.set(k, c); } return c; };
     for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) if (Q[y * CH + x] >= 0 && D[y * CH + x] < 1 && agua(x, y)) { g.fillStyle = "rgba(6,8,30,.4)"; g.fillRect(X0 + x + 1, Y0 + y + 3, 1, 1); }
     for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) {
       const k = y * CH + x, d = D[k]; if (Q[k] < 0) continue; const C = caminos.lista[Q[k]], wx = X0 + x, wy = Y0 + y, h = hash3(wx, wy, 210, seed), s2 = S[k];
       if (agua(x, y)) { if (d > 1.12) continue; // puente: tablas atravesadas y barandilla
         const tabla = Math.floor(s2 / 4), junta = s2 % 4 < 1.1, tono = hash3(tabla, Q[k], 211, seed), poste = s2 % 24 < 2.2;
         P1(x, y, d > 0.86 ? (poste ? "#e0b070" : "#4a2f1a") : junta ? "#4a2f1a" : css(mezclaA([150, 102, 58], tono < 0.5 ? OSCURO : [255, 255, 255], 0.05 + 0.16 * h * tono + (d > 0.7 ? 0.12 : 0)))); continue; }
+      if (NIVEL_PUEBLO >= 3 && (C.piedra || C.w < 7)) { if (d > 1.02) continue; const E = NIVEL_PUEBLO, ancha = C.w >= 9, eje = d < (ancha ? 0.16 : 0.2);
+        const base = E === 3 ? [70, 68, 80] : E === 4 ? [30, 28, 54] : [206, 214, 232], filo = E === 3 ? [158, 154, 160] : E === 4 ? (ancha ? [90, 240, 255] : [255, 90, 216]) : [255, 210, 63]; // asfalto, neón o placas blancas
+        let c = mezclaA(base, h < 0.5 ? OSCURO : [255, 255, 255], Math.abs(h - 0.5) * 0.12); if (s2 % 12 < 1) c = mezclaA(c, OSCURO, 0.3);
+        if (d > 0.8) c = filo; else if (E >= 4 && d > 0.55) c = mezclaA(c, filo, 0.3); else if (eje && C.w > 4) { if (E === 3 && ancha && s2 % 12 < 6) c = [255, 210, 63]; if (E >= 4 && s2 % 16 < 9) c = E === 4 ? [190, 200, 255] : [63, 216, 240]; }
+        P1(x, y, css(c)); if (E >= 4 && ancha && d > 0.9 && s2 % 40 < 1 && !vistas.has(Q[k] + "|" + s2) && vistas.add(Q[k] + "|" + s2)) luces.push({ x: wx, y: wy, r: 15, c: E === 4 ? "#5af0ff" : "#ffd23f" }); continue; }
       const borde = 0.86 + (fbm(wx, wy, seed + 212, 5, 2) - 0.5) * 0.7; if (d > borde + 0.2) continue;
       const co = colorDe(Math.floor(wx / T), Math.floor(wy / T));
       if (C.piedra) { // adoquines a hiladas alternas, con luz arriba a la izquierda y junta oscura
@@ -893,7 +954,7 @@
       // edificios de los lugares que tocan este trozo (con su copia al otro lado del borde)
       for (const L of LUGARES_T) for (const off of [-PW, 0, PW]) {
         const x = L.tx * T + off, y = L.ty * T;
-        if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - 90 > Y0 + CH) continue;
+        if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - (L.id === "palacio" ? 230 : 90) > Y0 + CH) continue;
         edificios(g, lucesObj, L, x, y);
       }
       for (const o of OBRAS_Y) for (const off of [-PW, 0, PW]) {
@@ -1240,7 +1301,7 @@
   }
 
   function crear({ estado = {}, semilla = 20261220, hora = null } = {}) {
-    ALIEN_FASE = faseAlien(estado, hora); TESORO = Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); NIVEL_PUEBLO = nivelPueblo((estado.habitantes || []).filter((h) => h && h.nombre).length);
+    const fijar = () => { ALIEN_FASE = faseAlien(estado, hora); TESORO = Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); NIVEL_PUEBLO = nivelPueblo((estado.habitantes || []).filter((h) => h && h.nombre).length); }; fijar(); // de cada planeta: puede haber varios a la vez (el vídeo de las eras)
     // ── la vida lenta: el planeta sigue la hora de verdad (hora fija en los vídeos, para que salgan siempre igual) ──
     // Duermen de 0 a 7, desayunan, trabajan, comen juntos a las 14, vuelven al trabajo y a las 21 hay fiesta en la plaza.
     // Lo votado se construye poco a poco durante las 20 h siguientes al turno, la leña se amontona durante el día y las
@@ -1401,9 +1462,10 @@
     // tramos hechos = días-habitante acumulados / 4 (se pintan en el mapa); el de hoy se levanta a lo largo del día
     const ANILLO = []; let HECHOS = 0;
     if ((estado.habitantes || []).length >= 12) {
-      const P0 = LUGARES.palacio, casas = obras.filter((o) => o.lugar === "palacio"), R = Math.max(150, ...casas.map((o) => Math.hypot(distX(o.x, P0.x, PW) / 1.2, (o.y - P0.y - 16) / 0.72))) + 34;
-      const n = Math.round(2 * Math.PI * R / 12), pts = [];
-      for (let i = 0; i < n; i++) { const a = i / n * 6.283 - Math.PI / 2, x = envolver(P0.x + Math.cos(a) * R * 1.2, PW), y = P0.y + 16 + Math.sin(a) * R * 0.72, b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T));
+      const P0 = LUGARES.palacio, casas = obras.filter((o) => o.lugar === "palacio"), dxs = casas.map((o) => Math.abs(haciaX(o.x, P0.x, PW))), y0 = Math.min(-150, ...casas.map((o) => o.y - P0.y - 60)), y1 = Math.max(190, ...casas.map((o) => o.y - P0.y + 50)), RX = Math.max(230, ...dxs.map((d) => d + 45)), cy = (y0 + y1) / 2, RY = (y1 - y0) / 2;
+      const pts = [], borde = (k) => { const a = k * 6.283 - Math.PI / 2, c = Math.cos(a), q = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** 0.45 * RX, cy + Math.sign(q) * Math.abs(q) ** 0.45 * RY]; }, linea = []; // rectángulo de esquinas redondas que abraza la ciudad, con tramos de 12 px
+      { let prev = borde(0), acum = 12; for (let k = 1; k <= 6000; k++) { const q = borde(k / 6000); acum += Math.hypot(q[0] - prev[0], q[1] - prev[1]); prev = q; if (acum >= 12) { linea.push(q); acum = 0; } } } const n = linea.length;
+      for (let i = 0; i < n; i++) { const x = envolver(P0.x + linea[i][0], PW), y = P0.y + linea[i][1], b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T));
         const puerta = Math.abs(y - P0.y - PLANO.palacio.av) < 14 || Math.abs(haciaX(x, P0.x, PW)) < 14, malo = b === "agua" || b === "hondo" || obras.some((o) => Math.abs(distX(x, o.x, PW)) < 30 && y > o.y - 30 && y < o.y + 14);
         pts.push(puerta || malo ? null : { x, y }); }
       for (let i = 0; i < n; i++) { const A2 = pts[i], B2 = pts[(i + 1) % n]; if (!A2 || !B2) continue; ANILLO.push({ x: A2.x, y: A2.y, bx: distX(B2.x, A2.x, PW), by: B2.y - A2.y, torre: ANILLO.length % 8 === 0 }); }
@@ -2081,7 +2143,8 @@
       for (let y = y0 + paso * 0.6; y <= y1; y += paso) { ctx.fillStyle = "#1a1020"; ctx.fillRect(x0 - u, y - u, x1 - x0 + u * 2, u * 2.6); ctx.fillStyle = "#9a6a32"; ctx.fillRect(x0, y - u * 0.4, x1 - x0, u * 1.4); ctx.fillStyle = "#e0b070"; ctx.fillRect(x0, y - u * 0.4, x1 - x0, u * 0.5); }
       ctx.strokeStyle = "#5a3418"; ctx.lineWidth = u * 0.8; ctx.beginPath(); for (let x = x0; x + paso <= x1 + 0.5; x += paso) { ctx.moveTo(x, y1); ctx.lineTo(x + paso, y0 + alto * 0.3); } ctx.stroke(); // cruces
     }
-    function cartel(ctx, x, y, txt, z, pg, col = "#ffd23f") {
+    let SIN = false; // sin nombres ni carteles (planos generales de los vídeos)
+    function cartel(ctx, x, y, txt, z, pg, col = "#ffd23f") { if (SIN) return;
       const fs = Math.max(10, Math.min(16, 5 * z)); ctx.font = `bold ${fs}px system-ui,sans-serif`; const tw = ctx.measureText(txt).width + 10;
       ctx.fillStyle = "rgba(10,6,24,.88)"; ctx.fillRect(x - tw / 2, y - fs - 10, tw, fs + 6); if (pg != null) { ctx.fillStyle = col; ctx.fillRect(x - tw / 2, y - 5, tw * pg, 2); }
       const al = ctx.textAlign, bl = ctx.textBaseline; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
@@ -2121,6 +2184,20 @@
     // pintar a quien está DELANTE (más abajo que su base). Los de detrás siguen tapados. (22-12: «o las pasan por encima o al revés»)
     let TAPAN = [];
     const tapa = (x, yb, w, h) => TAPAN.push({ x, yb, w, h });
+    // el tráfico de las eras: carros a motor (3), coches que vuelan sobre la avenida y el paseo (4), y naves y ascensor orbital (5)
+    function transito(ctx, pant, zp, z, t, fuera) { const E = NIVEL_PUEBLO;
+      const R = (x, y, a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); };
+      for (const id in PLANO) { const { av, W } = PLANO[id], L = LUGARES[id], filas = Math.max(0, ...obras.filter((o) => o.fila && o.lugar === id).map((o) => o.fila)), alto = E === 3 ? 0 : 15;
+        for (let k = 0; k < (E === 3 ? 4 : 9); k++) { const vert = E > 3 && k % 3 === 2 && filas > 1, lado = k % 2 ? 1 : -1, largo = vert ? filas * FILA : W * 2, s = ((t * (E === 3 ? 13 : 34 + (k % 4) * 9) + k * 97) % largo), p = lado > 0 ? s : largo - s, c = E === 3 ? ["#b8402f", "#3a6a8a", "#c98a2e", "#4a7a4a"][k % 4] : E === 4 ? NEONES[k % 5] : ["#ffffff", "#ffd23f"][k % 2];
+          const [x, y] = pant(L.x + (vert ? lado * 4 : p - W), L.y + (vert ? av + p : av + lado * 2)); if (fuera(x, y)) continue; const yy = alto + (E > 3 ? Math.sin(t * 2 + k) * 1.2 + (k % 3) * 4 : 0);
+          R(x, y, vert ? -2 : -5, 0, vert ? 4 : 10, 1.5, "rgba(6,4,20,.4)");
+          if (vert) { R(x, y, -2.5, -yy - 9, 5, 9, "#0c0a20"); R(x, y, -2, -yy - 8.5, 4, 8, c); R(x, y, -1.5, -yy - 6.5, 3, 2.5, "#17324a"); R(x, y, -1.5, -yy - 0.8, 3, 1, "#ffffff"); }
+          else { R(x, y, -6, -yy - 5, 12, 5, "#0c0a20"); R(x, y, -5.5, -yy - 3.6, 11, 3, c); R(x, y, -3, -yy - 5.6, 6, 2.4, "#17324a"); R(x, y, -2.6, -yy - 5.4, 2, 1, "#aef8ff"); R(x, y, lado > 0 ? 4.8 : -5.6, -yy - 3.2, 0.9, 1.2, "#fff6d0"); R(x, y, lado > 0 ? -5.6 : 4.8, -yy - 3.2, 0.9, 1.2, "#ff4a5a"); if (E === 3) { R(x, y, -4, -0.6, 2, 1.6, "#15121c"); R(x, y, 2.4, -0.6, 2, 1.6, "#15121c"); } }
+          if (E > 3) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.55; const h = halo(E === 4 ? c : "#5af0ff"), q = 9 * z; ctx.drawImage(h, x - q, y - yy * z - q * 0.7, q * 2, q * 2); ctx.restore(); } } }
+      if (E >= 5) { const P0 = LUGARES.palacio, [x, y] = pant(P0.x, P0.y - 150), alto = 620 * z; if (x > -200 && x < 5000) { ctx.save(); ctx.globalCompositeOperation = "lighter"; // el ascensor orbital, detrás del palacio
+        for (const [w, a] of [[16, 0.1], [8, 0.18], [3, 0.6]]) { const g2 = ctx.createLinearGradient(0, y - alto, 0, y); g2.addColorStop(0, "rgba(90,240,255,0)"); g2.addColorStop(1, `rgba(90,240,255,${a})`); ctx.fillStyle = g2; ctx.fillRect(x - w * z / 2, y - alto, w * z, alto); } ctx.restore();
+        for (let k = 0; k < 4; k++) { const u = (t * 0.09 + k / 4) % 1, yy = y - (k % 2 ? 1 - u : u) * alto * 0.8; ctx.fillStyle = "#0c0a20"; ctx.fillRect(x - 5 * z, yy - 4 * z, 10 * z, 8 * z); ctx.fillStyle = "#ffffff"; ctx.fillRect(x - 4 * z, yy - 3 * z, 8 * z, 6 * z); ctx.fillStyle = "#3fd8f0"; ctx.fillRect(x - 3 * z, yy - 1.5 * z, 6 * z, 2 * z); }
+        for (let k = 0; k < 3; k++) { ctx.strokeStyle = ["#ffd23f", "#5af0ff", "#ffffff"][k]; ctx.lineWidth = Math.max(1, 1.4 * z); ctx.beginPath(); ctx.ellipse(x, y - k * 5 * z, (26 - k * 6) * z, (8 - k * 1.6) * z, 0, 0, 6.283); ctx.stroke(); } } } }
     function vidaLenta(ctx, pant, W, H, z, zp, t, SF) {
       const h = horaAhora(), fr = franja(), A = faseAtaque(), fuera = (x, y, m = 80) => x < -m || y < -m || x > W + m || y > H + m, u = Math.max(0.6, zp);
       const spr = (S, x, y, k) => ctx.drawImage(S.cv, Math.round(x - S.ax * k), Math.round(y - S.ay * k), Math.round(S.cv.width * k), Math.round(S.cv.height * k));
@@ -2137,6 +2214,7 @@
       if (lena && zp >= 0.9) { const filas = [4, 3, 3, 2]; let i = 0; for (let f = 0; f < filas.length && i < lena; f++) for (let c2 = 0; c2 < filas[f] && i < lena; c2++, i++) { const [x, y] = pant(P.x - 92 + c2 * 5.2 + f * 2.6, P.y + 15 - f * 2.4); if (!fuera(x, y)) tronco(ctx, x, y, u); } }
       // 3) hoguera en las plazas a la hora de comer y en la fiesta
       if (fr === "comida" || fr === "fiesta") for (const L of [LUGARES.dia, LUGARES.noche, LUGARES.palacio]) { const [x, y] = pant(L.x, L.y + 30); if (!fuera(x, y)) hoguera(ctx, x, y, u, t, fr === "fiesta"); }
+      if (NIVEL_PUEBLO >= 3 && zp >= 0.9) transito(ctx, pant, zp, z, t, fuera);
       // 4) caravanas: cada hora una de un campamento al palacio (50 min); del Sol las horas pares, de la Luna las impares
       if (fr !== "dormir" && zp >= 0.9 && !(A && A.fase === "ataque")) {
         const [Aa, B, idA] = RUTAS[Math.floor(h) % 2], via = RED[idA]?.palacio, lv = via ? (via.L ||= largoDe(via)) : 0, v = Math.min(1, (h % 1) / (50 / 60)); if (v < 1) {
@@ -2182,7 +2260,7 @@
         }
       }
       // 8) ventanas: de día, cristal oscuro; al anochecer se encienden y a medianoche se apagan casi todas
-      if (zp >= 0.9) for (const o of obras) {
+      if (zp >= 0.9 && NIVEL_PUEBLO < 2) for (const o of obras) { // (desde la era del pueblo, cada casa trae sus ventanas)
         const v = o.tipo === "cabana" ? [4, -8] : /^casa_(dia|noche)$/.test(o.tipo) ? [4, -9] : null; if (!v) continue;
         const [x, y] = pant(o.x + v[0], o.y + v[1]); if (fuera(x, y)) continue;
         const hz = hash3(o.x | 0, o.y | 0, 50, semilla), noche = h >= 19 || h < 7.5, despierto = h >= 19 ? h < 23.5 + hz : h < 1 + hz * 1.5 || h >= 6.5 + hz;
@@ -2218,7 +2296,7 @@
           ctx.fillStyle = "#1a1020"; ctx.beginPath(); ctx.ellipse(bx, by, 2.4 * u, 3 * u, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(bx, by, 2 * u, 2.6 * u, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(bx - u, by - 1.6 * u, 0.8 * u, 0.8 * u); });
         if (z >= 1.2) cartel(ctx, x, y - 20 * u, `🎂 ${q.nombre} cumple ${q.cumple} días aquí`, z, null); }
       // 12) cada cabaña con lo suyo: banderín del rango de su dueño y humo de la chimenea al desayunar y al anochecer
-      if (zp >= 0.9) for (const o of obras) { if (o.tipo !== "cabana" || !o.dueno) continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y)) continue;
+      if (zp >= 0.9 && NIVEL_PUEBLO < 2) for (const o of obras) { if (o.tipo !== "cabana" || !o.dueno) continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y)) continue;
         const d = gente.find((q) => q.nombre === o.dueno), rg = d?.rango || 0;
         ctx.fillStyle = "#1a1020"; ctx.fillRect(x - 6 * z, y - 16 * z, 3 * z, 5 * z); ctx.fillStyle = "#8a6a4a"; ctx.fillRect(x - 5.6 * z, y - 15.6 * z, 2.2 * z, 4.6 * z); ctx.fillStyle = "#b08e62"; ctx.fillRect(x - 5.6 * z, y - 15.6 * z, 0.8 * z, 4.6 * z); // chimenea
         if ((h >= 7 && h < 9.5) || (h >= 19 && h < 23)) humo(ctx, x - 4.5 * z, y - 16 * z, u * 0.6, t + o.x, 4);
@@ -2436,7 +2514,7 @@
       const P0 = LUGARES.palacio, n = (estado.habitantes || []).length, logradas = METAS.filter((m) => n >= m);
       logradas.forEach((m, i) => { const [x, y] = pant(P0.x - 70 - i * 26, P0.y + 44); if (fueraP(x, y, W, H)) return;
         tapa(x, y + z, 14 * z, 32 * z); const S = spriteMonumento(i % 2); ctx.fillStyle = "rgba(10,6,24,.28)"; ctx.fillRect(x - 4 * z, y + z, 12 * z, 2 * z); ctx.drawImage(S.cv, Math.round(x - S.ax * z), Math.round(y - S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z));
-        if (z >= 3) cartel(ctx, x, y - 28 * z, `🗿 ${m} habitantes`, z, null); });
+        if (z >= 3) cartel(ctx, x, y - 28 * z, logradas.length > 1 ? `🗿 ${m}` : `🗿 ${m} habitantes`, z, null); });
       const H2 = hallazgosHasta(); if (!H2.length) return; const [x, y] = pant(P0.x + 155, P0.y + 16); if (fueraP(x, y, W, H, 120)) return;
       const dib = (S, px, py) => ctx.drawImage(S.cv, Math.round(px - S.ax * z), Math.round(py - S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z));
       ctx.fillStyle = "rgba(10,6,24,.3)"; for (let k = 0; k < 5; k++) ctx.fillRect(x - 22 * z + k * z, y - k * z + 2 * z, 48 * z, z); // sombra en el suelo
@@ -2653,9 +2731,9 @@
       // iconos de lo que hacen, bocadillos y nombres de los lugares
       ctx.textAlign = "center";
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - 16 * zp); }
-      if (zp >= 1.8) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.escala ? 24 : 17) * zp, p.dice, zp);
+      if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.escala ? 24 : 17) * zp, p.dice, zp);
       // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
-      if (zp >= 3.4) {
+      if (zp >= 3.4 && !cam.sinNombres) {
         const fsN = Math.round(Math.max(12, Math.min(18, 1.6 * zp + W / 160))); ctx.font = `700 ${fsN}px sans-serif`; ctx.lineJoin = "round";
         // con mucha gente los nombres se pisarían: primero el vecino del día, los especiales y los de más rango; el que no cabe, no sale
         const puestos = [], prio = (p) => (p.vecino ? 100 : 0) + (p.especial ? 50 : 0) + (p.rango || 0) * 5 + (p.apuntado ? 2 : 0);
@@ -2683,9 +2761,9 @@
         ctx.fillStyle = "#120c20"; ctx.fillRect(-s2 - 1, -s2 - 1, 2 * s2 + 2, 2 * s2 + 2); ctx.fillStyle = RANGO_COL[p.rango]; ctx.fillRect(-s2, -s2, 2 * s2, 2 * s2); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(-s2, -s2, s2, s2 * 0.6); ctx.restore();
       }
       for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp))}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - 24 * zp); }
-      if (z <= 3) for (const L of LUGARES_T) {
+      if (z <= 3 && !SIN) for (const L of LUGARES_T) {
         if (L.id === "aliens" && hora != null && (estado.dia || 1) < 5) continue; // en los vídeos, la base alien no se nombra hasta que el misterio se desvela (día 5)
-        const [x, y] = pant(L.tx * T, L.ty * T - (L.id === "palacio" ? 70 : 40)); if (x < -150 || x > W + 150 || y < -40 || y > H + 40) continue;
+        const [x, y] = pant(L.tx * T, L.ty * T - (L.id === "palacio" ? [70, 70, 108, 106, 146, 160][NIVEL_PUEBLO] : 40)); if (x < -150 || x > W + 150 || y < -40 || y > H + 40) continue;
         ctx.font = `800 ${Math.round(12 + 3 * Math.min(3, z))}px sans-serif`; const w = ctx.measureText(L.nombre).width + 18;
         ctx.fillStyle = "rgba(8,5,22,.72)"; ctx.fillRect(x - w / 2, y - 14, w, 24); ctx.fillStyle = L.id === "palacio" ? "#ffd23f" : "#ffffff"; ctx.fillText(L.nombre, x, y + 4);
       }
@@ -2704,6 +2782,7 @@
         if (H2.length && en(mx, my, -27, -36, 29, 4)) return { x: mx, y: my - 18, titulo: "🏛️ Museo del Explorador", linea: `${H2.length} ${H2.length > 1 ? "hallazgos" : "hallazgo"} · uno nuevo cada día`, texto: "Toca una vitrina para ver qué es. El Explorador sale cada día y vuelve por la tarde." }; }
       if (TESORO > 0 && en(P0.x, P0.y, 57, -16, 104, 20)) return { x: P0.x + 75, y: P0.y - 2, titulo: "💰 Tesoro Imperial", linea: `${TESORO} monedas`, texto: "Cada «me gusta» en un vídeo es una moneda. Al llenarse el cofre, se construye también lo que perdió una votación." };
       { const n = (estado.habitantes || []).length, l = METAS.filter((m) => n >= m); for (let i = 0; i < l.length; i++) if (en(P0.x - 70 - i * 26, P0.y + 44, -9, -26, 9, 6)) return { x: P0.x - 70 - i * 26, y: P0.y + 34, titulo: `🏅 Monumento a los ${l[i]}`, linea: `Se levantó al llegar a ${l[i]} habitantes`, texto: "" }; }
+      if (en(P0.x, P0.y, -40, -60, 44, 4)) { const n = (estado.habitantes || []).filter((h) => h && h.nombre).length, sig = [30, 75, 150, 300].find((k) => k > n); return { x: P0.x, y: P0.y - 40, titulo: "🏰 Palacio del Emperador", linea: ["De los primeros colonos", "De los primeros colonos", "Era del pueblo: cuatro torres nuevas", "Era industrial: chapa, reloj y vapor", "Era de neón: rascacielos imperial", "Imperio espacial: el palacio flota"][NIVEL_PUEBLO], texto: sig ? `Crece con todos: cambia al llegar a ${sig} vecinos (somos ${n}).` : "Ha llegado a lo más alto." }; }
       let m = null, md = 1e9; for (const o of obras) { if (/muro|^casa_(dia|noche)|^tienda_|^bloque_/.test(o.tipo)) continue; const [a, b, c, d] = caja(o); if (!en(o.x, o.y, a - 3, b - 6, c + 3, d + 4)) continue; const q = Math.abs(haciaX(wx, o.x, PW)) + Math.abs(wy - o.y); if (q < md) { md = q; m = o; } }
       if (!m) return null; const alto = m.y - 14;
       if (m.dueno) return { x: m.x, y: alto, titulo: `🏠 Casa de ${m.dueno}`, linea: { cimientos: "Día 1: suelo y postes", casa_obra: "Día 2: paredes y tejado", cabana: "Terminada" }[m.tipo] || "", texto: m.tipo === "cabana" ? "" : "Se construye de 9:00 a 20:00. En dos días estará lista." };
@@ -2736,7 +2815,7 @@
         LLEGADA = { x: sx, y: sy, a, fin: los.length ? los.at(-1).sale + 1 : a + 2 };
         return LLEGADA;
       },
-      PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
+      PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
       reloj: () => reloj, franja, progresoObra, enObras, faseAtaque, viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
