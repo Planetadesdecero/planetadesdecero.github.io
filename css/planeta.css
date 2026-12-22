@@ -60,3 +60,5 @@
   .pl-ir .pl-sel { flex: none; width: auto; min-height: 36px; font-size: 13px; }
   .pl-mini { right: 8px; bottom: 52px; width: 120px; height: 57px; }
 }
+.pl-ficha .pl-arroba { color: #ffe08a; font-weight: 650; }
+.pl-soc .pl-fila .pl-arroba { color: #ffe08a; }

@@ -71,11 +71,13 @@
     };
 
     const haciendo = (p) => p.estado === "anda" ? "Va de un sitio a otro" : p.tarea ? p.tarea[0].toUpperCase() + p.tarea.slice(1) : "Descansa";
+    // fuera se ve su nombre; al tocarlo, siempre su @ y de qué red es (norma del creador, 22-12-2026)
+    const arroba = (p) => p.apuntado && p.usuario ? `@${p.usuario} · ${p.red === "youtube" ? "YouTube" : "Instagram"}` : "";
     const mostrarFicha = (p, mx, my) => {
       if (!p) { ficha.hidden = true; return; }
       const noche = motor.nocturnidad(p.x) > 0.5;
       const donde = motor.lugarDe(p.x, p.y);
-      ficha.innerHTML = `<b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${p.rango ? ` <span class="pl-tag">${esc(PlanetaMotor.RANGOS[p.rango][0])}</span>` : ""}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}${p.vecino ? ` <span class="pl-tag">⭐ vecino del día</span>` : ""}${p.renacido ? ` <span class="pl-tag">💀 ${esc(PlanetaMotor.RENACIDOS[p.renacido.tipo].n)}: murió y volvió${p.renacido.n > 1 ? ` ${p.renacido.n} veces` : ""}</span>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : p.trabajo ? motor.TRABAJO[p.trabajo.oficio].n : `Habitante ${noche ? "de la noche" : "del día"}`)}</span>${p.trabajo ? `<small>${motor.TURNOS[p.trabajo.turno].i} Turno de ${motor.TURNOS[p.trabajo.turno].n.toLowerCase()}</small>` : ""}${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>${p.amigo ? `<small>${p.pareja ? "💞 Pareja de" : "🤝 Amigo de"} ${esc(p.amigo.nombre)}</small>` : ""}${p.cumple ? `<small>🎂 Hoy hace ${p.cumple} días que llegó</small>` : ""}`;
+      ficha.innerHTML = `<b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${p.rango ? ` <span class="pl-tag">${esc(PlanetaMotor.RANGOS[p.rango][0])}</span>` : ""}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}${p.vecino ? ` <span class="pl-tag">⭐ vecino del día</span>` : ""}${p.renacido ? ` <span class="pl-tag">💀 ${esc(PlanetaMotor.RENACIDOS[p.renacido.tipo].n)}: murió y volvió${p.renacido.n > 1 ? ` ${p.renacido.n} veces` : ""}</span>` : ""}${arroba(p) ? `<small class="pl-arroba">${esc(arroba(p))}</small>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : p.trabajo ? motor.TRABAJO[p.trabajo.oficio].n : `Habitante ${noche ? "de la noche" : "del día"}`)}</span>${p.trabajo ? `<small>${motor.TURNOS[p.trabajo.turno].i} Turno de ${motor.TURNOS[p.trabajo.turno].n.toLowerCase()}</small>` : ""}${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>${p.amigo ? `<small>${p.pareja ? "💞 Pareja de" : "🤝 Amigo de"} ${esc(p.amigo.nombre)}</small>` : ""}${p.cumple ? `<small>🎂 Hoy hace ${p.cumple} días que llegó</small>` : ""}`;
       ficha.hidden = false;
       const r = cv.getBoundingClientRect(), fw = ficha.offsetWidth;
       ficha.style.left = `${Math.min(r.width - fw - 8, Math.max(8, mx / dpr - fw / 2))}px`;
@@ -213,7 +215,7 @@
 
     // 🏛️ Sociedad: quién trabaja de qué, los turnos (y quién está ahora) y la pirámide de rangos
     const soc = el.querySelector(".pl-soc"), verSoc = el.querySelector(".pl-ver-soc"), cuerpo = el.querySelector(".pl-soc-cuerpo"); let pest = "oficios";
-    const fila = (p, extra = "") => `<button class="pl-fila" data-id="${esc(p.id)}"><b style="color:${motor.RANGO_COL[p.rango || 0]}">${p.rango ? PlanetaMotor.RANGOS[p.rango][1] + " " : ""}${esc(p.nombre)}</b>${extra ? `<span>${extra}</span>` : ""}</button>`;
+    const fila = (p, extra = "") => `<button class="pl-fila" data-id="${esc(p.id)}"><b style="color:${motor.RANGO_COL[p.rango || 0]}">${p.rango ? PlanetaMotor.RANGOS[p.rango][1] + " " : ""}${esc(p.nombre)}</b>${p.usuario && p.nombre !== "@" + p.usuario ? `<span class="pl-arroba">@${esc(p.usuario)}</span>` : ""}${extra ? `<span>${extra}</span>` : ""}</button>`;
     const pintarSoc = () => {
       if (soc.hidden) return;
       const ap = motor.gente.filter((p) => p.apuntado), h = new Date().getHours() + new Date().getMinutes() / 60;

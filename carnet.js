@@ -38,6 +38,7 @@
     // nombre y datos
     let y = Y + S + 110;
     g.font = F(900, p.nombre.length > 18 ? 64 : 80); g.fillStyle = "#ffffff"; g.fillText(p.nombre, W / 2, y);
+    if (p.usuario && limpio(p.nombre) !== p.usuario) { y += 58; g.font = F(700, 42); g.fillStyle = "#cfc8ff"; g.fillText(`@${p.usuario}`, W / 2, y); y -= 10; } // lleva otro nombre: debajo, su @
     const rg = PlanetaMotor.RANGOS[p.rango || 0] || PlanetaMotor.RANGOS[0];
     const chip = (txt, cx, cy, col, fondoC) => { g.font = F(800, 44); const w = g.measureText(txt).width + 64; g.fillStyle = fondoC; g.beginPath(); g.roundRect(cx - w / 2, cy - 46, w, 72, 36); g.fill(); g.fillStyle = col; g.fillText(txt, cx, cy + 4); };
     y += 100; chip(`${rg[1]} ${rg[0]}`, W / 2, y, "#120c20", "#ffd23f");
@@ -101,7 +102,7 @@
     document.body.appendChild(f); return f;
   }
   function pedir(valor = "", aviso = "") {
-    const f = ventana(`<h2>🔎 Busca tu habitante</h2><p>Escribe tu usuario de Instagram y te sale tu carnet para compartirlo.</p>
+    const f = ventana(`<h2>🔎 Busca tu habitante</h2><p>Escribe tu usuario de Instagram o YouTube y te sale tu carnet para compartirlo.</p>
       <form class="cn-fila"><input name="u" placeholder="@tu_usuario" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(valor)}"><button class="cn-bt">Buscar</button></form>
       ${aviso}`);
     const i = f.querySelector("input"); i.focus();
@@ -111,7 +112,7 @@
     const q = limpio(u); if (!q) return pedir();
     ventana(`<p>Buscando a @${esc(q)} en el planeta…</p>`);
     try { await cargar(); } catch { return pedir(u, `<p>No se ha podido cargar el planeta. Prueba otra vez.</p>`); }
-    const p = motor.gente.find((x) => x.apuntado && limpio(x.nombre) === q);
+    const p = motor.gente.find((x) => x.apuntado && limpio(x.usuario) === q) || motor.gente.find((x) => x.apuntado && limpio(x.nombre) === q); // por su @ (aunque lleve otro nombre) o por su nombre
     if (!p) return pedir(u, `<p><b>@${esc(q)} aún no vive aquí.</b><br>Comenta «ME APUNTO» en el último reel y en el próximo episodio llegas en la nave 🚀<br><small>🌍 English: comment «JOIN ME» on the latest reel.</small></p>
       <a class="cn-bt ig" href="https://www.instagram.com/planetadesdecero/" target="_blank" rel="noopener">Ir a Instagram</a>`);
     history.replaceState(null, "", `?yo=${encodeURIComponent(q)}${location.hash}`);

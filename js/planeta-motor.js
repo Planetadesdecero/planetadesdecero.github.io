@@ -3183,7 +3183,7 @@
       { const A = LUGARES.aliens, V = invasion(); if (en(A.x, A.y, -80, -60, 80, 40)) return { x: A.x, y: A.y - 40, titulo: "👽 Base alienígena", linea: V?.fase === "cuenta" ? `${V.naves} naves listas · atacan el 31` : "Crece un poco cada día", texto: V?.fase === "cuenta" ? `Somos ${V.n} de ${V.meta}. Con ${V.meta} vecinos, el palacio aguanta.` : "Nadie sabe a qué han venido." }; }
       let m = null, md = 1e9; for (const o of obras) { if (/muro|^casa_(dia|noche)|^tienda_|^bloque_/.test(o.tipo)) continue; const [a, b, c, d] = caja(o); if (!en(o.x, o.y, a - 3, b - 6, c + 3, d + 4)) continue; const q = Math.abs(haciaX(wx, o.x, PW)) + Math.abs(wy - o.y); if (q < md) { md = q; m = o; } }
       if (!m) return null; const alto = m.y - 14;
-      if (m.dueno) return { x: m.x, y: alto, titulo: `🏠 Casa de ${m.dueno}`, linea: { cimientos: "Día 1: suelo y postes", casa_obra: "Día 2: paredes y tejado", cabana: "Terminada" }[m.tipo] || "", texto: m.tipo === "cabana" ? "" : "Se construye de 9:00 a 20:00. En dos días estará lista." };
+      if (m.dueno) return { x: m.x, y: alto, titulo: `🏠 Casa de ${m.dueno}${((d) => d?.usuario && d.nombre !== "@" + d.usuario ? ` (@${d.usuario})` : "")(gente.find((p) => p.apuntado && p.nombre === m.dueno))}`, linea: { cimientos: "Día 1: suelo y postes", casa_obra: "Día 2: paredes y tejado", cabana: "Terminada" }[m.tipo] || "", texto: m.tipo === "cabana" ? "" : "Se construye de 9:00 a 20:00. En dos días estará lista." };
       const pg = progresoObra(), E = EDIFICIO[m.tipo] || ["🏗️ " + (INDUSTRIA[m.tipo]?.n || m.tipo.replace(/_/g, " ")), ""]; return { x: m.x, y: alto, titulo: E[0], linea: enObras.includes(m) && pg < 1 ? `En obras: ${Math.round(pg * 100)} %` : `Construido el día ${m.dia || 1}`, texto: E[1] };
     }
     function quien(x, y) {
@@ -3203,7 +3203,7 @@
       llegada(a, usuarios) {
         const P = LUGARES.palacio; let sx = P.x, sy = P.y + 46;
         for (let r2 = 0, ok = false; r2 < 60 && !ok; r2 += 3) for (let g = 0; g < 12 && !ok; g++) { const x = P.x + Math.cos(g / 12 * 6.283) * r2, y = P.y + 46 + Math.sin(g / 12 * 6.283) * r2 * 0.6; if (andable(x, y) && andable(x, y + 4)) { sx = x; sy = y; ok = true; } }
-        const los = usuarios.map((u) => gente.find((p) => p.apuntado && p.nombre === "@" + u || p.nombre === u)).filter(Boolean).slice(0, 12);
+        const los = usuarios.map((u) => gente.find((p) => p.apuntado && (p.usuario === String(u).toLowerCase() || p.nombre === "@" + u || p.nombre === u))).filter(Boolean).slice(0, 12);
         los.forEach((p, i) => {
           p.sale = a + 1.5 + i * 0.32; p.oculto = true; p.primeroEnLlegar = i === 0;
           let fuera = [sx, sy + 8];
