@@ -302,6 +302,10 @@
   }
 
   // Edificios de cada lugar, con volumen: cara delantera, tejado claro arriba, lado derecho en sombra y sombra en el suelo.
+  // De campamento a imperio: con los habitantes apuntados, las tiendas de los dos campamentos pasan a casas de madera (10),
+  // pueblo de piedra con plaza empedrada (30), villa con torre del reloj (75) y ciudad amurallada (150). crear() lo fija.
+  let NIVEL_PUEBLO = 0; const nivelPueblo = (n) => (n >= 150 ? 4 : n >= 75 ? 3 : n >= 30 ? 2 : n >= 10 ? 1 : 0);
+  let TESORO = 0; // monedas del Tesoro Imperial (likes): el montón junto al palacio (crear() lo fija)
   let ALIEN_FASE = 1; // la base alien crece un paso cada día real desde su llegada (crear() la fija)
   const faseAlien = (estado, hora) => { const d0 = Date.parse((estado.aliens_desde || "2026-12-22") + "T00:00:00"); return Math.max(1, Math.floor((Date.now() - d0) / 864e5) + 1); };
   function edificios(g, luces, L, x, y) {
@@ -327,6 +331,24 @@
       for (let k = 1; k <= H; k++) { const hw = Math.round((k / H) * 10); r(dx - hw, dy - H + k, hw, 1, t[3]); r(dx, dy - H + k, hw + 1, 1, t[1]); if (k === H - 3) { r(dx - hw, dy - H + k, hw * 2 + 1, 1, c2); } }
       r(dx - 2, dy - 6, 5, 6, "#1b1530"); r(dx - 1, dy - 5, 1, 5, "#3a2a20"); r(dx, dy - H - 3, 1, 3, "#8a5a2b"); r(dx + 1, dy - H - 3, 3, 2, c2);
       r(dx - 12, dy, 1, 1, "#8a5a2b"); r(dx + 12, dy, 1, 1, "#8a5a2b");
+    };
+    // una casa del pueblo: de madera (1 planta) o de piedra (2 plantas), con tejado, puerta, ventana encendida y chimenea
+    const casita = (dx, dy, piedra, noche) => {
+      const pared = noche ? (piedra ? "#5a5480" : "#4a3f6a") : piedra ? "#cfc6b8" : "#c9966a", tej = noche ? "#2a2248" : piedra ? "#b0483a" : "#a8623a", h = piedra ? 12 : 8, v = noche ? "#e08aff" : "#ffd98a";
+      sombra(dx - 8, dy, 18, 5); caja(dx - 8, dy, 16, h, 4, pared, tej);
+      if (piedra) { for (let j = 2; j < h; j += 3) for (let i = (j % 2) * 2; i < 15; i += 5) r(dx - 7 + i, dy - j, 3, 1, tonos(pared)[1]); r(dx - 8, dy - 6, 16, 1, tonos(pared)[1]); } // sillares y forjado
+      else for (let i = 2; i < 15; i += 4) r(dx - 8 + i, dy - h + 1, 1, h - 2, tonos(pared)[1]); // tablas
+      r(dx - 2, dy - 6, 5, 6, "#120c20"); r(dx - 1, dy - 5, 3, 5, noche ? "#3a2a5a" : "#6a4528"); r(dx + 1, dy - 3, 1, 1, "#ffd23f");
+      r(dx + 4, dy - 6, 3, 3, "#120c20"); r(dx + 4, dy - 6, 2, 2, v); luz(dx + 5, dy - 5, 7, v);
+      if (piedra) { r(dx - 6, dy - 11, 3, 3, "#120c20"); r(dx - 6, dy - 11, 2, 2, v); r(dx + 4, dy - 11, 3, 3, "#120c20"); r(dx + 4, dy - 11, 2, 2, v); }
+      r(dx + 5, dy - h - 8, 3, 5, tonos(pared)[1]); r(dx + 5, dy - h - 8, 3, 1, "#120c20"); // chimenea
+    };
+    const empedrado = (rx, ry, c1, c2) => { for (let k = 0; k < 260; k++) { const a = hash3(k, 1, 140, 1) * 6.283, d = Math.sqrt(hash3(k, 2, 140, 1)); r(Math.round(Math.cos(a) * d * rx), Math.round(Math.sin(a) * d * ry) + 8, 3, 2, k % 3 ? c1 : c2); } };
+    const pueblo = (sitios, noche, tiendaDe) => { const N = NIVEL_PUEBLO;
+      if (N >= 2) empedrado(58, 34, noche ? "rgba(120,110,170,.5)" : "rgba(190,170,140,.6)", noche ? "rgba(70,60,110,.5)" : "rgba(150,130,100,.6)");
+      [...sitios.entries()].sort((a, b) => a[1][1] - b[1][1]).forEach(([i, [a, b]]) => { if (N >= 2 || (N === 1 && i % 2 === 0)) casita(a, b, N >= 3 || (N === 2 && i % 2 === 0), noche); else tiendaDe(a, b, i); });
+      if (N >= 3) { const c = noche ? "#5a5480" : "#cfc6b8"; sombra(-70, -22, 12, 6); caja(-74, -22, 10, 30, 4, c, noche ? "#2a2248" : "#b0483a"); r(-72, -46, 6, 6, "#120c20"); r(-71, -45, 4, 4, "#fff6d8"); r(-69, -44, 1, 2, "#120c20"); luz(-69, -43, 9, "#fff6d8"); } // torre del reloj
+      if (N >= 4) for (let k = 0; k < 44; k++) { const a = (k / 44) * 6.283, px = Math.round(Math.cos(a) * 84), py = Math.round(Math.sin(a) * 50) + 6; if (Math.abs(Math.cos(a)) < 0.12) continue; caja(px - 3, py, 7, 5, 2, noche ? "#4a4570" : "#b8b0a0"); if (k % 4 === 0) r(px - 1, py - 8, 3, 2, noche ? "#6a6590" : "#d8d0c0"); } // muralla
     };
     const cupula = (dx, dy) => { sombra(dx - 6, dy, 18, 5); caja(dx - 9, dy, 18, 5, 2, "#d9cba3"); esfera(g, x + dx, y + dy - 6, 8, 7, "#efe6cf", 5, { mitad: true }); r(dx - 1, dy - 5, 3, 5, "#1f8a9a"); r(dx, dy - 4, 1, 4, "#2fc9d0"); r(dx - 1, dy - 15, 2, 2, "#2fc9d0"); };
     const panel = (dx, dy) => { r(dx - 1, dy - 2, 2, 3, "#5a5a6a"); const t = tonos("#2a4f8e"); r(dx - 6, dy - 7, 12, 5, t[0]); for (let k = 0; k < 3; k++) r(dx - 5 + k, dy - 6 + k, 10, 1, t[3 - k]); r(dx - 5, dy - 6, 1, 1, "#ffffff"); };
@@ -451,6 +473,13 @@
         cinta(); monton(INDUSTRIA.ensambladora.col, 6); break;
       }
       case "palacio": {
+        if (TESORO > 0) { // 💰 el Tesoro Imperial: un cofre abierto y un montón de monedas que crece con los «me gusta»
+          const n = Math.min(60, 4 + Math.round(Math.sqrt(TESORO) * 5)), bx = 66, by = 12;
+          sombra(bx - 9, by, 20, 4); caja(bx - 8, by, 12, 6, 3, "#8a5a2b", "#6a4020"); r(bx - 8, by - 4, 12, 1, "#d4af37"); r(bx - 3, by - 5, 2, 3, "#ffd23f"); r(bx - 7, by - 9, 12, 2, "#ffd23f"); r(bx - 6, by - 10, 9, 1, "#fff0a0");
+          for (let k = 0; k < n; k++) { const a = hash3(k, 3, 150, 1), b = hash3(k, 4, 150, 1), fila = Math.floor(b * b * Math.min(7, 2 + n / 9)), ancho = 10 - fila * 1.2, cx = bx + 9 + Math.round((a - 0.5) * 2 * ancho), cy = by - fila;
+            r(cx, cy - 1, 2, 1, "#ffd23f"); r(cx, cy, 2, 1, "#b8860b"); if (k % 5 === 0) r(cx, cy - 1, 1, 1, "#fff6c0"); }
+          luz(bx + 6, by - 4, 14, "#ffd23f");
+        }
         // escalinata y plataforma
         sombra(-44, 8, 92, 10);
         caja(-44, 8, 88, 6, 4, "#4a3f6a", "#6a5a8f");
@@ -495,7 +524,7 @@
       }
       case "dia":
         // día 1: un campamento de tiendas con una cúpula de agua y paneles; las ciudades llegarán votando
-        [[-36, -14], [-12, -24], [14, -20], [38, -12], [-42, 12], [42, 14], [-20, 30], [22, 30]].forEach(([a, b], i) => tienda(a, b, i % 2 ? "#f2ead2" : "#e8c070", "#c98c2e"));
+        pueblo([[-36, -14], [-12, -24], [14, -20], [38, -12], [-42, 12], [42, 14], [-20, 30], [22, 30]], false, (a, b, i) => tienda(a, b, i % 2 ? "#f2ead2" : "#e8c070", "#c98c2e"));
         cupula(0, 0); [[-56, 0], [58, -2]].forEach(([a, b]) => panel(a, b)); hoguera(0, 24, "#ffb23f");
         cilindro(g, x + 64, y - 40, 3, 40, "#c9c9c9"); caja(60, -40, 9, 3, 2, "#e8e8f0"); r(64, -48, 3, 4, "#ff4a5a"); luz(65, -46, 10, "#ff4a5a"); // antena
         break;
@@ -503,7 +532,7 @@
         caja(-26, 6, 52, 3, 8, "#a9a9b8", "#d9d9e3"); for (let i = -20; i < 24; i += 10) r(i + 4, -1, 6, 2, "#ffd23f"); r(-2, -10, 4, 4, "#ff4a5a"); luz(0, -8, 12, "#ff4a5a"); break;
       case "oasis": objeto(g, "palmera", x - 14, y - 2, luces); objeto(g, "palmera", x + 16, y + 2, luces); sombra(-8, 12, 16, 3); cilindro(g, x - 8, y + 6, 16, 6, "#8a8a9a"); r(-6, 6, 12, 2, "#2fc9d0"); r(-5, 6, 4, 1, "#a8fff6"); break; // pozo
       case "noche":
-        [[-36, -14], [34, -18], [-22, 22], [36, 20], [0, -32], [-46, 4], [46, 2]].forEach(([a, b], i) => tienda(a, b, i % 2 ? "#3b2a5a" : "#2a3f6a", "#6a3fa0"));
+        pueblo([[-36, -14], [34, -18], [-22, 22], [36, 20], [0, -32], [-46, 4], [46, 2]], true, (a, b, i) => tienda(a, b, i % 2 ? "#3b2a5a" : "#2a3f6a", "#6a3fa0"));
         [[-6, 30], [10, -14], [-28, -32], [26, 36]].forEach(([a, b]) => farol(a, b)); hoguera(0, 6, "#b06bff");
         for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; r(Math.round(Math.cos(a) * 12) + 62, Math.round(Math.sin(a) * 6) + 30, 2, 1, "#c06bff"); }
         luz(62, 30, 26, "#9b6bff");
@@ -1147,7 +1176,7 @@
   }
 
   function crear({ estado = {}, semilla = 20261220, hora = null } = {}) {
-    ALIEN_FASE = faseAlien(estado, hora);
+    ALIEN_FASE = faseAlien(estado, hora); TESORO = Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); NIVEL_PUEBLO = nivelPueblo((estado.habitantes || []).filter((h) => h && h.nombre).length);
     // ── la vida lenta: el planeta sigue la hora de verdad (hora fija en los vídeos, para que salgan siempre igual) ──
     // Duermen de 0 a 7, desayunan, trabajan, comen juntos a las 14, vuelven al trabajo y a las 21 hay fiesta en la plaza.
     // Lo votado se construye poco a poco durante las 20 h siguientes al turno, la leña se amontona durante el día y las
@@ -1338,6 +1367,22 @@
       return y > T * 6 && y < PH - T * 6 && b !== "agua" && b !== "hondo" && b !== "roca" && b !== "lava";
     };
     // un camino recto que no atraviesa nada (se mira cada 3 px)
+    // Talar de verdad: quien tala va hasta un árbol, lo corta (cae y queda el tocón), se echa el tronco al hombro y lo lleva
+    // a su casa. El árbol vuelve a crecer en 3 horas (brote a mitad). Se recuerda en el navegador.
+    const ARBOLES = new Set(["arbolN", "arbolG", "arbolC", "palmera", "pino", "arbolS"]), CRECE = 3 * 3600e3;
+    const TALADOS = new Map(); try { for (const [k, v] of JSON.parse(localStorage.getItem("pl-talados") || "[]")) if (Date.now() - v < CRECE) TALADOS.set(k, v); } catch {}
+    const guardaTala = () => { try { localStorage.setItem("pl-talados", JSON.stringify([...TALADOS].filter(([, v]) => Date.now() - v < CRECE).slice(-300))); } catch {} };
+    const claveArbol = (o) => o[0] + "|" + envolver(o[1], PW) + "|" + o[2];
+    function empiezaTala(p) {
+      if (!pint || hora != null || p.especial || p.job || p.r() > 0.4) return false; // no siempre: el bosque tiene que aguantar
+      const cx0 = Math.floor(p.x / CH), cy0 = Math.floor(p.y / CH); let mejor = null, md = 300;
+      for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) { if (cy < 0 || cy * CH >= PH) continue;
+        for (const o of pint.objsDe(cx, cy)) { if (!ARBOLES.has(o[0]) || TALADOS.has(claveArbol(o))) continue; const d = Math.hypot(distX(o[1], p.x, PW), o[2] - p.y); if (d < md && d > 12 && !gente.some((q) => q.job && q.job.k === claveArbol(o))) { md = d; mejor = o; } } }
+      if (!mejor) return false;
+      const lado = haciaX(p.x, mejor[1], PW) > 0 ? 1 : -1, x = envolver(mejor[1] + lado * 7, PW), y = mejor[2] + 2;
+      if (!andable(x, y) || !caminoLibre(p.x, p.y, x, y)) return false;
+      p.job = { fase: "ir", o: mejor, k: claveArbol(mejor) }; p.tx = x; p.ty = y; p.estado = "anda"; p.tarea = "va a talar un árbol"; p.icono = "🪓"; p.va = "talar"; return true;
+    }
     const caminoLibre = (x0, y0, x1, y1) => {
       let dx = x1 - x0; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
       const n = Math.ceil(Math.hypot(dx, y1 - y0) / 3);
@@ -1378,6 +1423,7 @@
           : [["construye su casa", "🔨"], ["tala un árbol", "🪓"], ["carga troncos", "🪵"], ["mide el terreno", "📏"], ["clava tablones", "🔨"]];
       }
       if (OF && suya && OF.lugar !== "palacio") { lugar = suya.lugar; radio = Math.max(OF.radio || 0, 70); casa = [suya.x + (rr() < 0.5 ? -14 : 14), suya.y + 8]; } // su casa, junto a su trabajo
+      else if (OF && suya) casa = [suya.x + 14, suya.y + 8]; // trabaja en palacio, pero duerme en su casa del barrio (no en la puerta del palacio)
       else if (OF) { // vive donde trabaja: junto a su obra si ya existe (la granja, el mercado…), si no en su lugar
         const o = OF.obra && obras.find((b) => b.tipo === OF.obra), base = o ? { x: o.x, y: o.y + 18 } : LUGARES[OF.lugar];
         lugar = o ? o.lugar : OF.lugar; radio = OF.radio || (o ? 40 : 90);
@@ -1526,15 +1572,23 @@
         }
         p.charla -= dt;
         if (p.charla <= 0) { const lista = p.frases || [...FRASES.comun, ...FRASES[nocturnidad(Math.floor(p.x / T)) > 0.5 ? "noche" : "dia"]]; p.dice = lista[(p.r() * lista.length) | 0]; p.hasta = reloj + 3.2; p.charla = 10 + p.r() * 25; }
+        if (p.job) {
+          if (p.estado === "anda" && p.va !== "talar" && p.va !== "soltar") { p.job = null; p.carga = null; } // le ha llamado el horario (comer, dormir…)
+          else if (p.job.fase === "talar" && p.estado === "tarea") { p.job.t -= dt; p.espera = 5;
+            if (p.job.t <= 0) { TALADOS.set(p.job.k, Date.now()); guardaTala(); p.job.fase = "llevar"; p.carga = "tronco"; const c = p.casa || [p.x, p.y];
+              p.tx = c[0]; p.ty = c[1]; p.estado = "anda"; p.tarea = "lleva el tronco a casa"; p.icono = "🪵"; p.va = "soltar"; p.dice = "¡Árbol va!"; p.hasta = reloj + 2.5; } }
+        }
         if (p.estado === "anda") {
           let dx = p.tx - p.x; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
-          const dy = p.ty - p.y, d = Math.hypot(dx, dy), v = 9 * (p.lento || 1) * dt;
+          const dy = p.ty - p.y, d = Math.hypot(dx, dy), v = 9 * (p.lento || 1) * (p.carga ? 0.75 : 1) * dt;
           if (d < v + 0.5) {
             p.estado = "tarea"; p.espera = 2 + p.r() * 7;
             if (p.va) { // iba a algo del horario: dormir, comer, la fiesta o su obra
               const v = p.va; p.va = null;
+              if (v === "talar" && p.job) { p.tarea = "tala un árbol"; p.icono = "🪓"; p.job.fase = "talar"; p.job.t = 22 + p.r() * 16; p.espera = 30; p.dir = haciaX(p.job.o[1], p.x, PW) > 0 ? 1 : -1; continue; }
+              if (v === "soltar") { p.carga = null; p.job = null; p.tarea = "apila los troncos"; p.icono = "🪵"; p.espera = 4 + p.r() * 4; continue; }
               if (v === "dormir") { p.tarea = "duerme"; p.icono = "💤"; p.espera = 40 + p.r() * 40; continue; }
-              if (v === "curro" && p.trabajo) { const TR = TRABAJO[p.trabajo.oficio], t2 = TR.tareas[(p.r() * TR.tareas.length) | 0]; p.tarea = t2[0]; p.icono = t2[1]; p.espera = 15 + p.r() * 20; continue; }
+              if (v === "curro" && p.trabajo) { const TR = TRABAJO[p.trabajo.oficio], t2 = TR.tareas[(p.r() * TR.tareas.length) | 0]; p.tarea = t2[0]; p.icono = t2[1]; p.espera = 15 + p.r() * 20; if (/tala un árbol/.test(p.tarea)) empiezaTala(p); continue; }
               if (v === "obra") { const o = p.construye; p.tarea = progresoObra() < 0.45 ? "pone los cimientos" : "levanta la obra"; p.icono = ["🔨", "🪵", "🧱"][(p.r() * 3) | 0]; p.espera = 4 + p.r() * 6; continue; }
               const l = QUE_HACE[v]; if (l) { const t2 = l[(p.r() * l.length) | 0]; p.tarea = t2[0]; p.icono = t2[1]; p.espera = 5 + p.r() * 10; continue; }
             }
@@ -1542,6 +1596,7 @@
             const tt = p.tareas && p.r() < 0.8 ? p.tareas[(p.r() * p.tareas.length) | 0] : t; // los que tienen oficio, casi siempre a lo suyo
             p.tarea = p.especial ? p.rol : tt[0]; p.icono = p.especial ? "" : tt[1];
             { const hh = horaAhora(); if (p.oficio === "granjero" && hora == null && hh >= 17.5 && hh < 20) { p.tarea = "cosecha"; p.icono = "🧺"; } }
+            if (/tala un árbol|corta leña|carga troncos/.test(p.tarea)) empiezaTala(p);
           } else { p.x = envolver(p.x + (dx / d) * v, PW); p.y += (dy / d) * v; if (Math.abs(dx) > 0.2) p.dir = dx > 0 ? 1 : -1; }
         } else {
           p.espera -= dt;
@@ -1751,6 +1806,9 @@
         else if (/come|comparte|pide más|mira la hoguera|descansa|toma un té|escucha/.test(tt)) sentado = 2;
       }
       const boteT = (mueve + sentado) * z;
+      if (p.carga) { const d2 = p.dir || 1, lx = sx - 6 * z, ly = sy - 11 * z - bote; ctx.fillStyle = "#120c20"; ctx.fillRect(Math.round(lx - z * 0.5), Math.round(ly - z * 0.5), Math.round(13 * z), Math.round(4 * z));
+        ctx.fillStyle = "#6a4528"; ctx.fillRect(Math.round(lx), Math.round(ly), Math.round(12 * z), Math.round(3 * z)); ctx.fillStyle = "#8a5a34"; ctx.fillRect(Math.round(lx), Math.round(ly), Math.round(12 * z), Math.round(z));
+        ctx.fillStyle = "#d9b47a"; ctx.fillRect(Math.round(d2 > 0 ? lx + 11 * z : lx), Math.round(ly), Math.round(z), Math.round(3 * z)); }
       if (herr) { const hx = sx + (p.dir || 1) * 5 * z, hy = sy - (herr === "arriba" ? 12 : 7) * z; ctx.fillStyle = "#120c20"; ctx.fillRect(Math.round(hx - z), Math.round(hy - z), Math.round(2 * z), Math.round(5 * z));
         ctx.fillStyle = "#8a5a2b"; ctx.fillRect(Math.round(hx - 0.5 * z), Math.round(hy), Math.round(z), Math.round(4 * z)); ctx.fillStyle = "#9aa4b8"; ctx.fillRect(Math.round(hx - 1.5 * z), Math.round(hy - 0.5 * z), Math.round(3 * z), Math.round(1.5 * z)); }
       if (sentado) { ctx.fillStyle = "#6a4520"; ctx.fillRect(Math.round(sx - 4 * z), Math.round(sy - 3 * z), Math.round(8 * z), Math.round(2 * z)); ctx.fillStyle = "#8a5a2b"; ctx.fillRect(Math.round(sx - 4 * z), Math.round(sy - 3 * z), Math.round(8 * z), Math.round(0.6 * z)); } // un tronco para sentarse
@@ -2342,7 +2400,16 @@
       }
       cosas.sort((a, b) => a[0] - b[0]);
       for (const [y, tipo, c, x] of cosas) {
-        if (tipo === 2) { objetoVivo(ctx, c[0], c[1], c[2], x, y, z, t); continue; }
+        if (tipo === 2) {
+          if (TALADOS.size && ARBOLES.has(c[0])) { const cuando = TALADOS.get(claveArbol(c));
+            if (cuando) { const ed = (Date.now() - cuando) / CRECE; if (ed >= 1) TALADOS.delete(claveArbol(c)); else {
+              const R = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.round(w * z), Math.round(h * z)); };
+              R(-3, -1, 7, 2, "rgba(10,6,24,.3)"); R(-2, -3, 5, 3, "#5a3a24"); R(-2, -4, 5, 1, "#d9b47a"); R(-1, -4, 2, 1, "#b8905a"); R(-3, -1, 1, 1, "#5a3a24"); R(3, -1, 1, 1, "#5a3a24"); // el tocón, con su corte
+              if (ed < 0.02) { R(4, -2, 9, 2, "#6a4528"); R(4, -2, 9, 1, "#8a5a34"); R(12, -2, 1, 2, "#d9b47a"); } // el tronco recién caído, un momento
+              if (ed > 0.5) { R(0, -8, 1, 4, "#4a7a3a"); R(-1, -9, 3, 2, "#6ab04a"); if (ed > 0.8) R(-2, -11, 5, 3, "#5aa040"); } // el brote
+              continue; } } }
+          const tala = ARBOLES.has(c[0]) ? gente.find((q) => q.job && q.job.fase === "talar" && q.job.k === claveArbol(c)) : null;
+          objetoVivo(ctx, c[0], c[1], c[2], x + (tala ? Math.round(Math.sin(t * 22) * 0.6 * z) : 0), y, z, t); continue; }
         if (tipo === 1) {
           if (c.vuela) { // medusa del aire: flota, con tentáculos que ondulan y su sombra en el suelo
             const S = SF.medusa[0], yy = y - 30 + 0; const sube = (14 + Math.sin(t * 0.9 + c.fase) * 5) * zp, dx = Math.sin(t * 0.4 + c.fase) * 10 * zp, Y = y - 1e5 - sube, X = x + dx;
@@ -2445,6 +2512,7 @@
       }
       for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp))}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - 24 * zp); }
       if (z <= 3) for (const L of LUGARES_T) {
+        if (L.id === "aliens" && hora != null && (estado.dia || 1) < 5) continue; // en los vídeos, la base alien no se nombra hasta que el misterio se desvela (día 5)
         const [x, y] = pant(L.tx * T, L.ty * T - (L.id === "palacio" ? 70 : 40)); if (x < -150 || x > W + 150 || y < -40 || y > H + 40) continue;
         ctx.font = `800 ${Math.round(12 + 3 * Math.min(3, z))}px sans-serif`; const w = ctx.measureText(L.nombre).width + 18;
         ctx.fillStyle = "rgba(8,5,22,.72)"; ctx.fillRect(x - w / 2, y - 14, w, 24); ctx.fillStyle = L.id === "palacio" ? "#ffd23f" : "#ffffff"; ctx.fillText(L.nombre, x, y + 4);
@@ -2464,6 +2532,7 @@
     }
 
     return {
+      talados: TALADOS,
       efecto(tipo, a = 0, b = 1e9) { EFECTO = tipo ? { tipo, a, b } : null; },
       // llegada(a, usuarios): en el instante a aterriza una nave en la plaza del palacio y de ella salen, uno a uno, esos habitantes
       llegada(a, usuarios) {

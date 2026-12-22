@@ -129,6 +129,10 @@
   }
  ],
  "ultimo_turno": "2026-12-21",
+ "tesoro": {
+  "monedas": 39,
+  "gastado": 0
+ },
  "aspecto": {
   "4lukita": {
    "careta": "cerdo"
