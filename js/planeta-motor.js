@@ -541,7 +541,7 @@
         sombra(-44, 8, 92, 10);
         caja(-44, 8, 88, 6, 4, "#4a3f6a", "#6a5a8f");
         for (let i = 0; i < 3; i++) caja(-10 + i * 1, 14 + i * 2, 20 - i * 2, 2, 1, "#5a4a8a");
-        // el palacio crece por detrás con las eras; el de siempre queda delante, como casco antiguo. Mitad día, mitad noche
+        // el palacio crece por detrás con las eras; por delante, la fachada de cada era (abajo). Mitad día, mitad noche
         { const E = NIVEL_PUEBLO, cri = (dx, dy, w, h, c, a, b, paso = 3) => { for (let j = 0; j * 4 < h - 4; j++) for (let i = 0; i * paso < w - 3; i++) { const v = hash3(dx + i, j, 160, 1); r(dx + 2 + i * paso, dy - h + 2 + j * 4, paso - 1, 2, v < 0.25 ? c : v < 0.7 ? a : b); } };
           if (E === 2 || E === 3) { // pueblo: torreón partido en dos y cuatro torres de piedra; en la industria, con chapa, chimeneas, reloj y focos
             for (const [a, w, h, c, tj, v] of [[-46, 11, 50, "#d9cdb0", "#d4af37", "#7ad7ff"], [-33, 10, 66, "#efe6cf", "#d4af37", "#7ad7ff"], [23, 10, 66, "#3d2f6b", "#8a5ac0", "#c06bff"], [35, 11, 50, "#33285a", "#6a3fa0", "#c06bff"]]) {
@@ -565,7 +565,35 @@
             const aro = (a, b, rx, ry, c) => { for (let k = 0; k < rx * 8; k++) { const q = k / (rx * 8) * 6.283, yy = Math.sin(q) * ry; if (yy < 0 && Math.abs(Math.cos(q)) < 0.3) continue; r(Math.round(a + Math.cos(q) * rx), Math.round(b + yy), 1, 1, c); } };
             for (const [a, h, w, n2] of [[-46, 60, 14, "#5af0ff"], [46, 60, 14, "#ff9ae8"], [-29, 92, 16, "#5af0ff"], [29, 92, 16, "#ff9ae8"]]) { const b = aguja(a, h, w, n2); aro(a, b + 8, w * 0.7, 3, n2); }
             const b = aguja(0, 112, 30, "#aef8ff"); aro(0, b + 34, 26, 7, "#ffd23f"); aro(0, b + 35, 26, 7, "#fff3a8"); aro(0, b + 16, 18, 5, "#5af0ff"); luz(0, -90, 60, "#5af0ff"); luz(0, b + 30, 50, "#ffd23f"); } }
-        // dos alas: la del día (blanca y dorada) y la de la noche (oscura y violeta)
+        if (NIVEL_PUEBLO >= 2) { // (23-12, el creador: «se ve el palacio inicial todo el rato») en cada era la fachada también es nueva
+          const E = NIVEL_PUEBLO, sillar = (dx, w, h, c) => { for (let j = 3; j < h; j += 4) for (let i = (j >> 2) % 2 ? 0 : 3; i < w - 3; i += 7) r(dx + i, 2 - j, 5, 1, c); };
+          if (E === 2) { // castillo: lienzo de sillares, bastiones redondos, torres gemelas y rastrillo
+            caja(-44, 2, 44, 21, 4, "#cbbf9f", "#e6dcc0"); caja(0, 2, 44, 21, 4, "#4a4072", "#6a5f98"); sillar(-44, 44, 21, "#a99d7e"); sillar(0, 44, 21, "#372f58");
+            for (let i = 0; i < 9; i++) { r(-44 + i * 5, -24, 3, 4, "#120c20"); r(-44 + i * 5, -23, 3, 3, "#e6dcc0"); r(1 + i * 5, -24, 3, 4, "#120c20"); r(1 + i * 5, -23, 3, 3, "#8479b4"); }
+            for (const [a, c, v, tj, e] of [[-54, "#d8ccac", "#7ad7ff", "#c42a3f", "#e6dcc0"], [40, "#544a80", "#c06bff", "#8a5ac0", "#8479b4"]]) { sombra(a, 6, 16, 6); torre(a, 6, 14, 36, c); for (let k = 6; k < 34; k += 6) for (let i = (k / 6) % 2 ? 1 : 4; i < 12; i += 6) r(a + i, 6 - k, 4, 1, tonos(c)[1]); r(a - 1, -33, 16, 3, "#120c20"); r(a, -32, 14, 2, e); for (let i = 0; i < 4; i++) { r(a - 1 + i * 4, -37, 3, 4, "#120c20"); r(a - 1 + i * 4, -36, 2, 3, e); }
+              r(a + 6, -24, 2, 7, "#120c20"); r(a + 6, -23, 2, 5, v); r(a + 6, -9, 2, 6, "#120c20"); r(a + 6, -8, 2, 4, v); luz(a + 7, -20, 10, v); r(a + 7, -50, 1, 14, "#8a7a6a"); r(a + 8, -50, 8, 5, tj); r(a + 8, -50, 8, 1, "#ffffff"); }
+            for (const [a, c] of [[-17, "#d8ccac"], [7, "#544a80"]]) { torre(a, 4, 10, 32, c); cono(g, x + a + 5, y - 28, 13, 11, a < 0 ? "#d4af37" : "#8a5ac0"); r(a + 4, -18, 2, 5, "#120c20"); r(a + 4, -17, 2, 3, "#ffcf6a"); luz(a + 5, -16, 9, "#ffb23f"); }
+            r(-7, -22, 14, 24, "#6a6078"); r(-7, -22, 14, 1, "#a89cc0"); r(-5, -15, 11, 17, "#120c20"); for (let i = -4; i < 6; i += 3) r(i, -15, 1, 13, "#7a7f8e"); for (let j = -13; j < -2; j += 4) r(-5, j, 11, 1, "#7a7f8e"); r(-4, -21, 8, 5, "#c42a3f"); r(-1, -20, 3, 3, "#ffd23f");
+            for (const [a, c] of [[-33, "#c42a3f"], [27, "#8a5ac0"]]) { r(a, -17, 7, 13, c); r(a, -17, 7, 1, "#d4af37"); r(a + 2, -4, 3, 2, c); r(a + 2, -13, 3, 3, "#ffd23f"); } }
+          if (E === 3) { // fábrica imperial: ladrillo y acero, ventanales en arco, engranaje y portón de hangar
+            caja(-48, 2, 48, 25, 5, "#9a5f48", "#6a7488"); caja(0, 2, 48, 25, 5, "#5d4a78", "#6a7488"); sillar(-48, 48, 25, "#7a4636"); sillar(0, 48, 25, "#453660");
+            for (const a of [-48, -34, -20, 18, 32, 46]) { r(a, -23, 2, 25, "#3a4256"); r(a, -23, 1, 25, "#8a94a8"); for (const k of [-20, -11, -2]) r(a, k, 1, 1, "#e0e6f0"); } r(-48, -24, 96, 2, "#8a94a8"); r(-48, -22, 96, 1, "#3a4256");
+            for (const [a, v] of [[-44, "#ffb84a"], [-30, "#ffb84a"], [23, "#ff9a5a"], [37, "#ff9a5a"]]) { r(a - 1, -17, 9, 15, "#1b1530"); r(a, -18, 7, 1, "#1b1530"); r(a, -16, 7, 13, v); r(a + 1, -17, 5, 1, v); r(a, -16, 7, 3, "#ffe08a"); r(a + 3, -17, 1, 14, "#3a2a20"); r(a, -10, 7, 1, "#3a2a20"); luz(a + 3, -9, 15, "#ffb23f"); }
+            caja(-17, 4, 34, 30, 3, "#4a5266", "#7a8498"); r(-17, -26, 34, 2, "#c98a4a"); for (let k = 0; k < 16; k++) r(-10 + k + (k >> 3), -14, 1, 2, k % 4 < 2 ? "#ffd23f" : "#1b1530");
+            r(-9, -12, 19, 16, "#1b1530"); for (let j = 0; j < 7; j++) r(-8, -11 + j * 2, 17, 1, "#8a94a8"); r(0, -11, 1, 15, "#1b1530"); luz(0, -4, 12, "#ffb23f");
+            for (let k = 0; k < 10; k++) { const q = k / 10 * 6.283; r(Math.round(Math.cos(q) * 9) - 1, Math.round(-25 + Math.sin(q) * 9) - 1, 3, 3, "#8a5a24"); } esfera(g, x, y - 25, 8, 8, "#d89a4a", 2); esfera(g, x, y - 25, 3, 3, "#4a3018", 1); // el engranaje
+            for (const a of [-52, 49]) { cilindro(g, x + a, y - 20, 4, 24, "#c9793a"); r(a, -12, 4, 1, "#6a3a18"); r(a, -2, 4, 1, "#6a3a18"); } r(-52, -20, 20, 2, "#c9793a"); r(33, -20, 20, 2, "#c9793a"); }
+          if (E === 4) { // neón: zócalo oscuro, bloque de cristal escalonado, corona luminosa y portal
+            for (const [a, w, h, c, n2] of [[-50, 50, 17, "#1d3a5c", "#5af0ff"], [0, 50, 17, "#3a1d5c", "#ff5ad8"], [-32, 32, 34, "#1f4468", "#5af0ff"], [0, 32, 34, "#43206a", "#ff5ad8"]]) { caja(a, 2, w, h, 5, c, tonos(c)[3]); for (let j = 0; j * 4 < h - 5; j++) for (let i = 0; i * 4 < w - 4; i++) { const v = hash3(a + i, j, 170, 1); r(a + 2 + i * 4, 4 - h + j * 4, 3, 2, v < 0.2 ? "#0f1630" : v < 0.65 ? n2 : "#f4fbff"); } r(a, 2 - h, w, 1, "#ffffff"); r(a, 1, w, 1, n2); r(a < 0 ? a : a + w - 1, 2 - h, 1, h, n2); }
+            r(-12, -22, 25, 26, "#0c0a20"); for (const [k, c] of [[0, "#5af0ff"], [1, "#9b7bff"], [2, "#ff5ad8"]]) { r(-11 + k * 2, -20 + k * 2, 1, 22 - k * 2, c); r(11 - k * 2, -20 + k * 2, 1, 22 - k * 2, c); r(-11 + k * 2, -20 + k * 2, 23 - k * 4, 1, c); } r(-4, -13, 9, 15, "#d8fbff"); r(-2, -11, 5, 13, "#ffffff"); luz(0, -5, 34, "#8af4ff"); luz(-30, -8, 34, "#5af0ff"); luz(30, -8, 34, "#ff5ad8");
+            for (const [a, c] of [[-52, "#5af0ff"], [50, "#ff5ad8"]]) for (let j = 0; j < 26; j++) r(a, -26 + j, 3, 1, j % 5 ? c + "66" : "#ffffff"); }
+          if (E >= 5) { // imperio espacial: anfiteatro blanco, cúpula de cristal con aros de oro y puerta de luz
+            for (const [a, w, h, c] of [[-50, 100, 9, "#c3cfe6"], [-42, 84, 17, "#d5deef"]]) { caja(a, 3, w, h, 4, c, "#ffffff"); r(a, 3 - h, w, 1, "#ffd23f"); r(a + 2, 6 - h, w - 4, 2, "#0f4a6a"); r(a + 2, 6 - h, w - 4, 1, "#5af0ff"); }
+            esfera(g, x, y - 14, 27, 25, "#4ac4e8", 3, { mitad: true }); for (let k = -20; k <= 20; k += 10) for (let j = 0; j < 24; j++) { const q = Math.sqrt(1 - (j / 25) ** 2); r(Math.round(k * q), -14 - j, 1, 1, "#e8fbff"); } for (const j of [0, 9, 17]) { const w = Math.round(Math.sqrt(1 - (j / 25) ** 2) * 27); r(-w, -15 - j, w * 2, 1, "#ffd23f"); } r(-14, -34, 5, 3, "#ffffff"); r(-17, -30, 3, 4, "#e8fbff");
+            for (const s2 of [-1, 1]) for (let k = 0; k < 22; k++) r(s2 * (44 + (k >> 2)) - 1, -k - 6, 3, 1, k % 7 === 0 ? "#ffd23f" : k > 16 ? "#5af0ff" : "#ffffff"); // aletas
+            r(-10, -17, 21, 20, "#ffffff"); r(-9, -16, 19, 19, "#ffd23f"); r(-7, -14, 15, 17, "#0f2a4a"); r(-5, -12, 11, 15, "#aef8ff"); r(-2, -10, 5, 13, "#ffffff"); luz(0, -4, 34, "#aef8ff"); luz(0, -24, 40, "#5af0ff"); }
+        } else {
+        // el de los primeros días. Dos alas: la del día (blanca y dorada) y la de la noche (oscura y violeta)
         caja(-38, 2, 36, 26, 5, "#efe6cf", "#d4af37"); caja(2, 2, 36, 26, 5, "#3a2f60", "#6a3fa0");
         ventanas(-34, -18, 4, 8, "#7ad7ff"); ventanas(6, -18, 4, 8, "#c06bff", "#9b6bff");
         // torres redondas con tejado en punta
@@ -595,14 +623,12 @@
         r(-4, -33, 8, 1, "#d4af37"); r(-4, -28, 8, 1, "#d4af37"); r(-4, -33, 1, 6, "#d4af37"); r(3, -33, 1, 6, "#d4af37");
         r(-5, -15, 10, 1, "#120c20"); r(-4, -16, 8, 1, "#120c20"); r(-2, -17, 4, 1, "#120c20"); r(-1, -18, 2, 1, "#d4af37");
         for (const [a, b] of [[-4, -10], [-4, -6], [-4, -2], [3, -10], [3, -6], [3, -2]]) r(a, b, 1, 1, "#d4af37");
+        }
         // alfombra roja por la escalinata, setos recortados y faroles a los lados
         r(-3, 2, 6, 24, "#9a1c30"); r(-3, 2, 1, 24, "#d4af37"); r(2, 2, 1, 24, "#d4af37"); for (let k = 4; k < 26; k += 4) r(-2, k, 4, 1, "#b8283f");
         [[-30, 18], [30, 18]].forEach(([a, b]) => { cilindro(g, x + a - 4, y + b - 3, 8, 4, "#8a7a6a"); esfera(g, x + a, y + b - 7, 5, 5, "#3f8f4a", 4); r(a - 1, b - 11, 2, 1, "#8fdc7a"); });
         farol(-14, 24); farol(14, 24);
-        if (NIVEL_PUEBLO >= 4) { // las aristas del palacio, encendidas, y una corona de luz encima
-          for (const [a, b, w2, h2, c] of [[-39, -26, 1, 28, "#5af0ff"], [33, -26, 1, 28, "#ff5ad8"], [-39, 2, 73, 1, "#5af0ff"], [-29, -52, 1, 23, "#ffd23f"], [-15, -52, 1, 23, "#ffd23f"], [16, -52, 1, 23, "#ff5ad8"], [30, -52, 1, 23, "#ff5ad8"], [-8, -38, 1, 39, "#5af0ff"], [10, -38, 1, 39, "#ff5ad8"]]) r(a, b, w2, h2, c);
-          luz(-40, -10, 26, "#5af0ff"); luz(40, -10, 26, "#ff5ad8"); }
-        luz(-22, -58, 14, "#ffd23f"); luz(22, -60, 22, "#9b6bff"); luz(0, -30, 12, "#ff4a5a");
+        if (NIVEL_PUEBLO < 2) {luz(-22, -58, 14, "#ffd23f"); luz(22, -60, 22, "#9b6bff"); luz(0, -30, 12, "#ff4a5a"); }
         for (let i = -3; i <= 3; i++) r(i * 10 - 4, 26, 8, 1, "#5a4a8a");
         break;
       }
