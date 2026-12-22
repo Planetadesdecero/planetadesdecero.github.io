@@ -189,7 +189,19 @@
     const t = tonos(col);
     for (let i = 0; i < n; i++) { const xx = Math.round(x + dx * i), yy = Math.round(y + dy * i + (i * i) * 0.12); g.fillStyle = t[3]; g.fillRect(xx, yy, 1, 1); g.fillStyle = t[1]; g.fillRect(xx, yy + 1, 1, 1); g.fillStyle = t[0]; g.fillRect(xx, yy + 2, 1, 1); }
   }
+  // un pico de montaña: cara izquierda al sol, derecha en sombra, estratos, pedrera al pie y nieve arriba si es alto
+  const pico = (w, h, luzC, base, sombraC, nieve) => function (g, x, y, s) {
+    for (let j = 0; j < h; j++) { const a = Math.max(1, Math.round((w / 2) * Math.pow((j + 1) / h, 1.05) + (j > h * 0.45 && hash3(j, s | 0, 9, 3) < 0.25 ? 1 : 0))), yy = y - h + j, cx = x;
+      g.fillStyle = base; g.fillRect(cx - a, yy, a, 1); g.fillStyle = sombraC; g.fillRect(cx, yy, a, 1);
+      g.fillStyle = luzC; g.fillRect(cx - a, yy, Math.max(1, a >> 1), 1); if (j % 5 === 4 && a > 2) { g.fillStyle = sombraC; g.globalAlpha = 0.45; g.fillRect(cx - a + 1, yy, a - 1, 1); g.globalAlpha = 1; } // estratos
+      if (nieve && (j < h * 0.3 || (j < h * 0.42 && hash3(j, s | 0, 11, 3) < 0.5))) { const q = j < h * 0.3 ? a : Math.max(1, a - 3); g.fillStyle = nieve[0]; g.fillRect(cx - q, yy, q, 1); g.fillStyle = nieve[1]; g.fillRect(cx, yy, q, 1); } }
+    g.fillStyle = "rgba(10,6,24,.35)"; g.fillRect(x - (w >> 1) + 1, y, w + 3, 1); g.fillStyle = sombraC; g.fillRect(x - (w >> 1) - 1, y - 1, 3, 1); g.fillRect(x + (w >> 1) - 2, y - 1, 3, 1);
+  };
   const OBJ = {
+    pico: { w: 18, h: 20, dib: pico(15, 17, "#e0a070", "#b5704a", "#7a4428") },
+    picoG: { w: 30, h: 36, dib: pico(27, 33, "#e0a070", "#b5704a", "#7a4428", ["#ffffff", "#c8d4e8"]) },
+    picoN: { w: 18, h: 20, dib: pico(15, 17, "#5a6090", "#3a3f6e", "#1c1f40") },
+    picoNG: { w: 30, h: 36, dib: pico(27, 33, "#5a6090", "#3a3f6e", "#1c1f40", ["#b8c8f0", "#7888c0"]) },
     arbolN: { w: 22, h: 26, viento: 7, dib(g, x, y, s) { cilindro(g, x - 1, y - 7, 3, 7, "#4a3560"); esfera(g, x - 4, y - 11, 5, 4, "#2386c4", s, { hojas: 0.45 }); esfera(g, x + 4, y - 11, 5, 4, "#1f7ab8", s + 1, { hojas: 0.45 }); esfera(g, x, y - 16, 6, 5, "#2a92d6", s + 2, { hojas: 0.45 }); g.fillStyle = "#8fe0ff"; g.fillRect(x - 3, y - 19, 1, 1); g.fillRect(x - 6, y - 13, 1, 1); } },
     arbolG: { w: 32, h: 40, viento: 11, dib(g, x, y, s) { cilindro(g, x - 2, y - 11, 5, 11, "#4a3560"); g.fillStyle = "#2a1d3a"; g.fillRect(x - 4, y - 2, 2, 2); g.fillRect(x + 3, y - 2, 2, 2); esfera(g, x - 7, y - 16, 7, 6, "#1d78b8", s, { hojas: 0.4 }); esfera(g, x + 7, y - 15, 7, 6, "#196aa6", s + 1, { hojas: 0.4 }); esfera(g, x, y - 24, 9, 7, "#2386c4", s + 2, { hojas: 0.4 }); esfera(g, x - 2, y - 14, 6, 4, "#2a92d6", s + 3, { hojas: 0.4 }); g.fillStyle = "#8fe0ff"; g.fillRect(x - 5, y - 28, 1, 1); g.fillRect(x - 11, y - 19, 1, 1); g.fillRect(x + 2, y - 22, 1, 1); } },
     arbolC: { w: 20, h: 22, viento: 6, dib(g, x, y, s) { cilindro(g, x - 1, y - 6, 3, 6, "#5a3048"); esfera(g, x - 3, y - 10, 5, 4, "#8a4a9a", s, { hojas: 0.45 }); esfera(g, x + 3, y - 12, 5, 5, "#a05ab0", s + 1, { hojas: 0.45 }); } },
@@ -265,6 +277,7 @@
     if (b === "cristal") return h < 0.1 ? (h2 < 0.2 ? "cristalG" : "cristal") : h < 0.16 ? "arbolN" : h < 0.26 ? "hierbaN" : null;
     if (b === "pantano") return h < 0.1 ? (h2 < 0.15 ? "setaG" : "seta") : h < 0.25 ? "junco" : null;
     if (b === "hielo") return h < 0.03 ? "pino" : null;
+    if (b === "roca") return h < 0.07 ? (h2 < 0.45 ? (n < 0.5 ? "picoG" : "picoNG") : n < 0.5 ? "pico" : "picoN") : null;
     if (b === "selva") return h < 0.1 ? "arbolS" : h < 0.13 ? "setaG" : h < 0.24 ? "junco" : null;
     if (b === "acido") return h < 0.06 ? "burbuja" : h < 0.18 ? "junco" : h < 0.21 ? "seta" : null;
     if (b === "dunas") return h < 0.035 ? "espira" : h < 0.05 ? "hueso" : h < 0.065 ? "piedra" : null;
@@ -281,7 +294,8 @@
     const b = bioEn(m, tx, ty), al = m.alto[Math.max(0, Math.min(MH - 1, ty)) * MW + envolver(tx, MW)];
     if (al < 0.425 && b !== "pantano" && b !== "acido" && b !== "oasis" && b !== "hielo") return null; // la orilla
     const dens = fbm(tx, ty, seed + 60, 14, 2), f = Math.max(0.12, Math.min(1.7, (dens - 0.32) * 4.2));
-    let k = objetoDe(b, nocturnidad(tx), h / f, hash3(tx, ty, 51, seed));
+    let k = objetoDe(b, nocturnidad(tx), b === "roca" ? h / Math.max(0.6, f) : h / f, hash3(tx, ty, 51, seed));
+    if (b === "roca" && k && OBJ[k].w > 20 && al < 0.7) k = k === "picoG" ? "pico" : "picoN";
     if (!k && al > 0.63 && b !== "roca" && b !== "hielo" && b !== "lava" && b !== "volcan" && b !== "ceniza" && h < 0.05) k = "piedra"; // pedregal al pie de la sierra
     if (k && OBJ[k].w >= 20) for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1]]) if (bioEn(m, tx + dx, ty + dy) !== b) return null;
     return k;
@@ -750,6 +764,18 @@
         if (crep > 0) c = mezclaA(c, hex(b === "agua" || b === "hondo" ? "#3b3f8f" : "#6b3f7a"), crep * 0.55);
         g.fillStyle = css(c); g.fillRect(X, Y, T, T);
         if (tierra) detalleSuelo(m, g, b, n, c, tx, ty, X, Y, seed, (x2, y2) => suave(x2, y2, v));
+        if (b === "roca" || b === "volcan" || b === "ceniza") { // relieve: terrazas por curvas de nivel (canto claro arriba, sombra del escalón abajo) y pared en el borde sur
+          const al = (xx, yy) => m.alto[Math.max(0, Math.min(MH - 1, yy)) * MW + envolver(xx, MW)], nv = (a) => Math.floor(a * (b === "roca" ? 55 : 34)), n0 = nv(al(tx, ty));
+          const osc = css(mezclaA(c, OSCURO, 0.5)), cla = css(mezclaA(c, [255, 255, 255], 0.3));
+          if (nv(al(tx, ty + 1)) < n0) { g.fillStyle = osc; g.fillRect(X, Y + T - 2, T, 2); g.fillStyle = css(mezclaA(c, OSCURO, 0.25)); g.fillRect(X, Y + T - 3, T, 1); }
+          if (nv(al(tx + 1, ty)) < n0) { g.fillStyle = osc; g.fillRect(X + T - 2, Y, 2, T); }
+          if (nv(al(tx, ty - 1)) < n0) { g.fillStyle = cla; g.fillRect(X, Y, T, 1); }
+          if (nv(al(tx - 1, ty)) < n0) { g.fillStyle = cla; g.fillRect(X, Y, 1, T); }
+          if (b === "roca") for (let k = 1; k <= 2; k++) if (bioEn(m, tx, ty + k) !== "roca" && (k === 1 || bioEn(m, tx, ty + 1) === "roca")) { // la pared del acantilado, con vetas
+            const pared = n < 0.5 ? [58, 30, 22] : [10, 10, 30]; g.fillStyle = css(mezclaA(c, pared, k === 1 ? 0.55 : 0.25)); g.fillRect(X, Y, T, T); g.fillStyle = css(mezclaA(c, pared, 0.8));
+            for (let i = 0; i < T; i += 2) if (hash3(tx * 8 + i, ty, 77, seed) < 0.6) g.fillRect(X + i, Y + ((hash3(tx * 8 + i, ty, 78, seed) * 4) | 0), 1, 4);
+            if (k === 1) { g.fillStyle = "rgba(10,6,24,.28)"; g.fillRect(X, Y + T, T, 3); } }
+        }
         for (let q = 0; q < 3; q++) { const hq = hash3(tx, ty, 10 + q, seed); g.fillStyle = css(mezclaA(c, hq < 0.5 ? [0, 0, 0] : [255, 255, 255], 0.07)); g.fillRect(X + ((hq * 97) | 0) % T, Y + ((hq * 389) | 0) % T, 1, 1); }
         const h = hash3(tx, ty, 2, seed);
         if (b === "arena" && n < 0.3 && h < 0.35) { g.fillStyle = "#f6dc8c"; g.fillRect(X + ((h * 40) | 0) % 6, Y + 3, 3, 1); }
@@ -824,7 +850,7 @@
       const K = 2, cv = document.createElement("canvas"); cv.width = MW * K; cv.height = MH * K;
       const g = cv.getContext("2d"), img = g.createImageData(cv.width, cv.height), d = img.data;
       const ponPx = (x, y, c) => { const i = (y * cv.width + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
-      const colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", arbolS: "#d04fa0", burbuja: "#b8ff3a", espira: "#f4a084", setaA: "#3fd0ff", rocaV: "#2c2632", conoV: "#ff6a1a", troncoQ: "#2a2226", pino: "#e8f6ff" };
+      const colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", arbolS: "#d04fa0", burbuja: "#b8ff3a", espira: "#f4a084", setaA: "#3fd0ff", rocaV: "#2c2632", conoV: "#ff6a1a", troncoQ: "#2a2226", pico: "#8a5030", picoG: "#ffffff", picoN: "#262a52", picoNG: "#b8c8f0", pino: "#e8f6ff" };
       for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
         const b = bioEn(m, tx, ty), n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2);
         for (let q = 0; q < 4; q++) {
