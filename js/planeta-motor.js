@@ -574,6 +574,14 @@
       case "torre_magia": return [[-9, -62, 9, 1]];
       case "faro": return [[-8, -54, 8, 1]];
       case "nave_varada": return [[-33, -16, 44, 9]];
+      case "aliens": { const F = ALIEN_FASE, R = [[-68, 4, -20, 19], [15, 20, 29, 27], [33, 12, 47, 19]]; // la nave estrellada y las cápsulas; lo demás según lo que ya han levantado
+        if (F >= 2) R.push([-12, -33, 28, -24]); else R.push([-4, -30, 20, -25]);
+        if (F >= 3) R.push([59, -3, 66, 1]);
+        if (F >= 4) R.push([-35, -47, -9, -38]);
+        if (F >= 5) R.push([60, 25, 84, 37]); else if (F === 4) R.push([62, 30, 80, 37]);
+        if (F >= 6) R.push([-82, -27, -61, -18]);
+        if (F >= 7) for (const [a, b] of [[-90, 40], [86, -10], [-10, 64]]) R.push([a - 2, b - 3, a + 3, b + 1]);
+        return R; }
       case "invernadero": return [[-16, -15, 16, 3]];
       case "forja": return [CAJA(-12, 0, 24, 13, 5), [13, -4, 22, 2]];
       case "capilla": return [CAJA(-11, 0, 22, 14, 5)];
@@ -2342,7 +2350,7 @@
           const txt = (p.rango ? PlanetaMotor_RANGOS[p.rango][1] + " " : "") + p.nombre, yy = y - 15.5 * zp, w2 = ctx.measureText(txt).width / 2 + 3;
           if (puestos.some((q) => Math.abs(q[0] - x) < q[2] + w2 && Math.abs(q[1] - yy) < fsN + 2)) continue; puestos.push([x, yy, w2]);
           ctx.globalAlpha = p.apuntado || p.especial ? 1 : 0.7; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(12,8,30,.85)"; ctx.strokeText(txt, x, yy);
-          ctx.fillStyle = p.apuntado ? RANGO_COL[p.rango || 0] : p.especial ? "#ffd23f" : "#cfc8ff"; ctx.fillText(txt, x, yy);
+          ctx.fillStyle = p.apuntado ? RANGO_COL[p.rango || 0] : p.alien ? "#7affc8" : p.especial ? "#ffd23f" : "#cfc8ff"; ctx.fillText(txt, x, yy);
         }
         ctx.globalAlpha = 1;
       }
