@@ -82,6 +82,11 @@
   // selva en el centro húmedo, dunas a la sombra seca de los volcanes) y cada volcán es un monte de verdad:
   // cráter de lava → coladas → basalto → anillo de ceniza → el bioma de al lado.
   const VOLCANES = [{ tx: 150, ty: MH0 + 92, r: 36 }, { tx: 705, ty: MH0 + 104, r: 30 }, { tx: 880, ty: MH0 + 62, r: 20 }];
+  // ── el plano de las tres ciudades: una avenida recta (av) con la plaza en medio, al sur el barrio de casas en filas
+  //    iguales a los dos lados de un paseo, y al norte la calle de los oficios (ofi) con los talleres. Todo simétrico.
+  //    ver: calles que suben de la avenida a los talleres; W: hasta dónde llega la avenida; FILA: entre calles de casas.
+  const PLANO = { palacio: { av: 64, W: 200, ofi: -36, ver: 110 }, dia: { av: 44, W: 136, ofi: -56, ver: 78 }, noche: { av: 44, W: 136, ofi: -56, ver: 78 } }, FILA = 52, COLS = 4;
+  const PARCELAS = (() => { const L = []; for (const [c0, c1] of [[0, COLS], [COLS, COLS * 2]]) for (let f = 1; f <= 8; f++) for (let c = c0; c < c1; c++) for (const s of [-1, 1]) L.push([s * (30 + c * 42) - 2, f * FILA - 12, f]); return L; })(); // de la plaza hacia fuera, una a cada lado
   function generar(seed) {
     const bio = new Uint8Array(MW * MH), alto = new Float32Array(MW * MH);
     const B = (n) => BIO_ID.indexOf(n);
@@ -89,7 +94,7 @@
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       const i = y * MW + x, lejos = y >= MH0, polo = lejos ? MH - 1 - y : Math.min(y, MH0 - 1 - y);
       let e = fbm(x, y, seed, 150, 6), suyo = null;
-      for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx, MW), (y - L.ty) * 1.25); if (d < L.r) { e = Math.max(e, 0.5 + 0.1 * (1 - d / L.r)); if (FORZADO[L.id] && d < L.r * 0.9) suyo = FORZADO[L.id]; } }
+      for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx, MW), (y - L.ty) * 1.25); if (d < L.r) { e = Math.max(e, 0.5 + 0.1 * (1 - d / L.r)); if (FORZADO[L.id] && d < L.r * 0.9) suyo = FORZADO[L.id]; } if (PLANO[L.id] && d < L.r * 1.5) e = Math.min(e, 0.6 + 0.3 * Math.max(0, d / L.r - 1)); } // donde va una ciudad, sin peñascos en medio
       let vd = 9, vsombra = 0; // distancia (0 = cráter, 1 = fin de la ceniza) al volcán más cercano
       if (lejos) for (const V of VOLCANES) { const d = Math.hypot(distX(x, V.tx, MW), (y - V.ty) * 1.2) * (0.72 + 0.56 * fbm(x + 1500, y, seed + 123, 24, 3)) / V.r; if (d < vd) vd = d; }
       if (vd < 1) e = Math.max(e, 0.47) + 0.3 * (1 - vd) - (vd < 0.14 ? 0.12 * (1 - vd / 0.14) : 0); // el monte, con su cráter hundido
@@ -1308,7 +1313,8 @@
     }
     function estrella(dd = new Date()) { // cada noche, entre las 19 y las 24, cae una; el cráter brilla hasta el día siguiente y entonces se construye allí un observatorio
       const k = claveDia(dd), h0 = 19 + hash3(k, 30, 3, semilla) * 4.9, L = LUGARES[["dia", "noche", "oasis", "cristal", "ruinas", "pantano", "puerto"][Math.floor(hash3(k, 31, 3, semilla) * 7)]];
-      const a = hash3(k, 32, 3, semilla) * 6.283; return { h0, x: envolver(L.x + Math.cos(a) * 110, PW), y: L.y + Math.sin(a) * 60, k };
+      const a = hash3(k, 32, 3, semilla) * 6.283; if (PLANO[L.id]) return { h0, x: L.x + (a < 3.14 ? 1 : -1) * 116, y: L.y + 4, k }; // en las ciudades, en su solar, no en medio de la calle
+      return { h0, x: envolver(L.x + Math.cos(a) * 110, PW), y: L.y + Math.sin(a) * 60, k };
     }
     function eclipse() { // 1 de cada 8 días, 10 minutos entre las 12 y las 18
       if (hora != null) return 0; const d = new Date(), k = claveDia(d); if (hash3(k, 40, 3, semilla) > 0.125) return 0;
@@ -1358,23 +1364,20 @@
     }
     // el barrio del palacio: cada apuntado sin oficio se construye su casa alrededor del palacio. El día que llega pone los
     // cimientos (y tala lo que había), al día siguiente la levanta y al tercero ya es una cabaña (por los días que lleva aquí)
-    const BARRIO = new Map();
+    const BARRIO = new Map(), LIBRES = Object.fromEntries(Object.keys(PLANO).map((id) => [id, PARCELAS.slice()]));
+    const tipoCasa = (h) => { const lleva = (Number(estado.dia) || 1) - (Number(h.dia) || Number(estado.dia) || 1); return lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana"; };
+    function parcela(id, tipo) { // la siguiente parcela libre del barrio de esa ciudad (las que caen en agua o encima de algo se saltan)
+      const L = LUGARES[id], Q = LIBRES[id]; while (Q.length) { const [dx, dy, fila] = Q.shift(), x = L.x + dx, y = L.y + PLANO[id].av + dy; if (!cabe("cabana", x, y) || !cabe(tipo, x, y)) continue;
+        ocupar("cabana", x, y); const o = { tipo, lugar: id, x, y, auto: true, fila }; obras.push(o); return o; } return null; }
     {
-      const P = LUGARES.palacio, hoy = Number(estado.dia) || 1;
       // en el barrio del palacio, los que no tienen oficio y los que trabajan en el palacio; los demás, junto a su trabajo (abajo)
       const sinOficio = (estado.habitantes || []).filter((h) => h && h.nombre && !(h.oficio && OFICIOS[h.oficio] && OFICIOS[h.oficio].lugar !== "palacio"));
-      let k = 0;
-      for (const h of sinOficio) {
-        const lleva = hoy - (Number(h.dia) || hoy), tipo = lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana";
-        for (; k < 1500; k++) {
-          const a = k * 2.39996 + 0.7, rr = 78 + 6.5 * Math.sqrt(k), cx = envolver(P.x + Math.cos(a) * rr * 1.2, PW), cy = P.y + 16 + Math.sin(a) * rr * 0.72;
-          if (cabe(tipo, cx, cy) && cabe("cabana", cx, cy)) { ocupar("cabana", cx, cy); const o = { tipo, lugar: "palacio", x: Math.round(cx), y: Math.round(cy), auto: true, dueno: h.nombre }; obras.push(o); BARRIO.set(h.nombre, o); k++; break; }
-        }
-      }
+      for (const h of sinOficio) { const o = parcela("palacio", tipoCasa(h)); if (o) { o.dueno = h.nombre; BARRIO.set(h.nombre, o); } }
     }
     { // los que tienen oficio fuera del palacio también tienen su casa, en un corro junto a donde trabajan (21-12: «¿no tienen casa?»)
       const hoy = Number(estado.dia) || 1, porLugar = {};
       for (const h of estado.habitantes || []) { const OF = h && h.nombre && h.oficio && OFICIOS[h.oficio]; if (!OF || OF.lugar === "palacio" || BARRIO.has(h.nombre)) continue;
+        if (PLANO[OF.lugar]) { const c = parcela(OF.lugar, tipoCasa(h)); if (c) { c.dueno = h.nombre; BARRIO.set(h.nombre, c); continue; } }
         const o = OF.obra && obras.find((b) => b.tipo === OF.obra), base = o ? { x: o.x, y: o.y + 20 } : LUGARES[OF.lugar]; if (!base) continue;
         const lleva = hoy - (Number(h.dia) || hoy), tipo = lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana", clave = OF.obra || OF.lugar;
         for (let k = porLugar[clave] || 0; k < 600; k++) { const a = k * 2.39996 + 1.3, rr = 46 + 6 * Math.sqrt(k), cx = envolver(base.x + Math.cos(a) * rr * 1.2, PW), cy = base.y + Math.sin(a) * rr * 0.7;
@@ -1386,11 +1389,8 @@
       const pob = Math.max((estado.habitantes || []).length, Number(estado.seguidores) || 0), n = Math.min(160, Math.floor(pob / 3));
       const nivel = pob >= 200 ? "bloque" : pob >= 50 ? "casa" : "tienda";
       for (const [lugar, cara] of [["dia", "dia"], ["noche", "noche"]]) {
-        const L = LUGARES[lugar], tipo = `${nivel}_${cara}`, cuantas = Math.ceil(n / 2) - (lugar === "noche" && n % 2 ? 1 : 0);
-        for (let k = 0, hechas = 0; k < 900 && hechas < cuantas; k++) {
-          const a = k * 2.39996, rr = 66 + 10 * Math.sqrt(k), cx = envolver(L.x + Math.cos(a) * rr * 1.25, PW), cy = L.y + Math.sin(a) * rr * 0.75;
-          if (cabe(tipo, cx, cy)) { ocupar(tipo, cx, cy); obras.push({ tipo, lugar, x: Math.round(cx), y: Math.round(cy), auto: true }); hechas++; }
-        }
+        const tipo = `${nivel}_${cara}`, cuantas = Math.ceil(n / 2) - (lugar === "noche" && n % 2 ? 1 : 0);
+        for (let k = 0; k < cuantas; k++) if (!parcela(lugar, tipo)) break;
       }
     }
     // la obra votada el último turno se levanta durante las 20 h siguientes (desde las 21:00 de ese día)
@@ -1404,7 +1404,7 @@
       const P0 = LUGARES.palacio, casas = obras.filter((o) => o.lugar === "palacio"), R = Math.max(150, ...casas.map((o) => Math.hypot(distX(o.x, P0.x, PW) / 1.2, (o.y - P0.y - 16) / 0.72))) + 34;
       const n = Math.round(2 * Math.PI * R / 12), pts = [];
       for (let i = 0; i < n; i++) { const a = i / n * 6.283 - Math.PI / 2, x = envolver(P0.x + Math.cos(a) * R * 1.2, PW), y = P0.y + 16 + Math.sin(a) * R * 0.72, b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T));
-        const puerta = Math.abs(Math.sin(a)) < 0.1 || Math.abs(Math.cos(a)) < 0.07, malo = b === "agua" || b === "hondo" || obras.some((o) => Math.abs(distX(x, o.x, PW)) < 30 && y > o.y - 30 && y < o.y + 14);
+        const puerta = Math.abs(y - P0.y - PLANO.palacio.av) < 14 || Math.abs(haciaX(x, P0.x, PW)) < 14, malo = b === "agua" || b === "hondo" || obras.some((o) => Math.abs(distX(x, o.x, PW)) < 30 && y > o.y - 30 && y < o.y + 14);
         pts.push(puerta || malo ? null : { x, y }); }
       for (let i = 0; i < n; i++) { const A2 = pts[i], B2 = pts[(i + 1) % n]; if (!A2 || !B2) continue; ANILLO.push({ x: A2.x, y: A2.y, bx: distX(B2.x, A2.x, PW), by: B2.y - A2.y, torre: ANILLO.length % 8 === 0 }); }
       const hoy = Number(estado.dia) || 1, dh = (estado.habitantes || []).reduce((s2, h2) => s2 + Math.max(0, hoy - (Number(h2.dia) || hoy)), 0); HECHOS = Math.min(ANILLO.length, Math.floor(dh / 4));
@@ -1418,8 +1418,8 @@
     { // lo que no es de un solo tipo: cada tramo de muralla con su forma (y el que se levanta hoy), los monumentos y el museo
       for (const m of ANILLO.slice(0, HECHOS + 1)) { const n = Math.max(2, Math.ceil(Math.hypot(m.bx, m.by) / 4)); for (let k = 0; k < n; k++) { const u = k / n; SOLIDOS.push({ cx: m.x + m.bx * u, x0: -3, x1: Math.abs(m.bx) / n + 3, y0: m.y + m.by * u - 4, y1: m.y + m.by * u + 2 }); } }
       const P0 = LUGARES.palacio, nH = (estado.habitantes || []).length;
-      [10, 25, 50, 100, 250, 500, 1000].filter((m) => nH >= m).forEach((_, i) => SOLIDOS.push({ cx: P0.x - 150 + i * 26, x0: -7, x1: 9, y0: P0.y + 98, y1: P0.y + 107 }));
-      let hay = false; try { hay = hallazgosHasta().length > 0; } catch {} if (hay) SOLIDOS.push({ cx: P0.x + 150, x0: -27, x1: 29, y0: P0.y + 80, y1: P0.y + 100 });
+      [10, 25, 50, 100, 250, 500, 1000].filter((m) => nH >= m).forEach((_, i) => SOLIDOS.push({ cx: P0.x - 70 - i * 26, x0: -7, x1: 9, y0: P0.y + 38, y1: P0.y + 47 }));
+      let hay = false; try { hay = hallazgosHasta().length > 0; } catch {} if (hay) SOLIDOS.push({ cx: P0.x + 155, x0: -27, x1: 29, y0: P0.y, y1: P0.y + 20 });
     }
     const andable = (x, y) => {
       let b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T)); if ((b === "agua" || b === "roca") && CAMINOS.tiles[Math.floor(y / T) * MW + envolver(Math.floor(x / T), MW)] === 2) b = "puente";
@@ -1453,7 +1453,7 @@
     // ── la red de caminos: del palacio a los dos campamentos y de ahí a cada aldea, rodeando montañas y edificios y con
     //    puentes donde hay agua; dentro de cada pueblo, una senda de cada puerta a la plaza (se juntan como las ramas de un
     //    árbol). Se calcula al entrar, así que si se construye algo en medio, el camino lo rodea.
-    const RED = {}, PUEBLO = {}, TRAMOS = [["palacio", "dia"], ["palacio", "noche"], ["dia", "puerto"], ["dia", "oasis"], ["noche", "cristal"], ["noche", "pantano"], ["dia", "ruinas"]];
+    const ROTULOS = [], RED = {}, PUEBLO = {}, TRAMOS = [["palacio", "dia"], ["palacio", "noche"], ["dia", "puerto"], ["dia", "oasis"], ["noche", "cristal"], ["noche", "pantano"], ["dia", "ruinas"]];
     const plazaDe = (id) => [LUGARES[id].x, LUGARES[id].y + (id === "palacio" ? 64 : 44)];
     {
       const tapados = (C, m) => { const GW = PW / C, B = new Uint8Array(GW * Math.ceil(PH / C)), pon = (cx, x0, x1, y0, y1) => { for (let gy = Math.max(0, Math.ceil((y0 - m) / C - 0.5)); (gy + 0.5) * C <= y1 + m; gy++) for (let gx = Math.ceil((cx + x0 - m) / C - 0.5); (gx + 0.5) * C <= cx + x1 + m; gx++) B[gy * GW + envolver(gx, GW)] = 1; };
@@ -1473,21 +1473,35 @@
         return DE; };
       const libreCerca = (GW, GH, coste, gx, gy, R = 6) => { for (let r2 = 0; r2 <= R; r2++) for (let dy = -r2; dy <= r2; dy++) for (let dx = -r2; dx <= r2; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r2) continue; const x = envolver(gx + dx, GW), y = gy + dy; if (y >= 0 && y < GH && coste(x, y, y * GW + x)) return y * GW + x; } return -1; };
       // de casillas a una línea suave (sin el escalonado de la rejilla ni meterse en lo que está tapado) con un punto cada 2 px
-      const suaviza = (celdas, C, ini, malo, w, piedra, usa, fin = null) => { let p = [], ux = null; for (const i of celdas) { const GW = PW / C, x = (i % GW + 0.5) * C, y = (((i / GW) | 0) + 0.5) * C; ux = ux == null ? x : ux + haciaX(x, envolver(ux, PW), PW); p.push([ux, y]); }
-        if (ini) { const q = [p[0][0] + haciaX(envolver(ini[0], PW), envolver(p[0][0], PW), PW), ini[1]]; if (p.length > 1 && Math.abs(q[0] - p[0][0]) > 6) p.shift(); p.unshift(q); } // hasta la misma puerta
-        if (fin && p.length) { const u = p.at(-1); p[p.length - 1] = [u[0] + haciaX(envolver(fin[0], PW), envolver(u[0], PW), PW), fin[1]]; } // y acaba justo donde pasa la senda a la que se une
-        for (let v = 0; v < 10; v++) p = p.map((q, i) => { if (!i || i === p.length - 1) return q; const a = p[i - 1], b = p[i + 1], n = [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4]; return malo(n[0], n[1]) ? q : n; });
+      const registra = (p, w, piedra, usa) => {
         const pts = []; for (let i = 1; i < p.length; i++) { const [ax, ay] = p[i - 1], [bx, by] = p[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2)); for (let k = 0; k < n; k++) pts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]); } if (p.length) pts.push(p.at(-1));
         const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), c = { p, pts, w, piedra, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
         if (pts.length > 1) { CAMINOS.lista.push(c); const R = usa ? 2 : 1; for (const [x, y] of pts) { const tx = Math.floor(x / T), ty = Math.floor(y / T); for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const k = Math.min(MH - 1, Math.max(0, ty + dy)) * MW + envolver(tx + dx, MW); CAMINOS.tiles[k] = Math.max(CAMINOS.tiles[k], usa && Math.abs(dx) + Math.abs(dy) < 2 ? 2 : 1); } } }
         return c; };
+      const suaviza = (celdas, C, ini, malo, w, piedra, usa, fin = null) => { let p = [], ux = null; for (const i of celdas) { const GW = PW / C, x = (i % GW + 0.5) * C, y = (((i / GW) | 0) + 0.5) * C; ux = ux == null ? x : ux + haciaX(x, envolver(ux, PW), PW); p.push([ux, y]); }
+        if (ini) { const q = [p[0][0] + haciaX(envolver(ini[0], PW), envolver(p[0][0], PW), PW), ini[1]]; if (p.length > 1 && Math.abs(q[0] - p[0][0]) > 6) p.shift(); p.unshift(q); } // hasta la misma puerta
+        if (fin && p.length) { const u = p.at(-1); p[p.length - 1] = [u[0] + haciaX(envolver(fin[0], PW), envolver(u[0], PW), PW), fin[1]]; } // y acaba justo donde pasa la senda a la que se une
+        for (let v = 0; v < 10; v++) p = p.map((q, i) => { if (!i || i === p.length - 1) return q; const a = p[i - 1], b = p[i + 1], n = [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4]; return malo(n[0], n[1]) ? q : n; });
+        return registra(p, w, piedra, usa); };
+      // las calles del plano: la avenida, el paseo, una calle por fila de casas y la de los oficios (solo hasta donde hay algo)
+      const FILAS = {};
+      for (const id in PLANO) { const { av, W, ofi, ver } = PLANO[id], L = LUGARES[id], piedra = id === "palacio" || NIVEL_PUEBLO >= 2, calle = (x0, y0, x1, y1, w, p2 = piedra) => registra([[L.x + x0, L.y + y0], [L.x + x1, L.y + y1]], w, p2, w > 4);
+        const casas = obras.filter((o) => o.auto && o.fila && o.lugar === id), ofs = obras.filter((o) => !o.auto && o.lugar === id && Math.abs(o.y - L.y - ofi) < 60 && o.y < L.y + ofi), n = (FILAS[id] = casas.reduce((m, o) => Math.max(m, o.fila), 0));
+        for (let f = 1; f <= n; f++) { const m = Math.max(...casas.filter((o) => o.fila === f).map((o) => Math.abs(o.x + 2 - L.x)), 30); calle(-m - 8, av + f * FILA, m + 8, av + f * FILA, 6); } // simétrica aunque falte la última casa
+        for (const o of casas) calle(o.x - L.x, o.y - L.y + 3, o.x - L.x, o.y - L.y + 11, 4, false);
+        if (ofs.length) { const m = Math.max(ver, ...ofs.map((o) => Math.abs(o.x - L.x))); if (id === "palacio") for (const g of [-1, 1]) calle(g * (Math.min(ver, 80)), ofi, g * m, ofi, 6); else calle(-m, ofi, m, ofi, 6); for (const g of [-1, 1]) calle(g * ver, ofi, g * ver, av, 6); for (const o of ofs) calle(o.x - L.x, o.y - L.y + 3, o.x - L.x, ofi, 4, false); }
+        if (n) ROTULOS.push([L.x - 72, L.y + av + 20, "🏘️ Barrio de los vecinos"]); if (ofs.length) ROTULOS.push([L.x - (id === "palacio" ? 84 : 0), L.y + (id === "palacio" ? ofi + 22 : ofi - 4), "🔨 Calle de los oficios"]);
+        if (n) calle(0, av, 0, av + n * FILA, 9); calle(-W, av, W, av, 9); if (id === "palacio") calle(0, 38, 0, av, 9); }
       { // los caminos grandes, en casillas de 16 px
         const C = 16, GW = PW / C, GH = (MH0 * T) / C, B = tapados(C, 5), base = new Float32Array(GW * GH), hechos = new Uint8Array(GW * GH);
-        for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x; if (B[i] || y < 4 || y > GH - 5) continue; let c = 0, no = false; for (let q = 0; q < 4; q++) { const k = COSTE[bioEn(mapa, x * 2 + (q & 1), y * 2 + (q >> 1))]; if (k === 0) no = true; c += (k ?? 1) / 4; } base[i] = no ? 0 : c * (0.75 + fbm(x, y, semilla + 220, 7, 2)); }
+        for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x; if (B[i] || y < 4 || y > GH - 5) continue; let c = 0, no = false; for (let q = 0; q < 4; q++) { const k = COSTE[bioEn(mapa, x * 2 + (q & 1), y * 2 + (q >> 1))]; if (k === 0) no = true; c += (k ?? 1) / 4; } for (const id in PLANO) { const L = LUGARES[id], q = PLANO[id], ex = Math.abs(distX((x + 0.5) * C, L.x, PW)), ey = (y + 0.5) * C - L.y; if (ex < q.W + 10 && ey > q.ofi - 100 && ey < q.av + FILAS[id] * FILA + 34) no = true; } // los caminos llegan a la avenida; no cruzan la ciudad
+          base[i] = no ? 0 : c * (0.75 + fbm(x, y, semilla + 220, 7, 2)); }
         const coste = (x, y, i) => hechos[i] && base[i] ? 0.45 : base[i], malo = (x, y) => { const i = Math.floor(y / C) * GW + envolver(Math.floor(x / C), GW); return !base[i]; };
-        for (const [a, b] of TRAMOS) { const pa = plazaDe(a), pb = plazaDe(b), i0 = libreCerca(GW, GH, coste, Math.floor(pa[0] / C), Math.floor(pa[1] / C)), i1 = libreCerca(GW, GH, coste, Math.floor(pb[0] / C), Math.floor(pb[1] / C)); if (i0 < 0 || i1 < 0) continue;
+        for (const [a, b] of TRAMOS) { const puerta = (u, v) => { const p = plazaDe(u); return PLANO[u] ? [p[0] + (haciaX(LUGARES[v].x, p[0], PW) > 0 ? 1 : -1) * PLANO[u].W, p[1]] : p; }, pa = puerta(a, b), pb = puerta(b, a), i0 = libreCerca(GW, GH, coste, Math.floor(pa[0] / C), Math.floor(pa[1] / C)), i1 = libreCerca(GW, GH, coste, Math.floor(pb[0] / C), Math.floor(pb[1] / C)); if (i0 < 0 || i1 < 0) continue;
           const DE = busca(GW, GH, coste, i0, i1); if (DE[i1] < 0) continue; const cel = []; for (let i = i1; i >= 0; i = DE[i]) { cel.push(i); hechos[i] = 1; } cel.reverse();
-          const c = suaviza(cel, C, null, malo, 9, NIVEL_PUEBLO >= 3, true); (RED[a] ||= {})[b] = c.pts; (RED[b] ||= {})[a] = [...c.pts].reverse(); let paso2 = 0;
+          const c = suaviza(cel, C, PLANO[a] ? pa : null, malo, 9, NIVEL_PUEBLO >= 3, true, PLANO[b] ? pb : null);
+          const recta = (p, q) => { const n = Math.round(Math.abs(q[0] - p[0]) / 2), r2 = []; for (let k = 0; k < n; k++) r2.push([p[0] + (q[0] - p[0]) * k / n, p[1]]); return r2; }, todo = [...(PLANO[a] ? recta(plazaDe(a), pa) : []), ...c.pts, ...(PLANO[b] ? recta(plazaDe(b), pb).reverse() : [])]; // con el trozo de avenida hasta la plaza
+          (RED[a] ||= {})[b] = todo; (RED[b] ||= {})[a] = [...todo].reverse(); let paso2 = 0;
           c.pts.forEach(([x, y], i) => { paso2 += 2; if (paso2 < 190 || i < 40 || i > c.pts.length - 40 || nocturnidad(Math.floor(envolver(x, PW) / T)) < 0.6) return; const [qx, qy] = c.pts[i + 4], l = Math.hypot(qx - x, qy - y) || 1, s = qx > x ? -1 : 1, fx = Math.round(envolver(x + s * (qy - y) / l * -9, PW)), fy = Math.round(y - Math.abs(qx - x) / l * 8); const bb = bioEn(mapa, Math.floor(fx / T), Math.floor(fy / T)); if (bb === "agua" || bb === "hondo") return; CAMINOS.faroles.push([fx, fy]); paso2 = 0; }); }
         CAMINOS.faroles.sort((a, b) => a[1] - b[1]);
       }
@@ -1499,8 +1513,7 @@
           // de un punto a la plaza (casillas), o null si no se llega
           const hasta = (x, y) => { const i = libreCerca(GW, GH, (a, b2, j) => (DE[j] >= 0 || j === i0 ? 1 : 0), Math.floor(envolver(x, PW) / C), Math.floor(y / C), 5); if (i < 0) return null; const cel = []; for (let j = i; j >= 0; j = DE[j]) cel.push(j); return cel; };
           PUEBLO[L.id] = { hasta, plaza: [(gx + 0.5) * C, (gy + 0.5) * C] };
-          const usada = new Map(), suyas = obras.filter((o) => o.lugar === L.id && !/muro/.test(o.tipo)).sort((a, b) => Math.hypot(distX(a.x, L.x, PW), a.y - L.y) - Math.hypot(distX(b.x, L.x, PW), b.y - L.y));
-          if (L.id === "palacio") suyas.unshift({ x: L.x, y: L.y + 38, dia: 0, tipo: "palacio" }); // de la alfombra a la plaza
+          const usada = new Map(), suyas = obras.filter((o) => o.lugar === L.id && !/muro/.test(o.tipo) && !(PLANO[L.id] && (o.fila || Math.abs(o.y - LUGARES[L.id].y - PLANO[L.id].ofi) < 60))).sort((a, b) => Math.hypot(distX(a.x, L.x, PW), a.y - L.y) - Math.hypot(distX(b.x, L.x, PW), b.y - L.y));
           for (const o of suyas) { const cel = hasta(o.x, o.y + 9); if (!cel || cel.length < 2) continue; let n = cel.findIndex((j, k) => k && usada.has(j)); const tramo = n < 0 ? cel : cel.slice(0, n + 1);
             const edad = Math.max(0, hoy - (Number(o.dia) || hoy)), c = suaviza(tramo, C, [o.x - 1, o.y + 3], (x, y) => { const i = Math.floor(y / C) * GW + envolver(Math.floor(x / C), GW); return !coste(0, 0, i); }, o.auto ? 4 : 6, !o.auto && edad >= 6, false, n < 0 ? null : usada.get(cel[n])); for (let k = 0; k < tramo.length; k++) { const q = c.p[c.p.length - 1 - k], j = tramo[tramo.length - 1 - k]; if (q && !usada.has(j)) usada.set(j, q); } } }
       }
@@ -1524,7 +1537,7 @@
     const PANADERIA = obras.find((o) => o.tipo === "panaderia") || null, HORNADAS = [7, 7.5, 8, 8.5, 9, 9.5, 10, 17, 17.5, 18, 18.5], VEL_PAN = 15, PARADA = 7;
     let RONDA = null;
     function rondaPan() { // puertas en orden alrededor de la plaza, con el camino de una a otra
-      if (RONDA || !PANADERIA) return RONDA; const P0 = LUGARES.palacio, casas = obras.filter((o) => o.auto && o.dueno && o.lugar === "palacio").sort((a, b) => Math.atan2(a.y - P0.y, haciaX(a.x, P0.x, PW)) - Math.atan2(b.y - P0.y, haciaX(b.x, P0.x, PW))).slice(0, 60);
+      if (RONDA || !PANADERIA) return RONDA; const P0 = LUGARES.palacio, casas = obras.filter((o) => o.auto && o.dueno && o.lugar === "palacio").sort((a, b) => a.y - b.y || (Math.round((a.y - P0.y) / FILA) % 2 ? a.x - b.x : b.x - a.x)).slice(0, 60);
       const sale = [PANADERIA.x + 14, PANADERIA.y + 8]; let de = sale, t2 = 0; RONDA = { paradas: [], sale };
       for (const o of [...casas, null]) { const a = o ? [o.x + 1, o.y + 9] : sale, pts = [de, ...(recorrido(...de, ...a) || [a])], l = largoDe(pts); RONDA.paradas.push({ o, pts, t0: t2, t1: t2 + l / VEL_PAN, dueno: o && gente.find((g) => g.apuntado && g.nombre === o.dueno) }); t2 += l / VEL_PAN + (o ? PARADA : 0); de = a; }
       RONDA.dura = t2; return RONDA; }
@@ -2121,7 +2134,7 @@
       }
       // 2) la leña del barrio: se amontona de 8 a 21 (en pirámide) y por la noche se gasta en la hoguera
       const lena = h < 21 ? Math.max(0, Math.min(12, Math.floor((h - 8) * 0.95))) : 0, P = LUGARES.palacio;
-      if (lena && zp >= 0.9) { const filas = [4, 3, 3, 2]; let i = 0; for (let f = 0; f < filas.length && i < lena; f++) for (let c2 = 0; c2 < filas[f] && i < lena; c2++, i++) { const [x, y] = pant(P.x - 96 + c2 * 5.2 + f * 2.6, P.y + 54 - f * 2.4); if (!fuera(x, y)) tronco(ctx, x, y, u); } }
+      if (lena && zp >= 0.9) { const filas = [4, 3, 3, 2]; let i = 0; for (let f = 0; f < filas.length && i < lena; f++) for (let c2 = 0; c2 < filas[f] && i < lena; c2++, i++) { const [x, y] = pant(P.x - 92 + c2 * 5.2 + f * 2.6, P.y + 15 - f * 2.4); if (!fuera(x, y)) tronco(ctx, x, y, u); } }
       // 3) hoguera en las plazas a la hora de comer y en la fiesta
       if (fr === "comida" || fr === "fiesta") for (const L of [LUGARES.dia, LUGARES.noche, LUGARES.palacio]) { const [x, y] = pant(L.x, L.y + 30); if (!fuera(x, y)) hoguera(ctx, x, y, u, t, fr === "fiesta"); }
       // 4) caravanas: cada hora una de un campamento al palacio (50 min); del Sol las horas pares, de la Luna las impares
@@ -2244,13 +2257,17 @@
         if (o.tipo === "cimientos") { // estacas con cuerda y la primera hilera de tablas en la tarde
           [[-11, 3], [9, 3], [-11, -7], [9, -7]].forEach(([a, b]) => { ctx.fillStyle = "#5a3a20"; ctx.fillRect(x + a * z, y + (b - 4) * z, z, 4 * z); ctx.fillStyle = "#e8d8b0"; ctx.fillRect(x + a * z, y + (b - 4) * z, z, 0.6 * z); });
           ctx.strokeStyle = "rgba(255,240,200,.7)"; ctx.lineWidth = Math.max(1, 0.4 * z); ctx.strokeRect(x - 10.5 * z, y - 10 * z, 20 * z, 9 * z);
-          if (ut > 0.5) { const n = Math.floor((ut - 0.5) * 2 * 4); for (let k = 0; k < n; k++) { ctx.fillStyle = "#c08a4a"; ctx.fillRect(x + (-9 + k * 4.5) * z, y - 2 * z, 4 * z, 1.6 * z); } }
+          const R = (a, b, w, h2, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h2 * z)); };
+          const suelo2 = Math.floor(Math.min(1, ut / 0.35) * 9); for (let k = 0; k < suelo2; k++) { R(-9 + k * 2, -2, 2, 4, k % 2 ? "#c08a4a" : "#b07a3e"); R(-9 + k * 2, -2, 2, 0.6, "#e0b070"); } // 9-13 h: la tarima, tabla a tabla
+          const post = Math.min(1, Math.max(0, (ut - 0.3) / 0.25)) * 9; if (post > 0) for (const a of [-9, -3.5, 2, 7.5]) { R(a - 0.4, -2 - post, 2.2, post + 0.4, "#2a1a10"); R(a, -2 - post, 1.4, post, "#a8743a"); R(a, -2 - post, 0.5, post, "#e0b070"); } // 12-15 h: los postes
+          if (ut > 0.55) { R(-9.4, -11.6, 18.8, 1.8, "#2a1a10"); R(-9, -11.3, 18 * Math.min(1, (ut - 0.55) / 0.12), 1.2, "#c08a4a"); } // el travesaño
+          const pared = Math.floor(Math.max(0, (ut - 0.68) / 0.32) * 4); for (let k = 0; k < pared; k++) { R(-9, -2.2 - (k + 1) * 1.7, 18, 1.6, k % 2 ? "#a8743a" : "#b88448"); R(-9, -2.2 - (k + 1) * 1.7, 18, 0.4, "#d9a862"); } if (pared) R(-2, -2.2 - pared * 1.7, 4, pared * 1.7, "#2a1a10"); // 16-20 h: las primeras hileras, con el hueco de la puerta
         } else { // casa_obra: las paredes suben de 7 a 10 y luego el tejado se cubre teja a teja
           const filas = Math.min(3, Math.floor(ut * 6)); for (let f = 0; f < filas; f++) { ctx.fillStyle = f % 2 ? "#b08e62" : "#a8865a"; ctx.fillRect(x - 8 * z, y - (8 + f) * z, 16 * z, z); ctx.fillStyle = "#8a6a4a"; ctx.fillRect(x + 8 * z, y - (8 + f) * z, 4 * z, z); }
           if (ut > 0.5) { const tej = Math.floor((ut - 0.5) * 2 * 16); for (let k = 0; k < tej; k++) { ctx.fillStyle = k % 3 ? "#8a3f2a" : "#a84f32"; ctx.fillRect(x + (-8 + (k % 8) * 2.5) * z, y - (11 + Math.floor(k / 8) * 2) * z, 2.4 * z, 2 * z); } }
           if (ut > 0 && ut < 1) { ctx.fillStyle = "#6a4a2a"; ctx.fillRect(x - 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x + 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x - 10 * z, y - 12 * z, 21 * z, 0.6 * z); } // andamio
         }
-        if (z >= 4.5) cartel(ctx, x, y - 16 * z, `🔨 Casa de ${o.dueno} · ${o.tipo === "cimientos" ? "cimientos" : ut < 0.5 ? "paredes" : ut < 1 ? "tejado" : "casi lista"}`, z, null);
+        if (z >= 4.5) cartel(ctx, x, y - 16 * z, `🔨 Casa de ${o.dueno} · ${o.tipo === "cimientos" ? (ut <= 0 ? "empieza a las 9" : ut < 0.33 ? "suelo" : ut < 0.68 ? "postes" : ut < 1 ? "primeras tablas" : "lista para las paredes") : ut <= 0 ? "paredes" : ut < 0.5 ? "paredes" : ut < 1 ? "tejado" : "casi lista"}`, z, null);
       } }
       // 17) la forja: chispas al martillear (de día) y la boca roja de noche; la campana de la capilla a las 12 y a las 21
       if (forjaO() && zp >= 0.9) { const [x, y] = pant(forjaO().x + 17, forjaO().y - 4); if (!fuera(x, y)) { humo(ctx, x - 13 * z, y - 30 * z, u * 0.7, t, 5);
@@ -2409,6 +2426,7 @@
         ctx.fillStyle = "#ffd23f"; ctx.fillRect(x - 2 * z, y - 2 * z, 0.8 * z, 4 * z); ctx.fillRect(x + 1.2 * z, y - 2 * z, 0.8 * z, 4 * z); ctx.fillRect(x - 2 * z, y - 0.4 * z, 4 * z, 0.8 * z);
         ctx.fillStyle = Math.sin(t * 4) > 0 ? "#5fe87a" : "#2a5030"; ctx.fillRect(x - 6 * z, y - 3 * z, z, z); ctx.fillRect(x + 5 * z, y - 3 * z, z, z); } }
       for (const f of obras) { const F = INDUSTRIA[f.tipo]; if (!F?.de || F.drones) continue; const src = obraDe(F.de[0]); if (src) cintaLarga(ctx, pant, z, src, f, INDUSTRIA[src.tipo], t); }
+      if (z >= 1.3) for (const [a, b, txt] of ROTULOS) { const [x, y] = pant(a, b); if (!fueraP(x, y, W, H)) cartel(ctx, x, y, txt, z * 0.8, null); }
       for (const o of panEnPuertas()) { const [x, y] = pant(o.x + 7, o.y + 4); if (fueraP(x, y, W, H)) continue; cestaPan(ctx, x, y, z); if (z >= 1.4) for (let k = 0; k < 2; k++) { const f = (t * 0.4 + k / 2 + o.x * 0.1) % 1; ctx.fillStyle = `rgba(255,255,255,${0.4 * (1 - f)})`; ctx.fillRect(Math.round(x + Math.sin(f * 5 + k) * z), Math.round(y - (4 + f * 6) * z), Math.ceil(z), Math.ceil(z)); } } // hogaza que humea
       for (const C of cicatrices()) for (let i = 0; i < 7; i++) { const a = hash3(i, C.k, 90, semilla) * 6.283, d = 14 + hash3(i, C.k, 91, semilla) * 46, [x, y] = pant(C.L.x + Math.cos(a) * d, C.L.y + 30 + Math.sin(a) * d * 0.5); if (fueraP(x, y, W, H)) continue;
         const r = (5 + (i % 3) * 2) * z; ctx.fillStyle = "rgba(20,12,10,.55)"; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = "rgba(60,40,30,.6)"; ctx.beginPath(); ctx.ellipse(x - r * 0.2, y - r * 0.08, r * 0.55, r * 0.22, 0, 0, 6.283); ctx.fill();
@@ -2416,10 +2434,10 @@
     }
     function memoria(ctx, pant, W, H, z, u, t) { // monumentos por las metas de apuntados y el museo con lo que ha traído el Explorador
       const P0 = LUGARES.palacio, n = (estado.habitantes || []).length, logradas = METAS.filter((m) => n >= m);
-      logradas.forEach((m, i) => { const [x, y] = pant(P0.x - 150 + i * 26, P0.y + 104); if (fueraP(x, y, W, H)) return;
+      logradas.forEach((m, i) => { const [x, y] = pant(P0.x - 70 - i * 26, P0.y + 44); if (fueraP(x, y, W, H)) return;
         tapa(x, y + z, 14 * z, 32 * z); const S = spriteMonumento(i % 2); ctx.fillStyle = "rgba(10,6,24,.28)"; ctx.fillRect(x - 4 * z, y + z, 12 * z, 2 * z); ctx.drawImage(S.cv, Math.round(x - S.ax * z), Math.round(y - S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z));
         if (z >= 3) cartel(ctx, x, y - 28 * z, `🗿 ${m} habitantes`, z, null); });
-      const H2 = hallazgosHasta(); if (!H2.length) return; const [x, y] = pant(P0.x + 150, P0.y + 96); if (fueraP(x, y, W, H, 120)) return;
+      const H2 = hallazgosHasta(); if (!H2.length) return; const [x, y] = pant(P0.x + 155, P0.y + 16); if (fueraP(x, y, W, H, 120)) return;
       const dib = (S, px, py) => ctx.drawImage(S.cv, Math.round(px - S.ax * z), Math.round(py - S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z));
       ctx.fillStyle = "rgba(10,6,24,.3)"; for (let k = 0; k < 5; k++) ctx.fillRect(x - 22 * z + k * z, y - k * z + 2 * z, 48 * z, z); // sombra en el suelo
       dib(spriteMuseo(), x, y + 2 * z); tapa(x + 2 * z, y + 4 * z, 56 * z, 46 * z);
