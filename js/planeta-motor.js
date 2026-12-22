@@ -2267,7 +2267,7 @@
           if (ut > 0.5) { const tej = Math.floor((ut - 0.5) * 2 * 16); for (let k = 0; k < tej; k++) { ctx.fillStyle = k % 3 ? "#8a3f2a" : "#a84f32"; ctx.fillRect(x + (-8 + (k % 8) * 2.5) * z, y - (11 + Math.floor(k / 8) * 2) * z, 2.4 * z, 2 * z); } }
           if (ut > 0 && ut < 1) { ctx.fillStyle = "#6a4a2a"; ctx.fillRect(x - 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x + 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x - 10 * z, y - 12 * z, 21 * z, 0.6 * z); } // andamio
         }
-        if (z >= 4.5) cartel(ctx, x, y - 16 * z, `🔨 Casa de ${o.dueno} · ${o.tipo === "cimientos" ? (ut <= 0 ? "empieza a las 9" : ut < 0.33 ? "suelo" : ut < 0.68 ? "postes" : ut < 1 ? "primeras tablas" : "lista para las paredes") : ut <= 0 ? "paredes" : ut < 0.5 ? "paredes" : ut < 1 ? "tejado" : "casi lista"}`, z, null);
+        if (z >= 6) cartel(ctx, x, y - 16 * z, `🔨 ${o.dueno}`, z, ut); // corto, para que no se pisen en la fila; el detalle sale al tocarla
       } }
       // 17) la forja: chispas al martillear (de día) y la boca roja de noche; la campana de la capilla a las 12 y a las 21
       if (forjaO() && zp >= 0.9) { const [x, y] = pant(forjaO().x + 17, forjaO().y - 4); if (!fuera(x, y)) { humo(ctx, x - 13 * z, y - 30 * z, u * 0.7, t, 5);
