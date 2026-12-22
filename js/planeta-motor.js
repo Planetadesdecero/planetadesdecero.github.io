@@ -2501,9 +2501,9 @@
       if (p.gorro === "yelmo") { R(1, -1, 6, 2, "#d4af37"); R(2, -2, 4, 1, "#e8c860"); R(3, -4, 2, 2, "#c42a3f"); R(dir > 0 ? 4 : 1, -5, 3, 1, "#c42a3f"); R(3, 7, 2, 1, "#c42a3f"); }
       if (p.gorro === "capucha" && !p.oficio) { R(0, -1, 8, 3, "#4a1f2a"); R(1, -2, 6, 1, "#4a1f2a"); R(dir > 0 ? 0 : 7, 2, 1, 3, "#4a1f2a"); R(1, -1, 6, 1, "#6a2f3a"); }
       else if (p.gorro === "capucha") { // mercenario: capucha con embozo, cuero con hebillas, hombrera de acero y dos espadas a la espalda
-        const X = (i, w = 1) => (dir > 0 ? i : 8 - i - w), Q = (i, j, w, h, k) => R(X(i, w), j, w, h, k);
+        const CR = p.renacido ? [pal.c, "#e8fff4", tonos(pal.c)[1]] : ["#5a1f2e", "#8a3448", "#3a121c"]; const X = (i, w = 1) => (dir > 0 ? i : 8 - i - w), Q = (i, j, w, h, k) => R(X(i, w), j, w, h, k);
         for (let k = 0; k < 5; k++) { Q(-3 + k, -5 + k, 1, 1, "#e8ecf6"); Q(-2 + k, -5 + k, 1, 1, "#9aa2b8"); } Q(-3, -6, 1, 1, "#ffffff"); Q(-3, 6, 2, 1, "#c9a23a"); Q(-2, 7, 1, 3, "#5a3a22"); // la hoja asoma por detrás del hombro
-        Q(0, -1, 8, 2, "#5a1f2e"); Q(1, -2, 6, 1, "#5a1f2e"); Q(1, -2, 4, 1, "#8a3448"); Q(0, 1, 2, 5, "#5a1f2e"); Q(0, 0, 1, 5, "#7a2c3e"); Q(7, 0, 1, 3, "#3a121c"); Q(2, 1, 5, 1, "#3a121c"); Q(-1, 4, 1, 5, "#5a1f2e"); // capucha y capa corta
+        Q(0, -1, 8, 2, CR[0]); Q(1, -2, 6, 1, CR[0]); Q(1, -2, 4, 1, CR[1]); Q(0, 1, 2, 5, CR[0]); Q(0, 0, 1, 5, CR[p.renacido ? 1 : 0]); Q(7, 0, 1, 3, CR[2]); Q(2, 1, 5, 1, CR[2]); Q(-1, 4, 1, 5, CR[0]); // capucha y capa corta
         Q(2, 4, 6, 2, "#3a2a34"); Q(2, 4, 6, 1, "#5a4450"); // embozo
         Q(1, 6, 6, 3, "#6a4630"); Q(1, 6, 1, 3, "#946544"); Q(6, 6, 1, 3, "#46301f"); for (let k = 0; k < 4; k++) Q(2 + k, 6 + Math.min(2, k), 1, 1, "#d8a860"); Q(5, 5, 3, 2, "#aab2c6"); Q(5, 5, 3, 1, "#e8ecf8"); Q(1, 9, 6, 1, "#2e2018"); Q(3, 9, 2, 1, "#ffd23f"); // cuero, correa y hebilla
         Q(8, 6, 1, 4, "#d8deea"); Q(8, 5, 1, 1, "#ffffff"); Q(7, 9, 3, 1, "#c9a23a"); Q(2, 10, 1, 1, "#46301f"); Q(5, 10, 1, 1, "#46301f"); }
