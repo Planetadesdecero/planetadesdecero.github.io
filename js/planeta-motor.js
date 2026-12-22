@@ -352,6 +352,41 @@
   }
   // ── maestro de obras (22-12-2026: «más volumen, textura… que se vean mejor y más grandes») ── fachadas de frente, con material de
   // verdad, tejados de tejas, ventanas con alféizar… (dx, dy) = esquina de abajo a la izquierda; dy = la línea del suelo.
+  // el cuartel: campo ovalado con muro bajo de piedra, grada, tienda del comandante y puerta al sur. CUARTEL.dentro = 1 en el muro
+  const CUARTEL = { A: 90, B: 50, cy: -53, f: (a, b) => Math.abs(a / 90) ** 3.2 + Math.abs((b + 53) / 50) ** 3.2, puerta: 13 };
+  function pintaCuartel(g, x, y, M, luz) {
+    const { A, B, cy, f, puerta } = CUARTEL, r = M.r, h = (i, j, k) => hash3(i + 300, j + 300, k, 9), px = (i, j, c) => { g.fillStyle = c; g.fillRect(x + i, y + j, 1, 1); };
+    // 1) la tierra pisada se deshace en el terreno de alrededor: cada vez menos granos según te alejas, con senderos de botas
+    for (let j = cy - B - 26; j <= 30; j++) for (let i = -A - 28; i <= A + 28; i++) { const d = f(i, j); if (d < 1 || d > 2.9) continue; const u = (d - 1) / 1.9, q = h(i >> 1, j >> 1, 330) * 0.7 + h(i, j, 331) * 0.3, man = h(i >> 4, j >> 3, 332) * 0.35; if (q + man > (1 - u) * 1.05) continue; px(i, j, h(i, j, 333) < 0.5 ? `rgba(120,88,58,${0.62 - u * 0.4})` : h(i, j, 334) < 0.4 ? `rgba(166,128,88,${0.6 - u * 0.4})` : `rgba(78,56,42,${0.5 - u * 0.35})`); }
+    for (let j = 0; j < 30; j++) { const m = 11 - j * 0.12 + Math.sin(j * 0.5) * 1.2; for (let i = Math.round(-m); i < m; i++) if (h(i, j, 335) < 1.05 - j / 34 - Math.abs(i) / m * 0.35) px(i, j, M.tn("#a07c56", (h(i, j, 336) - 0.5) * 0.36 - (Math.abs(i) > m - 2 ? 0.15 : 0))); } // el sendero de la puerta
+    // 2) la arena: más clara en el centro, rastrillada en curvas, con huellas y manchas húmedas junto al muro
+    for (let j = cy - B; j <= cy + B; j++) for (let i = -A; i <= A; i++) { const d = f(i, j); if (d >= 1) continue; const e = Math.sqrt(d), ras = Math.sin((Math.hypot(i * 0.62, (j - cy) * 1.15)) * 1.05), l = 0.17 - e * 0.3 + ras * 0.035 + (h(i, j, 337) - 0.5) * 0.12 + (h(i >> 3, j >> 2, 338) - 0.5) * 0.14 + (j < cy - B + 14 + Math.abs(i) * 0.04 ? -0.12 : 0); px(i, j, M.tn("#c09a6a", l)); }
+    for (let k = 0; k < 90; k++) { const a = (h(k, 1, 339) - 0.5) * A * 1.7, b = cy + (h(k, 2, 339) - 0.5) * B * 1.6; if (f(a, b) > 0.8) continue; r(a, b, 2, 1, "rgba(84,58,38,.4)"); r(a + 1, b + 2, 2, 1, "rgba(84,58,38,.32)"); if (k % 6 === 0) { r(a + 5, b + 1, 2, 2, "#8a7a6a"); r(a + 5, b + 1, 1, 1, "#c8baa6"); } }
+    // 3) el emblema del Emperador en cal, gastado: dos círculos, la corona y las líneas de formación
+    const cal = (i, j, q = 0.72) => { i = Math.round(i); j = Math.round(j); if (h(i, j, 340) < q) px(i, j, "rgba(255,246,222,.62)"); };
+    for (let k = 0; k < 420; k++) { const a = k / 420 * 6.283; cal(Math.cos(a) * 34, cy + 4 + Math.sin(a) * 25); cal(Math.cos(a) * 31, cy + 4 + Math.sin(a) * 22, 0.5); }
+    for (let i = -9; i <= 9; i++) for (let j = 0; j < 12; j++) { const pico = i === 0 ? 0 : Math.abs(i) >= 8 ? 1 : Math.abs(i) <= 1 ? 1 : Math.abs(i) === 5 ? 3 : Math.abs(i) < 5 ? 3 + Math.min(4, Math.abs(Math.abs(i) - 3) < 1 ? 4 : 2) : 5; if (j >= pico && (j > 8 || h(i, j, 341) < 0.8)) cal(i, cy - 2 + j, 0.6); }
+    for (const a of [-58, 52]) for (let j = -26; j < 30; j++) if (j % 7 < 4) cal(a, cy + 2 + j, 0.85);
+    // 4) el muro: piedra baja con su cara, su remate claro, musgo y contrafuertes; se abre en la puerta
+    const muro = (i, j) => { const d = f(i, j); return d >= 1 && d < 1.17 && !(j > cy && Math.abs(i) < puerta); }, H = 8;
+    for (let j = cy - B - 4; j <= cy + B + 5; j++) for (let i = -A - 5; i <= A + 5; i++) if (muro(i, j)) { px(i + 3, j + 2, "rgba(10,6,24,.3)"); }
+    for (let j = cy - B - 4; j <= cy + B + 5; j++) for (let i = -A - 5; i <= A + 5; i++) { if (!muro(i, j)) continue; const cara = !muro(i, j + 1), t = Math.floor((i + 200 + (Math.abs(j - cy) < B * 0.72 ? j : 0)) / 7), l0 = (h(t, 1, 342) - 0.5) * 0.2 + (i < 0 ? 0.05 : -0.08);
+      if (cara) for (let k = 0; k < H; k++) { const f2 = k >> 2, o = i + 200 + (f2 & 1) * 4; px(i, j - k, k === 0 ? "#1c142c" : M.tn("#8f88a4", l0 + (o % 8 === 7 || k % 4 === 0 ? -0.34 : (h(Math.floor(o / 8), f2, 343) - 0.5) * 0.3) + (k > 5 ? 0.06 : k < 3 ? -0.14 : 0))); if (k < 4 && h(i, k, 344) < 0.12) px(i, j - k, h(i, k, 345) < 0.5 ? "#4f7a5a" : "#6f9a6a"); }
+      const borde = !muro(i, j - 1), izq = !muro(i - 1, j), der = !muro(i + 1, j); px(i, j - H, borde ? "#1c142c" : M.tn("#b4acc8", (cara ? 0.42 : 0.1) + (i % 7 === 0 ? -0.24 : (h(i, j, 346) - 0.5) * 0.16) + (izq ? 0.2 : der ? -0.3 : 0))); }
+    // 5) la grada de madera al norte, con dosel de rayas y cojines para el Emperador
+    { const b = cy - B + 15; for (const [q, w, k] of [[0, 62, "#8a5e38"], [1, 58, "#9c6c42"], [2, 54, "#ae7c4e"]]) { const yy = b - q * 5; r(-w / 2 - 1, yy - 6, w + 2, 8, "#160f22"); for (let i = 0; i < w; i++) { px(-w / 2 + i, yy - 5, M.tn(k, 0.34 - (i % 9 === 8 ? 0.4 : 0))); px(-w / 2 + i, yy - 4, M.tn(k, 0.12 - (i % 9 === 8 ? 0.4 : 0))); for (let e = 0; e < 4; e++) px(-w / 2 + i, yy - 3 + e, M.tn(k, -0.34 - (i % 9 === 8 ? 0.2 : 0) - e * 0.05)); } }
+      for (const a of [-13, -5, 3]) { r(a, b - 18, 6, 3, "#160f22"); r(a, b - 17, 6, 2, a === -5 ? "#ffd23f" : "#c03048"); r(a, b - 17, 6, 1, a === -5 ? "#fff3a8" : "#f07088"); } for (const a of [-22, 20]) { r(a - 1, b - 38, 4, 40, "#160f22"); r(a, b - 37, 2, 38, "#9a6a3a"); r(a, b - 37, 1, 38, "#dca868"); } M.toldo(-24, b - 30, 48, 8, "#b01f35", "#f4e4c4"); r(-2, b - 42, 4, 3, "#ffd23f"); r(-1, b - 44, 2, 3, "#ffd23f"); for (const a of [-3, 0, 3]) r(a, b - 44, 1, 2, "#ffd23f"); }
+    // 6) la tienda del comandante (azul y oro), a la izquierda
+    { const a = -64, b = cy - 17; M.suelo(a - 13, b, 28, 5); for (let k = 0; k <= 24; k++) { const m = k < 13 ? Math.round(k * 0.95) + 1 : 13 + (k > 21 ? 1 : 0); r(a - m - 1, b - 25 + k, m * 2 + 2, 1, "#160f22"); for (let i = -m; i < m; i++) { const ra = ((i + 60) >> 2) & 1; px(a + i, b - 25 + k, k === 13 ? (i % 4 < 2 ? "#ffd23f" : "#c9a23a") : M.tn(ra ? "#2f5fc8" : "#dfe8f8", (i < -m * 0.3 ? 0.18 : i > m * 0.45 ? -0.3 : 0) + (k < 13 ? 0.05 : -0.08 - (k - 13) * 0.012))); } } r(a - 4, b - 11, 8, 11, "#160f22"); r(a - 3, b - 10, 6, 10, "#0f1838"); r(a - 4, b - 10, 2, 9, "#4a7ae0"); r(a + 2, b - 10, 2, 9, "#1f3f90"); r(a - 1, b - 30, 2, 6, "#c9a23a"); r(a + 1, b - 30, 6, 3, "#ffd23f"); luz(a, b - 5, 16, "#ffcf7a"); }
+    // 7) armero con lanzas, espadas y escudos; barril de agua y cajas
+    { const a = 34, b = cy - 24; M.suelo(a, b, 26, 4); r(a - 1, b - 11, 28, 13, "#160f22"); r(a, b - 10, 26, 2, "#b07a42"); r(a, b - 10, 26, 1, "#e8bc78"); r(a, b - 1, 26, 2, "#7a4f28"); for (const q of [a, a + 24]) r(q, b - 10, 2, 11, "#9a6a3a"); for (let k = 0; k < 5; k++) { const q = a + 3 + k * 5; r(q, b - 20, 1, 19, "#c89058"); r(q - 1, b - 24, 3, 5, "#160f22"); r(q, b - 24, 1, 4, "#f4f8ff"); r(q - 1, b - 22, 3, 1, "#aab4cc"); } for (const [q, k] of [[a + 5, "#b01f35"], [a + 16, "#2f5fc8"]]) { r(q - 1, b - 8, 8, 8, "#160f22"); r(q, b - 7, 6, 5, k); r(q + 1, b - 2, 4, 1, k); r(q, b - 7, 6, 1, M.tn(k, 0.4)); r(q + 2, b - 6, 2, 4, "#ffd23f"); } M.barril(a + 31, b + 2, 7, 9); r(a + 32, b - 7, 5, 1, "#6ac8f0"); }
+    // 8) muñecos de paja con armadura vieja y una diana
+    const muneco = (a, b, k) => { M.suelo(a - 4, b + 1, 9, 3); r(a - 1, b - 9, 3, 11, "#160f22"); r(a, b - 9, 1, 10, "#9a6a3a"); r(a - 9, b - 17, 19, 4, "#160f22"); r(a - 8, b - 16, 17, 2, "#b07a42"); r(a - 8, b - 16, 17, 1, "#e8bc78"); r(a - 5, b - 19, 11, 12, "#160f22"); for (let j = 0; j < 10; j++) for (let i = 0; i < 9; i++) px(a - 4 + i, b - 18 + j, M.tn("#dcb458", (i < 3 ? 0.2 : i > 6 ? -0.24 : 0) + ((i + j * 2) % 5 === 0 ? -0.24 : 0) + (h(i, j, 347 + k) - 0.5) * 0.2)); r(a - 4, b - 12, 9, 1, "#7a4a28"); r(a - 2, b - 17, 5, 4, k === 1 ? "#8a94ac" : "#b01f35"); r(a - 2, b - 17, 5, 1, k === 1 ? "#dce4f4" : "#f07088"); r(a, b - 16, 1, 2, "#ffffff"); r(a - 4, b - 28, 9, 9, "#160f22"); for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) px(a - 3 + i, b - 27 + j, M.tn("#e8c878", (i < 2 ? 0.2 : i > 4 ? -0.2 : 0) + (h(i, j, 349 + k) - 0.5) * 0.2)); r(a - 2, b - 25, 1, 1, "#3a2618"); r(a + 2, b - 25, 1, 1, "#3a2618"); r(a - 4, b - 29, 9, 3, "#160f22"); r(a - 3, b - 29, 7, 2, k ? "#8a94ac" : "#a8743a"); r(a - 3, b - 29, 7, 1, k ? "#e0e8f8" : "#dca868"); for (const q of [-9, 9]) r(a + q, b - 15, 1, 3, "#f0d890"); };
+    muneco(70, cy - 8, 0); muneco(72, cy + 15, 1);
+    { const a = 58, b = cy + 36; r(a - 5, b - 3, 2, 6, "#160f22"); r(a + 4, b - 3, 2, 6, "#160f22"); for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) { const d = Math.hypot(i, j * 1.05); if (d < 8.6) px(a + i, b - 11 + j, d > 7.6 ? "#160f22" : d > 5.4 ? "#f4ead4" : d > 3.4 ? "#c83048" : d > 1.4 ? "#f4ead4" : "#ffd23f"); } r(a + 1, b - 13, 7, 1, "#8a5a2b"); r(a + 7, b - 14, 2, 3, "#ffffff"); }
+    // 9) la puerta: dos pilares con leones de bronce y cadena
+    for (const a of [-puerta - 5, puerta - 2]) { M.suelo(a, 1, 8, 5); r(a - 1, -20, 9, 22, "#160f22"); for (let j = 0; j < 19; j++) for (let i = 0; i < 7; i++) px(a + i, -j, M.tn("#a8a0bc", (i < 2 ? 0.24 : i > 4 ? -0.26 : 0) + (j % 5 === 4 ? -0.3 : (h(i >> 1, j, 351) - 0.5) * 0.12))); r(a - 2, -22, 11, 4, "#160f22"); r(a - 1, -21, 9, 2, "#e4dcf4"); r(a + 1, -27, 6, 6, "#160f22"); r(a + 2, -26, 4, 4, "#e0a83a"); r(a + 2, -26, 4, 1, "#fff0a0"); r(a + 2, -24, 1, 1, "#3a2010"); r(a + 2, -10, 3, 5, "#b01f35"); r(a + 3, -9, 1, 2, "#ffd23f"); }
+  }
   function maestro(g, x, y, luz) {
     const NEG = "#120c20", r = (a, b, w, h, k) => { g.fillStyle = k; g.fillRect(Math.round(x + a), Math.round(y + b), w, h); };
     const T_ = new Map(), tn = (col, l) => { const k = col + "|" + Math.round(l * 20); let v = T_.get(k); if (!v) { v = css(l >= 0 ? mezclaA(hex(col), [255, 250, 235], Math.min(0.7, l)) : mezclaA(hex(col), OSCURO, Math.min(0.85, -l))); T_.set(k, v); } return v; };
@@ -523,6 +558,7 @@
         M.torreon(24, 4, 13, 24, "#8a94b0", "chapa"); r(17, -23, 14, 4, "#120c20"); r(18, -22, 12, 2, "#dce4f4"); r(21, -15, 5, 13, "#120c20"); r(22, -14, 3, 11, "#c07aff"); r(22, -14, 1, 11, "#f0dcff"); luz(23, -9, 16, "#c07aff");
         cinta(); monton(INDUSTRIA.extractor.col, 12); break;
       }
+      case "cuartel": pintaCuartel(g, x, y, M, luz); break;
       case "aliens": { // la base alien de las Tierras Lejanas: crece un poco cada día
         const F = ALIEN_FASE, and = (dx, dy, w, h) => { for (let i = 0; i <= w; i += 4) r(dx + i, dy - h, 1, h, "#8a8a9a"); r(dx, dy - h, w + 1, 1, "#aab0c0"); r(dx, dy - (h >> 1), w + 1, 1, "#7a7a8a"); }; // andamio de lo que viene
         for (let k = 0; k < 140; k++) { const a = hash3(k, 1, 120, 1) * 6.283, d = 30 + hash3(k, 2, 120, 1) * 70; r(Math.cos(a) * d, Math.sin(a) * d * 0.55 + 8, 2, 1, k % 3 ? "rgba(20,60,50,.35)" : "rgba(120,255,200,.25)"); } // suelo quemado y brillante
@@ -866,6 +902,9 @@
       case "torre_magia": return [[-24, -44, 24, 4]];
       case "faro": return [[-22, -44, 23, 6]];
       case "nave_varada": return [[-50, -20, 42, 11]];
+      case "cuartel": { const { A, B, cy, puerta } = CUARTEL, R = []; for (let k = 0; k < 96; k++) { const a = k / 96 * 6.283, c = Math.cos(a), q = Math.sin(a), X = Math.sign(c) * Math.abs(c) ** 0.625 * (A + 2), Y = cy + Math.sign(q) * Math.abs(q) ** 0.625 * (B + 2); if (Y > cy && Math.abs(X) < puerta + 3) continue; R.push([X - 1, Y - 3, X + 1, Y + 1]); }
+        for (let X = -72; X <= 72; X += 6) { R.push([X, cy - B - 4, X + 4, cy - B + 1]); if (Math.abs(X + 2) > puerta + 4) R.push([X, cy + B - 1, X + 4, cy + B + 2]); }
+        return [...R, [-28, cy - B, 28, cy - B + 16], [-75, cy - 26, -53, cy - 17], [36, cy - 32, 72, cy - 22], [68, cy - 11, 72, cy - 7], [70, cy + 12, 74, cy + 16], [54, cy + 33, 62, cy + 37]]; }
       case "aliens": { const F = ALIEN_FASE, R = [[-68, 4, -20, 19], [15, 20, 29, 27], [33, 12, 47, 19]]; // la nave estrellada y las cápsulas; lo demás según lo que ya han levantado
         if (F >= 1) R.push([-12, -33, 28, -24]);
         if (F >= 2) R.push([59, -3, 66, 1]);
@@ -1009,7 +1048,7 @@
     const OBRAS_Y = [...OBRAS].sort((a, b) => a.y - b.y); // las de atrás primero
     // el museo con sus vitrinas y la fila de monumentos no son obras: su sitio también va limpio (22-12: «hay un árbol por debajo»)
     const PAL_T = LUGARES_T.find((L) => L.id === "palacio"), enMuseo = (tx, ty) => { const dx = ((tx * T - PAL_T.tx * T + PW * 1.5) % PW) - PW / 2, dy = ty * T - PAL_T.ty * T; return (dx > MUSEO_DX - 60 && dx < MUSEO_DX + 60 && dy > -58 && dy < 78) || (dx < -48 && dx > -120 - PASO_MON * 6 && dy > -8 && dy < 82); };
-    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
+    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < 112 && ty * T - o.y > -152 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
     const cache = new Map(), orden = [];
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
     // el color de una baldosa de tierra, fundido con los biomas de alrededor (2 baldosas): las lindes son degradados, no cortes
@@ -1099,7 +1138,7 @@
       for (const o of OBRAS_Y) for (const off of [-PW, 0, PW]) {
         if (o.viva) continue; // se está levantando: la pinta obraViva, según lo que lleva
         const x = o.x + off, y = o.y;
-        if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - 90 > Y0 + CH) continue;
+        if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - (o.tipo === "cuartel" ? 150 : 90) > Y0 + CH) continue;
         edificios(g, lucesObj, { id: o.tipo, o }, x, y); yield;
       }
       for (const l of lucesObj) if (l.x >= X0 && l.x < X0 + CH && l.y >= Y0 && l.y < Y0 + CH) luces.push(l);
@@ -1407,9 +1446,29 @@
       for (const [x, d] of [[7, 1], [68, -1]]) { R(x, 56, 8, 4, "#b8ac94"); R(x, 56, 8, 1, "#eee4cc"); R(x + 1, 52, 6, 4, "#d8c69a"); R(d > 0 ? x + 5 : x, 49, 4, 4, "#c9a86a"); R(d > 0 ? x + 6 : x + 1, 50, 2, 2, "#eedcb0"); R(d > 0 ? x + 7 : x + 1, 50, 1, 1, "#2a1d16"); R(d > 0 ? x : x + 7, 50, 1, 3, "#c9a86a"); }
     }));
   }
-  function spriteVitrina(i) {
-    const c = ["#7af0ff", "#ffd23f", "#ff6a9a", "#5fd86a", "#c07aff", "#ff9a3a"][i % 6];
-    return SPR_M["v" + c] || (SPR_M["v" + c] = pixelSprite(7, 10, (R) => { R(0, 6, 7, 4, "#bdb4a2"); R(0, 6, 7, 1, "#dcd4c2"); R(5, 7, 2, 3, "#8f877a"); R(1, 0, 5, 6, "!rgba(190,235,255,.35)"); R(2, 2, 3, 3, c); R(2, 2, 1, 1, "!#ffffff"); R(1, 0, 1, 6, "!rgba(255,255,255,.55)"); }));
+  // las piezas del museo: cada hallazgo del Explorador, distinto, bajo su campana de cristal y con su placa. 
+  const VITRINA = (i) => [-33 + i * 22, 39]; // las cuatro más recientes, delante; las demás, dentro del museo
+  const fuera4 = (H) => { const v = []; H.forEach((que, i) => { if (v.length < 4 && !v.some((q) => q.que === que)) v.push({ que, i }); }); return v; };
+  const PIEZAS = { // en una caja de 13 × 14, apoyadas abajo (y = 13)
+    "unas huellas gigantes": (R) => { R(0, 0, 13, 14, "#c89a6c"); R(0, 0, 13, 1, "#f0cc9c"); R(0, 0, 1, 14, "#e4b888"); R(12, 1, 1, 13, "#8a6240"); R(0, 13, 13, 1, "#8a6240"); for (const [x, y] of [[4, 7], [3, 8], [3, 9], [4, 10], [5, 11]]) R(x, y, 13 - x * 2, 1, "#5a3a26"); R(4, 7, 5, 1, "#3a2416"); for (const [x, y] of [[1, 4], [4, 2], [7, 2], [10, 4]]) { R(x, y, 2, 3, "#5a3a26"); R(x, y, 2, 1, "#3a2416"); } R(2, 12, 2, 1, "#a87c52"); R(9, 1, 2, 1, "#a87c52"); },
+    "un cristal que canta": (R) => { R(1, 11, 11, 3, "#5a5478"); R(1, 11, 11, 1, "#8a84ac"); R(5, 0, 4, 12, "#3fc8e8"); R(5, 0, 2, 12, "#b8f8ff"); R(8, 2, 1, 10, "#1f7aa8"); R(6, -1, 2, 1, "!#ffffff"); R(1, 5, 3, 7, "#58d8f0"); R(1, 5, 1, 7, "#d8fcff"); R(10, 6, 2, 6, "#2fa8d0"); R(10, 6, 1, 6, "#a0f0ff"); R(6, 3, 1, 4, "!#ffffff"); R(11, 1, 1, 3, "!#ffd23f"); R(12, 1, 1, 1, "!#ffd23f"); R(10, 3, 1, 1, "!#ffd23f"); },
+    "una nave enterrada": (R) => { R(0, 10, 13, 4, "#9a7450"); R(0, 10, 13, 1, "#d8a878"); R(1, 6, 11, 5, "#8a94ac"); R(2, 5, 9, 1, "#d8e0f0"); R(1, 6, 3, 4, "#c8d0e4"); R(10, 6, 2, 4, "#5a6480"); R(4, 2, 5, 4, "#5ac8a8"); R(4, 2, 2, 3, "!#c8fff0"); for (const x of [2, 5, 8, 11]) R(x, 8, 1, 1, "!#ffd23f"); R(0, 9, 4, 2, "#b08a60"); R(9, 10, 4, 1, "#7a5838"); },
+    "una cueva con dibujos": (R) => { R(0, 1, 13, 13, "#a8805c"); R(1, 0, 10, 1, "#d8b088"); R(0, 1, 2, 12, "#c89c74"); R(11, 2, 2, 12, "#6f5038"); R(3, 3, 3, 3, "#e8a030"); R(4, 2, 1, 5, "#e8a030"); R(2, 4, 5, 1, "#e8a030"); R(8, 3, 2, 2, "#e8a030"); for (const x of [3, 6, 9]) { R(x, 8, 1, 3, "#8a2820"); R(x - 1, 9, 3, 1, "#8a2820"); R(x - 1, 11, 1, 1, "#8a2820"); R(x + 1, 11, 1, 1, "#8a2820"); R(x, 7, 1, 1, "#5a1810"); } R(0, 13, 13, 1, "#5a3e2a"); },
+    "un huevo enorme": (R) => { R(1, 11, 11, 3, "#b08038"); for (let k = 0; k < 11; k += 2) R(1 + k, 10 + (k % 4 ? 0 : 1), 2, 1, "#e0b860"); for (let y = 0; y < 12; y++) { const w = Math.round(Math.sqrt(1 - ((y - 6.6) / 7) ** 2) * (y < 6 ? 4.3 : 5)); R(6 - w + 1, y, w * 2, 1, "#8fd0a0"); R(6 - w + 1, y, Math.max(1, w >> 1), 1, "#d0f4d4"); R(6 + w - 1, y, 2, 1, "#4f9070"); } for (const [x, y] of [[5, 3], [8, 5], [4, 7], [7, 8], [9, 9]]) { R(x, y, 2, 1, "#e07a50"); R(x, y + 1, 1, 1, "#b05030"); } R(4, 2, 1, 2, "!#ffffff"); R(1, 12, 11, 1, "#7a5420"); },
+    "un mapa antiguo": (R) => { R(0, 2, 13, 9, "#ecd8a4"); R(0, 2, 13, 1, "#fff4d4"); R(12, 3, 1, 8, "#b89860"); R(0, 0, 13, 2, "#c8a468"); R(0, 0, 13, 1, "#f0d49c"); R(0, 11, 13, 2, "#c8a468"); R(0, 12, 13, 1, "#8a6a38"); R(2, 4, 4, 3, "#78b088"); R(7, 5, 4, 4, "#d89858"); for (const [x, y] of [[3, 8], [5, 9], [6, 7], [8, 6]]) R(x, y, 1, 1, "#7a3020"); R(9, 6, 3, 1, "#c82838"); R(10, 5, 1, 3, "#c82838"); R(2, 9, 1, 1, "#4a5a8a"); },
+    "una fuente de agua dulce": (R) => { R(1, 9, 11, 3, "#a8a0bc"); R(1, 9, 11, 1, "#e4dcf4"); R(4, 12, 5, 2, "#8880a0"); R(2, 9, 9, 1, "#58c8f0"); R(5, 4, 3, 5, "#b8b0cc"); R(3, 4, 7, 1, "#e4dcf4"); R(4, 4, 5, 1, "#58c8f0"); R(6, 0, 1, 4, "!#c8f4ff"); R(5, 1, 1, 1, "!#8ae0ff"); R(7, 1, 1, 1, "!#8ae0ff"); R(3, 5, 1, 4, "!#8ae0ff"); R(9, 5, 1, 4, "!#8ae0ff"); R(10, 10, 2, 2, "#7870a0"); },
+    "una estatua sin cara": (R) => { R(2, 12, 9, 2, "#7c7690"); R(2, 12, 9, 1, "#c0b8d4"); R(3, 7, 7, 5, "#b4acc4"); R(2, 8, 9, 4, "#b4acc4"); R(2, 8, 2, 4, "#e8e0f4"); R(9, 8, 2, 4, "#7c7690"); R(4, 0, 5, 7, "#c8c0d8"); R(4, 0, 2, 7, "#f4eefc"); R(8, 1, 1, 6, "#8a84a0"); R(5, 2, 3, 3, "#dcd4e8"); R(5, 0, 3, 1, "#a098b4"); R(6, 9, 1, 3, "#8a84a0"); R(9, 2, 1, 1, "#6f9a6a"); R(3, 11, 2, 1, "#6f9a6a"); },
+    "un nido de medusas": (R) => { R(1, 11, 11, 3, "#4a3a6a"); for (let k = 0; k < 6; k++) R(1 + k * 2, 10 + (k & 1), 2, 2, k & 1 ? "#7a5aa0" : "#5f4888"); for (const [x, y, a, b] of [[1, 2, "#ff9ad8", "#ffd8f0"], [7, 0, "#b48aff", "#e4d4ff"], [5, 5, "#6ad8f0", "#d0f8ff"]]) { R(x, y + 1, 5, 2, a); R(x + 1, y, 3, 1, b); R(x, y + 1, 1, 1, b); R(x + 1, y + 3, 1, 2, "!" + a); R(x + 3, y + 3, 1, 3, "!" + a); R(x + 1, y + 1, 1, 1, "!#ffffff"); } },
+    "una puerta en una roca": (R) => { R(0, 4, 13, 10, "#8a8098"); R(1, 2, 10, 2, "#a89eb8"); R(3, 0, 6, 2, "#c4bad4"); R(0, 5, 2, 8, "#b4aac4"); R(11, 5, 2, 9, "#5f566e"); R(3, 4, 7, 10, "#2a2038"); R(4, 5, 5, 9, "#8a5a32"); R(4, 5, 1, 9, "#c08a50"); R(6, 5, 1, 9, "#5f3c20"); R(8, 9, 1, 1, "!#ffd23f"); R(4, 13, 5, 1, "!#7affd8"); R(3, 3, 7, 1, "#e4dcf4"); R(1, 12, 1, 2, "#6f9a6a"); R(11, 3, 1, 1, "#6f9a6a"); } };
+  function spriteVitrina(i, que) {
+    const pieza = PIEZAS[que] || PIEZAS["un cristal que canta"], k = "v" + que; return SPR_M[k] || (SPR_M[k] = pixelSprite(19, 33, (R) => {
+      // pedestal de mármol con dos molduras, veta y placa de oro
+      R(0, 29, 19, 4, "#a89ebc"); R(0, 29, 19, 1, "#ece4f8"); R(2, 21, 15, 8, "#c4bad6"); R(2, 21, 3, 8, "#ece6f8"); R(14, 21, 3, 8, "#8a80a4"); for (const [x, y] of [[6, 23], [7, 24], [12, 27], [11, 28]]) R(x, y, 1, 1, "#a094b8"); R(0, 18, 19, 3, "#d4a83a"); R(0, 18, 19, 1, "#fff0a0"); R(15, 19, 4, 2, "#94701e"); R(5, 23, 9, 4, "#7a5614"); R(5, 23, 9, 3, "#e8b840"); R(5, 23, 9, 1, "#fff0a0"); R(6, 25, 7, 1, "#94701e");
+      // terciopelo y campana de cristal con su pomo
+      R(2, 17, 15, 1, "#a01c38"); R(3, 1, 13, 16, "#221a3e"); R(4, 0, 11, 1, "#221a3e"); R(3, 1, 13, 4, "#2e2454"); R(5, 13, 9, 4, "#3a2f6a");
+      pieza((x, y, w, h, c) => R(3 + x, 3 + y, w, h, c));
+      R(2, 1, 1, 16, "!rgba(214,240,255,.85)"); R(16, 1, 1, 16, "!rgba(150,190,230,.7)"); R(3, 0, 13, 1, "!rgba(232,248,255,.9)"); R(4, 2, 1, 9, "!rgba(255,255,255,.55)"); R(5, 2, 1, 3, "!rgba(255,255,255,.35)"); R(13, 11, 1, 4, "!rgba(255,255,255,.22)"); R(8, -2, 3, 2, "#e8b840"); R(8, -2, 2, 1, "#fff0a0");
+    }));
   }
   function spriteObservatorio() {
     return SPR_M.obs || (SPR_M.obs = pixelSprite(22, 24, (R) => {
@@ -1700,6 +1759,11 @@
       if (estado.muro != null) { HECHOS = Math.min(ANILLO.length, estado.muro); HOY_T = Math.min(ANILLO.length - HECHOS, Math.floor(N_OBR + (nHab - N_OBR) / 4)); } // desde el día 3: un tramo por constructor y uno por cada 4 de los demás
       for (const m of ANILLO.slice(0, HECHOS)) { obras.push({ tipo: "muro", lugar: "palacio", x: m.x, y: m.y, bx: m.bx, by: m.by, auto: true }); if (m.torre) obras.push({ tipo: "torre_muro", lugar: "palacio", x: m.x, y: m.y + 1, auto: true }); }
     }
+    { // ⚔️ el cuartel (si hay guerreros): fuera de la muralla, en tierra firme, sin tapar nada ni cortar la avenida
+      if ((estado.habitantes || []).some((h) => h && h.nombre && h.oficio === "imperial")) { const P0 = LUGARES.palacio; let ya = null;
+        for (let d = 150; d < 640 && !ya; d += 12) for (let k = 0; k < 40 && !ya; k++) { const a = k / 40 * 6.283, x = Math.round(envolver(P0.x + Math.cos(a) * d, PW)), y = Math.round(P0.y + 40 + Math.sin(a) * d * 0.7), r = { cx: x, x0: -108, x1: 108, y0: y - 122, y1: y + 30 }; if (y > P0.y + 26 && y < P0.y + 210) continue; // la avenida y los caminos grandes
+          let ok = !choca(r); for (let u = -104; u <= 104 && ok; u += 8) for (let w = -118; w <= 26 && ok; w += 8) if (!firme(envolver(x + u, PW), y + w)) ok = false; if (ok && ANILLO.some((w) => distX(w.x, x, PW) < 122 && w.y > y - 128 && w.y < y + 52)) ok = false; if (ok) ya = { x, y, r }; }
+        if (ya) { ocupado.push(ya.r); obras.push({ tipo: "cuartel", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
     const CAMINOS = { lista: [], faroles: [], tiles: new Uint8Array(MW * MH), paso: new Uint8Array(MW * MH) }; // se llena más abajo, cuando ya se sabe por dónde no se pasa
     CAMINOS.claros = ANILLO.slice(HECHOS, HECHOS + HOY_T);
     const pint = typeof document !== "undefined" ? pintor(mapa, semilla, obras, CAMINOS) : null;
@@ -1710,7 +1774,7 @@
       for (const m of ANILLO.slice(0, HECHOS + Math.max(1, HOY_T))) { const n = Math.max(2, Math.ceil(Math.hypot(m.bx, m.by) / 4)); for (let k = 0; k < n; k++) { const u = k / n; SOLIDOS.push({ cx: m.x + m.bx * u, x0: -3, x1: Math.abs(m.bx) / n + 3, y0: m.y + m.by * u - 4, y1: m.y + m.by * u + 2 }); } }
       const P0 = LUGARES.palacio, nH = (estado.habitantes || []).length;
       [10, 25, 50, 100, 250, 500, 1000].filter((m) => nH >= m).forEach((_, i) => SOLIDOS.push({ cx: P0.x - monX(i), x0: -13, x1: 14, y0: P0.y + 30, y1: P0.y + 47 }));
-      let hay = false; try { hay = hallazgosHasta().length > 0; } catch {} if (hay) SOLIDOS.push({ cx: P0.x + MUSEO_DX, x0: -44, x1: 46, y0: P0.y - 26, y1: P0.y + 20 });
+      let hay = false; try { hay = hallazgosHasta().length > 0; } catch {} if (hay) { SOLIDOS.push({ cx: P0.x + MUSEO_DX, x0: -44, x1: 46, y0: P0.y - 26, y1: P0.y + 20 }); for (let i = 0; i < fuera4(hallazgosHasta()).length; i++) { const [ax, ay] = VITRINA(i); SOLIDOS.push({ cx: P0.x + MUSEO_DX + ax, x0: -12, x1: 13, y0: P0.y + 16 + ay - 5, y1: P0.y + 16 + ay + 2 }); } }
     }
     let FILAS_S = null, nFil = -1; // los sólidos, repartidos en franjas de 16 px de alto para no mirarlos todos en cada paso
     const andable = (x, y) => {
@@ -1806,7 +1870,7 @@
           // de un punto a la plaza (casillas), o null si no se llega
           const hasta = (x, y) => { const i = libreCerca(GW, GH, (a, b2, j) => (DE[j] >= 0 || j === i0 ? 1 : 0), Math.floor(envolver(x, PW) / C), Math.floor(y / C), 5); if (i < 0) return null; const cel = []; for (let j = i; j >= 0; j = DE[j]) cel.push(j); return cel; };
           PUEBLO[L.id] = { hasta, plaza: [(gx + 0.5) * C, (gy + 0.5) * C] };
-          const usada = new Map(), suyas = obras.filter((o) => o.lugar === L.id && !/muro/.test(o.tipo) && !(PLANO[L.id] && (o.fila || Math.abs(o.y - LUGARES[L.id].y - PLANO[L.id].ofi) < 60))).sort((a, b) => Math.hypot(distX(a.x, L.x, PW), a.y - L.y) - Math.hypot(distX(b.x, L.x, PW), b.y - L.y));
+          const usada = new Map(), suyas = obras.filter((o) => o.lugar === L.id && !/muro/.test(o.tipo) && !(PLANO[L.id] && o.tipo !== "cuartel" && (o.fila || Math.abs(o.y - LUGARES[L.id].y - PLANO[L.id].ofi) < 60))).sort((a, b) => Math.hypot(distX(a.x, L.x, PW), a.y - L.y) - Math.hypot(distX(b.x, L.x, PW), b.y - L.y));
           for (const o of suyas) { const cel = hasta(o.x, o.y + 9); if (!cel || cel.length < 2) continue; let n = cel.findIndex((j, k) => k && usada.has(j)); const tramo = n < 0 ? cel : cel.slice(0, n + 1);
             const edad = Math.max(0, hoy - (Number(o.dia) || hoy)), c = suaviza(tramo, C, [o.x - 1, o.y + 3], (x, y) => { const i = Math.floor(y / C) * GW + envolver(Math.floor(x / C), GW); return !coste(0, 0, i); }, o.auto ? 4 : 6, !o.auto && edad >= 6, false, n < 0 ? null : usada.get(cel[n])); for (let k = 0; k < tramo.length; k++) { const q = c.p[c.p.length - 1 - k], j = tramo[tramo.length - 1 - k]; if (q && !usada.has(j)) usada.set(j, q); } } }
       }
@@ -1955,23 +2019,14 @@
     // reloj: lanza, combate por parejas, marcha y saludo. Si hay ataque o llueve, cada uno a lo suyo. Más guerreros, más filas.
     const TROPA = gente.filter((p) => p.apuntado && p.oficio === "imperial"), JEFE = TROPA.find((p) => /comandante|general|capit[aá]n/i.test(p.rol || "")) || null, SOLDADOS = TROPA.filter((p) => p !== JEFE);
     TROPA.forEach((p) => { p.armadura = p === JEFE ? "comandante" : "guerrero"; p.gorro = null; p.sombrero2 = false; p.capa = p === JEFE ? "#2f6fe0" : "#b01f35"; p._spr = null; if (p === JEFE) { p.escala = 1.12; p.frases = ["¡Firmes!", "¡Más alto esa lanza!", "¡El Emperador os mira!", "¡Otra vez, desde el principio!"]; } else p.frases = ["¡A sus órdenes!", "Hoy no se me cae la lanza", "¡Por el Emperador!", "Este yelmo da calor", "¿Has visto mi escudo?"]; });
-    const CAMPO = (() => { if (!TROPA.length) return null; const P0 = LUGARES.palacio, alto = Math.min(5, Math.max(3, Math.ceil(SOLDADOS.length / 4))), an = 74, al = 40; let mejor = null;
-      for (let d = 150; d < 620 && !mejor; d += 14) for (let g = 0; g < 32; g++) { const a = g / 32 * 6.283, x = envolver(P0.x + Math.cos(a) * d, PW), y = P0.y + 20 + Math.sin(a) * d * 0.7; let ok = true;
-        for (let u = -an - 8; u <= an + 8 && ok; u += 8) for (let w = -al - 8; w <= al + 8 && ok; w += 8) { const X = envolver(x + u, PW); if (!andable(X, y + w) || CAMINOS.tiles[Math.floor((y + w) / T) * MW + envolver(Math.floor(X / T), MW)]) ok = false; }
-        if (ok && Math.abs(distX(x, CEM.x, PW)) < 150 && Math.abs(y - CEM.y) < 110) ok = false; if (ok && obras.some((o) => Math.abs(distX(o.x, x, PW)) < an + 26 && Math.abs(o.y - y) < al + 34)) ok = false;
-        if (ok && Math.abs(distX(P0.x + MUSEO_DX, x, PW)) < an + 62 && y > P0.y - 110 && y < P0.y + 120) ok = false;
-        if (ok && ANILLO.some((w) => Math.abs(distX(w.x, x, PW)) < an + 20 && w.y > y - al - 20 && w.y < y + al + 40)) ok = false; // ni donde irá la muralla
-        if (ok && recorrido(P0.x + 20, P0.y + 80, x, y + al + 6)) { mejor = { x, y, an, al, filas: alto }; break; } }
-      return mejor; })();
-    if (CAMPO) for (const k of [-1, 0, 1]) SOLIDOS.push({ cx: CAMPO.x + CAMPO.an - 10, x0: -5, x1: 5, y0: CAMPO.y + k * 22 - 4, y1: CAMPO.y + k * 22 + 3 }); // los muñecos de paja
-    const enCampo = (x, y) => Boolean(CAMPO) && Math.abs(distX(x, CAMPO.x, PW)) < CAMPO.an + 22 && y > CAMPO.y - CAMPO.al - 46 && y < CAMPO.y + CAMPO.al + 44;
+    const CUA = obras.find((o) => o.tipo === "cuartel"), CAMPO = TROPA.length && CUA ? { x: CUA.x, y: CUA.y + CUARTEL.cy, an: CUARTEL.A, al: CUARTEL.B, filas: Math.min(4, Math.max(3, Math.ceil(SOLDADOS.length / 4))) } : null;
     const instruccion = () => { const h = horaAhora(); return Boolean(CAMPO) && !LLEGADA && ((h >= 9 && h < 13.5) || (h >= 16.5 && h < 20) || (h >= 21 && h < 23)) && !faseAtaque() && !(clima().tipo === "lluvia" && !clima().pedido); };
     const EJERCICIO = () => { const t = reloj % 40; return t < 12 ? ["lanza", t] : t < 24 ? ["combate", t - 12] : t < 36 ? ["marcha", t - 24] : ["saludo", t - 36]; };
     const ORDENES = { lanza: ["¡Lanzas… arriba!", "¡Uno! ¡Dos!"], combate: ["¡Por parejas!", "¡Esa guardia, más alta!"], marcha: ["¡En marcha!", "¡Paso firme!"], saludo: ["¡Por el Emperador!", "¡Por el Emperador!"] };
     function instruye(p) {
       if (!instruccion()) { if (p.instru) { p.instru = false; p.estado = "tarea"; p.espera = 1; p.tarea = "pule su armadura"; p.icono = "✨"; } return false; }
       const jefe = p === JEFE, k = SOLDADOS.indexOf(p), n = CAMPO.filas, col = Math.floor(k / n), fila = k % n, enFila = Math.min(n, SOLDADOS.length - col * n);
-      const x = envolver(CAMPO.x + (jefe ? -52 : -18 + col * 17), PW), y = CAMPO.y + 4 + (jefe ? 0 : (fila - (enFila - 1) / 2) * 17);
+      const x = envolver(CAMPO.x + (jefe ? -44 : -14 + col * 17), PW), y = CAMPO.y + 5 + (jefe ? 0 : (fila - (enFila - 1) / 2) * 16);
       if (!p.instru) { // por los caminos hasta su puesto; luego ya no se mueve de la formación
         if (Math.hypot(distX(p.x, x, PW), p.y - y) > 3 && reloj > 0.5) { if (p.estado !== "anda" || p.va !== "instruccion") { p.job = null; p.carga = null; p.ruta = recorrido(p.x, p.y, x, y) || [[x, y]]; [p.tx, p.ty] = p.ruta.shift(); p.estado = "anda"; p.va = "instruccion"; p.tarea = jefe ? "va a pasar revista" : "corre a formar"; p.icono = "⚔️"; } return false; }
         p.instru = true; p.ruta = null; p.va = null; if (reloj <= 0.5) { p.x = x; p.y = y; } }
@@ -1984,20 +2039,13 @@
       else { p.tarea = "saluda al Emperador"; p.icono = "🫡"; if (t > 1.5 && t < 2.2 && k === Math.floor(reloj / 40) % SOLDADOS.length && p.grito !== Math.floor(reloj / 40)) { p.grito = Math.floor(reloj / 40); p.dice = "¡Larga vida!"; p.hasta = reloj + 2; } }
       { const ux = haciaX(envolver(x + dx, PW), p.x, PW), uy = y + dy - p.y, D = Math.hypot(ux, uy), m = D > 0 ? Math.min(1, 32 * DTP / D) : 0; p.x = envolver(p.x + ux * m, PW); p.y += uy * m; } return true; // sin saltos al cambiar de ejercicio
     }
-    function campoImperial(ctx, pant, W, H, z, t) { // arena pisada con valla baja, estandartes, armero y muñecos de paja
-      if (!CAMPO) return; const [x, y] = pant(CAMPO.x, CAMPO.y), { an, al } = CAMPO; if (x < -an * z - 40 || y < -al * z - 60 || x > W + an * z + 40 || y > H + al * z + 60) return;
-      const R = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); }, noche = horaAhora() >= 20 || horaAhora() < 7;
-      R(-an - 2, -al + 2, an * 2 + 4, al * 2 - 4, "#8f6f4e"); R(-an + 2, -al - 2, an * 2 - 4, al * 2 + 4, "#8f6f4e"); R(-an, -al, an * 2, al * 2, "#a98660"); R(-an, -al, an * 2, 2, "#c4a27a"); R(-an, al - 3, an * 2, 3, "#7d5f42");
-      for (let k = 0; k < 230; k++) { const a = hash3(k, 1, 321, 3) * (an * 2 - 6) - an + 2, b = hash3(k, 2, 321, 3) * (al * 2 - 6) - al + 3, q = hash3(k, 3, 321, 3); R(a, b, q < 0.3 ? 3 : 2, 1, q < 0.35 ? "#c4a27a" : q < 0.75 ? "#94724f" : "#7d5f42"); }
-      for (const b of [-al + 14, al - 12]) for (let a = -34; a < 44; a += 6) R(a, b, 3, 1, "rgba(255,240,210,.5)"); // líneas de cal
-      const poste = (a, b, h) => { R(a - 1, b - h - 1, 4, h + 2, "#1a1020"); R(a, b - h, 2, h, "#8a5a2b"); R(a, b - h, 1, h, "#c08a4a"); R(a - 1, b - h - 1, 4, 2, "#c9a23a"); };
-      for (let a = -an; a <= an; a += 21) poste(a, -al, 9); for (const b of [-al - 6, -al - 3]) { R(-an, b, an * 2, 1.4, "#1a1020"); R(-an, b, an * 2, 1, "#a8743a"); } for (let b = -al + 20; b < al; b += 20) { poste(-an, b, 7); poste(an, b, 7); }
-      const estandarte = (a, b, col, borde) => { R(a - 1, b - 35, 4, 36, "#1a1020"); R(a, b - 34, 2, 34, "#8a5a2b"); R(a, b - 34, 1, 34, "#c08a4a"); R(a - 1, b - 37, 4, 3, "#ffd23f"); const v = Math.sin(t * 2 + a) * 0.8; for (let k = 0; k < 13; k++) { const o = Math.sin(t * 3 + k * 0.6 + a) * 0.7 * (k / 13); R(a + 2 + k, b - 33 + o, 1.2, 16 - (k > 9 ? (k - 9) * 1.6 : 0), k === 0 ? borde : col); } R(a + 5, b - 28 + v * 0.3, 4, 4, "#ffd23f"); R(a + 6, b - 27 + v * 0.3, 2, 2, "#8a2438"); };
-      estandarte(-an + 6, -al + 4, "#b01f35", "#e85a70"); estandarte(an - 22, -al + 4, "#b01f35", "#e85a70"); estandarte(-8, -al + 2, "#2f6fe0", "#7fb0ff");
-      { const a = -46, b = -al + 9; R(a - 1, b - 10, 25, 12, "#1a1020"); R(a, b - 9, 23, 2, "#8a5a2b"); R(a, b - 2, 23, 2, "#6f4420"); for (let k = 0; k < 5; k++) { R(a + 2 + k * 4.4, b - 16, 1, 16, "#a8743a"); R(a + 1.6 + k * 4.4, b - 19, 2, 4, "#e8ecf6"); } R(a + 6, b - 7, 5, 5, "#b01f35"); R(a + 7.5, b - 5.5, 2, 2, "#ffd23f"); R(a + 14, b - 7, 5, 5, "#b01f35"); R(a + 15.5, b - 5.5, 2, 2, "#ffd23f"); } // armero
-      for (const k of [-1, 0, 1]) { const a = an - 10, b = k * 22; R(a - 6, b + 1, 13, 2, "rgba(10,6,24,.3)"); R(a - 1, b - 14, 3, 16, "#1a1020"); R(a, b - 13, 1.4, 15, "#8a5a2b"); R(a - 5, b - 13, 11, 9, "#1a1020"); R(a - 4, b - 12, 9, 7, "#d9b45a"); R(a - 4, b - 12, 2, 7, "#f4d98a"); R(a + 3, b - 12, 2, 7, "#a8842f"); R(a - 4, b - 9, 9, 1, "#8a6a2a"); R(a - 3, b - 20, 7, 7, "#1a1020"); R(a - 2, b - 19, 5, 5, "#e8c87a"); R(a - 7, b - 11, 3, 2, "#c89a4a"); R(a + 5, b - 11, 3, 2, "#c89a4a"); R(a - 1, b - 10, 3, 3, "#c42a3f"); R(a, b - 9, 1, 1, "#ffffff"); }
-      if (noche) for (const [a, b] of [[-an, -al - 9], [an, -al - 9], [-an, al - 20], [an, al - 20]]) { const f = Math.sin(t * 9 + a + b); ctx.globalCompositeOperation = "lighter"; const G = ctx.createRadialGradient(x + (a + 1) * z, y + b * z, 0, x + (a + 1) * z, y + b * z, 30 * z); G.addColorStop(0, "rgba(255,160,60,.34)"); G.addColorStop(1, "rgba(255,120,30,0)"); ctx.fillStyle = G; ctx.fillRect(x + (a - 30) * z, y + (b - 30) * z, 62 * z, 62 * z); ctx.globalCompositeOperation = "source-over"; R(a - 1, b - 4 - f, 4, 5 + f, "#ff7a2a"); R(a, b - 3 - f, 2, 4 + f, "#ffd23f"); }
-      if (z >= 1.3) cartel(ctx, x, y - (al + 44) * z, `⚔️ Cuartel imperial · ${TROPA.length}`, z, null);
+    function campoImperial(ctx, pant, W, H, z, t) { // lo que se mueve: estandartes al viento, antorchas de noche y el rótulo (lo demás, en pintaCuartel)
+      if (!CAMPO) return; const [x, y] = pant(CAMPO.x, CAMPO.y), { an, al } = CAMPO; if (x < -an * z - 60 || y < -al * z - 60 || x > W + an * z + 60 || y > H + al * z + 80) return;
+      const R = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); }, noche = horaAhora() >= 19.5 || horaAhora() < 7.5;
+      const estandarte = (a, b, col, claro, osc) => { R(a - 1, b - 35, 4, 36, "#160f22"); R(a, b - 34, 2, 34, "#9a6a3a"); R(a, b - 34, 1, 34, "#dca868"); R(a - 1, b - 38, 4, 3, "#ffd23f"); R(a, b - 40, 2, 2, "#fff3a8"); for (let k = 0; k < 15; k++) { const o = Math.round(Math.sin(t * 3.2 - k * 0.55 + a) * 1.3 * (k / 15) * 2) / 2, l = 17 - (k > 10 ? Math.abs(12.5 - k) * -1.4 + 3.5 : 0); R(a + 2 + k, b - 34 + o, 1.05, l + 1.6, "#160f22"); R(a + 2 + k, b - 33 + o, 1.05, l - 0.4, Math.sin(t * 3.2 - k * 0.55 + a) > 0.45 ? claro : Math.sin(t * 3.2 - k * 0.55 + a) < -0.45 ? osc : col); if (k > 3 && k < 10) R(a + 2 + k, b - 28 + o, 1.05, k === 4 || k === 9 ? 3 : 5, "#ffd23f"); } };
+      estandarte(-an + 14, -al + 12, "#b01f35", "#d84058", "#7a1426"); estandarte(-40, -al + 5, "#2f5fc8", "#5a8af0", "#1c3a86"); estandarte(38, -al + 5, "#2f5fc8", "#5a8af0", "#1c3a86"); estandarte(an - 26, -al + 12, "#b01f35", "#d84058", "#7a1426");
+      for (const [a, b] of [[-an + 4, 6], [an - 5, -14], [-54, al - 3], [44, al - 3], [-18, al + 26 - 53 + 27 - 27], [14, al + 26 - 53 + 27 - 27]].slice(0, 4)) { R(a - 1, b - 14, 4, 12, "#160f22"); R(a, b - 13, 2, 10, "#8a5a2b"); R(a - 2, b - 16, 6, 3, "#160f22"); R(a - 1, b - 15, 4, 2, "#6a7088"); if (!noche) continue; const f = Math.sin(t * 9 + a) * 0.8; ctx.globalCompositeOperation = "lighter"; const rr = 34 * z, G = ctx.createRadialGradient(x + a * z, y + (b - 16) * z, 0, x + a * z, y + (b - 16) * z, rr); G.addColorStop(0, "rgba(255,160,60,.4)"); G.addColorStop(1, "rgba(255,120,30,0)"); ctx.fillStyle = G; ctx.fillRect(x + a * z - rr, y + (b - 16) * z - rr, rr * 2, rr * 2); ctx.globalCompositeOperation = "source-over"; R(a - 1, b - 20 - f, 4, 5 + f, "#ff7a2a"); R(a, b - 22 - f, 2, 6 + f, "#ffb23f"); R(a, b - 18 - f, 2, 3, "#fff3c0"); }
+      if (z >= 1.3) cartel(ctx, x, y - (al + 34) * z, `⚔️ Cuartel imperial · ${TROPA.length}`, z, null);
     }
     // los aliens entrenan de 9 a 21: los 3 primeros disparan a muñecos del Emperador y el resto desfila delante de las naves
     const BLANCO = (k) => [30 - k * 4, 78 + k * 19], TIRADOR = (k) => [-44 + k * 4, 78 + k * 19];
@@ -3127,7 +3175,8 @@
       const dib = (S, px, py) => ctx.drawImage(S.cv, Math.round(px - S.ax * z), Math.round(py - S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z));
       ctx.fillStyle = "rgba(10,6,24,.3)"; for (let k = 0; k < 8; k++) ctx.fillRect(x - 38 * z + k * z, y - k * z + 3 * z, 84 * z, z); // sombra en el suelo
       dib(spriteMuseo(), x, y + 2 * z); tapa(x + 2 * z, y + 4 * z, 92 * z, 78 * z);
-      H2.slice(0, 8).forEach((_, i) => { const px = x + (-24 + (i % 4) * 16 + (Math.floor(i / 4) % 2) * 8) * z, py = y + (18 + Math.floor(i / 4) * 13) * z; ctx.fillStyle = "rgba(10,6,24,.25)"; ctx.fillRect(px - 3 * z, py + z, 8 * z, 1.5 * z); dib(spriteVitrina(i), px, py); });
+      fuera4(H2).forEach(({ que }, i) => { const [vx, vy] = VITRINA(i), px = x + vx * z, py = y + vy * z; tapa(px, py + z, 20 * z, 34 * z); ctx.fillStyle = "rgba(10,6,24,.28)"; for (let k = 0; k < 4; k++) ctx.fillRect(px + (-9 + k) * z, py + (1 - k) * z, 23 * z, z); // sombra, foco cálido y la pieza
+        ctx.globalCompositeOperation = "lighter"; const G = ctx.createRadialGradient(px, py - 22 * z, 0, px, py - 22 * z, 20 * z); G.addColorStop(0, "rgba(255,226,160,.2)"); G.addColorStop(1, "rgba(255,210,120,0)"); ctx.fillStyle = G; ctx.fillRect(px - 20 * z, py - 42 * z, 40 * z, 40 * z); ctx.globalCompositeOperation = "source-over"; dib(spriteVitrina(i, que), px, py); if (z >= 6) cartel(ctx, px, py - 40 * z, que[0].toUpperCase() + que.slice(1), z, null); });
       if (z >= 1.4) cartel(ctx, x, y - 70 * z, `🏛️ Museo · ${H2.length} hallazgo${H2.length > 1 ? "s" : ""}`, z, null);
     }
     function cielo(ctx, cam, W, H, z, t, pant) {
@@ -3253,7 +3302,7 @@
       if (zp >= 0.9) for (const a of fauna) { const [x, y] = pant(a.x, a.y); if (x > -30 * z && y > -40 * z && x < W + 30 * z && y < H + 30 * z) cosas.push([a.vuela ? y + 1e5 : y, 1, a, x]); }
       if (vivo) for (let cy = cy0; cy <= Math.min(Math.ceil(PH / CH) - 1, Math.floor((y1 + 40) / CH)); cy++) for (let cx = Math.floor((x0 - 20) / CH); cx <= Math.floor((x1 + 20) / CH); cx++) {
         const off = cx * CH - envolver(cx * CH, PW);
-        for (const o of pint.objsDe(cx, cy)) { if (enCementerio(o[1], o[2]) || enCorral(o[1], o[2]) || enCampo(o[1], o[2])) continue; const [x, y] = pant(o[1] + off, o[2]); if (x > -40 * z && x < W + 40 * z && y > -4 * z && y < H + 44 * z) cosas.push([y, 2, o, x]); }
+        for (const o of pint.objsDe(cx, cy)) { if (enCementerio(o[1], o[2]) || enCorral(o[1], o[2])) continue; const [x, y] = pant(o[1] + off, o[2]); if (x > -40 * z && x < W + 40 * z && y > -4 * z && y < H + 44 * z) cosas.push([y, 2, o, x]); }
       }
       if (zp >= 0.9) for (const C of caravanas()) { for (const b of C.bichos) { const [x, y] = pant(b.x, b.y); if (x > -40 * z && y > -40 * z && x < W + 40 * z && y < H + 40 * z) cosas.push([y, 3, { b, C }, x]); } if (C.puesto) { const [x, y] = pant(C.puesto.x, C.puesto.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) cosas.push([y + 2 * z, 4, C, x]); } }
       if (zp >= 0.9) for (const id of VIAS) if (RUTA_M[id]) { const c = RUTA_M[id].corral, [x, y] = pant(c.x, c.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) corral(ctx, c, x, y, z); }
@@ -3393,9 +3442,9 @@
     function cosa(wx, wy) {
       wx = envolver(wx, PW); const P0 = LUGARES.palacio, en = (cx, cy, a, b, c, d) => { const dx = haciaX(wx, cx, PW), dy = wy - cy; return dx >= a && dx <= c && dy >= b && dy <= d; };
       if (hora == null) { const H2 = hallazgosHasta(), mx = P0.x + MUSEO_DX, my = P0.y + 16, hoy = Number(estado.dia) || 1;
-        for (let i = 0; i < Math.min(8, H2.length); i++) { const vx = mx - 24 + (i % 4) * 16 + (Math.floor(i / 4) % 2) * 8, vy = my + 18 + Math.floor(i / 4) * 13; if (!en(vx, vy, -8, -13, 8, 5)) continue; const R = rutaDe(claveDia(new Date(Date.now() - (i + 1) * 864e5)));
+        for (const [v, { i }] of fuera4(H2).entries()) { const [ax, ay] = VITRINA(v), vx = mx + ax, vy = my + ay; if (!en(vx, vy, -10, -34, 10, 3)) continue; const R = rutaDe(claveDia(new Date(Date.now() - (i + 1) * 864e5)));
           return { x: vx, y: vy, titulo: "🏺 " + H2[i][0].toUpperCase() + H2[i].slice(1), linea: `Lo trajo El Explorador el día ${hoy - i - 1} · ${R.dest.nombre}`, texto: HISTORIA[H2[i]] || "" }; }
-        if (H2.length && en(mx, my, -42, -66, 44, 4)) return { x: mx, y: my - 40, titulo: "🏛️ Museo del Explorador", linea: `${H2.length} ${H2.length > 1 ? "hallazgos" : "hallazgo"} · uno nuevo cada día`, texto: "Toca una vitrina para ver qué es. El Explorador sale cada día y vuelve por la tarde." }; }
+        if (H2.length && en(mx, my, -42, -66, 44, 4)) return { x: mx, y: my - 40, titulo: "🏛️ Museo del Explorador", linea: `${H2.length} ${H2.length > 1 ? "hallazgos" : "hallazgo"} · uno nuevo cada día`, texto: (() => { const d = [...new Set(H2)].filter((q) => !fuera4(H2).some((f) => f.que === q)); return d.length ? `Dentro: ${d.join(", ")}. ` : ""; })() + "Toca una vitrina para ver qué es. El Explorador sale cada día y vuelve por la tarde." }; }
       if (TESORO > 0 && en(P0.x, P0.y, 57, -16, 104, 20)) return { x: P0.x + 75, y: P0.y - 2, titulo: "💰 Tesoro Imperial", linea: `${TESORO} monedas`, texto: "Cada «me gusta» en un vídeo es una moneda. Al llenarse el cofre, se construye también lo que perdió una votación." };
       { const n = (estado.habitantes || []).length, l = METAS.filter((m) => n >= m); for (let i = 0; i < l.length; i++) if (en(P0.x - monX(i), P0.y + 44, -11, -46, 12, 6)) return { x: P0.x - monX(i), y: P0.y + 34, titulo: `🏅 Monumento a los ${l[i]}`, linea: `Se levantó al llegar a ${l[i]} habitantes`, texto: "" }; }
       if (en(P0.x, P0.y, -40, -60, 44, 4)) { const n = (estado.habitantes || []).filter((h) => h && h.nombre).length, sig = [30, 120, 300, 700].find((k) => k > n); return { x: P0.x, y: P0.y - 40, titulo: "🏰 Palacio del Emperador", linea: ["De los primeros colonos", "De los primeros colonos", "Era del pueblo: cuatro torres nuevas", "Era industrial: chapa, reloj y vapor", "Era de neón: rascacielos imperial", "Imperio espacial: el palacio flota"][NIVEL_PUEBLO], texto: sig ? `Crece con todos: cambia al llegar a ${sig} vecinos (somos ${n}).` : "Ha llegado a lo más alto." }; }
