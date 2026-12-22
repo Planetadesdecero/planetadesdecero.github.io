@@ -42,11 +42,11 @@
     catch (e) { el.innerHTML = App.ui.vacio({ icono: "alerta", titulo: "El planeta no responde", texto: esc(e.message) }); return; }
     if (!datos.existe) { el.innerHTML = App.ui.vacio({ icono: "planeta", titulo: "Aún no hay planeta", texto: "Es la cuenta @planetadesdecero: cuando exista, aquí podrás pasearte por él." }); return; }
     el.querySelector("#pl-dia").textContent = `Día ${datos.dia}`;
-    el.querySelector("#pl-pob").textContent = `Población ${App.num(datos.seguidores)} + 6 de palacio`;
+    el.querySelector("#pl-pob").textContent = `${App.num(Math.max((datos.habitantes || []).length, datos.seguidores || 0))} vecinos`;
     el.querySelector("#pl-nom").textContent = datos.nombre_planeta || "Planeta sin nombre";
     // #planeta?prueba=300 → simula 300 seguidores (para ver cómo se llenará)
     const prueba = Number(new URLSearchParams(location.hash.split("?")[1] || "").get("prueba")) || 0;
-    if (prueba) { datos = { ...datos, seguidores: prueba }; el.querySelector("#pl-pob").textContent = `Población ${App.num(prueba)} (prueba) + 6 de palacio`; }
+    if (prueba) { datos = { ...datos, seguidores: prueba }; el.querySelector("#pl-pob").textContent = `${App.num(prueba)} vecinos (prueba)`; }
     motor = PlanetaMotor.crear({ estado: datos, semilla: datos.semilla });
     const sel = el.querySelector(".pl-sel");
     for (const L of Object.values(motor.LUGARES)) sel.insertAdjacentHTML("beforeend", `<option value="${L.id}">${esc(L.nombre)}</option>`);
@@ -162,7 +162,7 @@
       filas.innerHTML = orden.length ? orden.map((n) => `<h4>${esc(n)} <span>${grupos.get(n).length}</span></h4>` + grupos.get(n).sort((a, b) => rango(a) - rango(b) || a.nombre.localeCompare(b.nombre)).map((p) =>
         `<button class="pl-fila${p === seguir ? " activa" : ""}" data-id="${esc(p.id)}"><b>${p.id === "emperador" ? "👑 " : p.leal ? "🛡️ " : p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}</b><small>${esc(p.especial ? p.rol : p.oficio ? `${p.rol} · ${haciendo(p).toLowerCase()}` : haciendo(p))}</small></button>`).join("")).join("")
         : `<p class="pl-nadie">Nadie por aquí todavía.</p>`;
-      verLista.textContent = `👥 Habitantes (${motor.gente.length})`;
+      verLista.textContent = `👥 Habitantes (${motor.gente.filter((p) => /^h\d+$/.test(p.id)).length})`;
     };
     const abrirLista = (si) => { lista.hidden = !si; verLista.setAttribute("aria-expanded", String(si)); pintarLista(); };
     verLista.addEventListener("click", () => abrirLista(lista.hidden));
@@ -174,7 +174,7 @@
       seguir = fijado = p; zObjetivo = null; cam.z = Math.max(cam.z, 6); limitar(); pintarLista();
       if (innerWidth < 760) abrirLista(false);
     });
-    verLista.textContent = `👥 Habitantes (${motor.gente.length})`;
+    verLista.textContent = `👥 Habitantes (${motor.gente.filter((p) => /^h\d+$/.test(p.id)).length})`;
     let lista_t = 0;
 
     // ⭐ el vecino del día: lo elige el turno de cada noche y sale con una estrella encima
