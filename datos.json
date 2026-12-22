@@ -3,73 +3,113 @@
  "dia": 2,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 12,
+ "seguidores": 13,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
-   "dia": 2
+   "usuario": "archivonoxhavel",
+   "dia": 2,
+   "trabajo": {
+    "oficio": "albanil",
+    "obra": "muro",
+    "turno": "tarde",
+    "desde": 2
+   }
   },
   {
    "nombre": "@unaiva",
+   "usuario": "unaiva",
    "dia": 2
   },
   {
    "nombre": "@aprendecondatazos",
-   "dia": 2
+   "usuario": "aprendecondatazos",
+   "dia": 2,
+   "trabajo": {
+    "oficio": "albanil",
+    "obra": "muro",
+    "turno": "manana",
+    "desde": 2
+   }
   },
   {
    "nombre": "@tecnodatazo",
+   "usuario": "tecnodatazo",
    "dia": 2
   },
   {
    "nombre": "@wickwatch_game",
+   "usuario": "wickwatch_game",
    "dia": 2
   },
   {
    "nombre": "@guzman.2008_",
+   "usuario": "guzman.2008_",
    "dia": 2,
    "oficio": "granjero",
    "rol": "Granjero"
   },
   {
    "nombre": "@adayenkk_23",
+   "usuario": "adayenkk_23",
    "dia": 2,
    "oficio": "mercenario",
    "rol": "Mercenario"
   },
   {
    "nombre": "@grande_xd_5",
+   "usuario": "grande_xd_5",
    "dia": 2,
-   "oficio": "imperial",
-   "rol": "Guerrero imperial"
+   "oficio": "herrero",
+   "rol": "Herrero"
   },
   {
    "nombre": "@isaac_0324_",
+   "usuario": "isaac_0324_",
    "dia": 2,
    "oficio": "mercenario",
    "rol": "Mercenario"
   },
   {
    "nombre": "@dasilva.julen",
-   "dia": 2
+   "usuario": "dasilva.julen",
+   "dia": 2,
+   "trabajo": {
+    "oficio": "guardia",
+    "obra": "muro",
+    "turno": "noche",
+    "desde": 2
+   }
   },
   {
    "nombre": "@ibonisar",
+   "usuario": "ibonisar",
    "dia": 2
   },
   {
    "nombre": "@edy_g.o",
+   "usuario": "edy_g.o",
    "dia": 2,
    "oficio": "granjero",
    "rol": "Granjero"
   },
   {
    "nombre": "@izarvdn",
-   "dia": 2
+   "usuario": "izarvdn",
+   "dia": 2,
+   "oficio": "boticaria",
+   "rol": "Boticaria"
   },
   {
    "nombre": "@esquirlasdeadonalsium",
-   "dia": 2
+   "usuario": "esquirlasdeadonalsium",
+   "dia": 2,
+   "trabajo": {
+    "oficio": "guardia",
+    "obra": "muro",
+    "turno": "noche",
+    "desde": 2
+   }
   }
  ],
  "obras": [
@@ -87,5 +127,24 @@
    "dy": -50,
    "dia": 2
   }
- ]
+ ],
+ "ultimo_turno": "2026-12-21",
+ "aspecto": {
+  "4lukita": {
+   "careta": "cerdo"
+  },
+  "oikkotz": {
+   "oficio": "pretendiente",
+   "rol": "Pretendiente del Emperador"
+  },
+  "izarvdn": {
+   "mujer": true,
+   "oficio": "boticaria",
+   "rol": "Boticaria"
+  },
+  "grande_xd_5": {
+   "oficio": "herrero",
+   "rol": "Herrero"
+  }
+ }
 }

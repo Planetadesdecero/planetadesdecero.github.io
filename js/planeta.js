@@ -12,7 +12,7 @@
     el.innerHTML = `<div class="pl-marco"><button type="button" class="mapa-ampliar" data-ampliar aria-label="Ampliar el mapa"></button>
       <canvas class="pl-lienzo" aria-label="El planeta"></canvas>
       <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip" id="pl-hora" hidden></span><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
-      <div class="pl-ir"><button class="boton peq" data-ir="palacio">👑 Palacio</button><button class="boton peq pl-ver-lista" aria-expanded="false">👥 Habitantes</button><button class="boton peq pl-ver-vecino" hidden>⭐ Vecino del día</button><button class="boton peq pl-ver-mapa" aria-expanded="false">🗺️ Mapa del Explorador</button><a class="boton peq" href="#mando">📋 Control</a><select class="campo pl-sel" aria-label="Ir a un lugar"><option value="">Ir a…</option></select></div>
+      <div class="pl-ir"><button class="boton peq" data-ir="palacio">👑 Palacio</button><button class="boton peq pl-ver-lista" aria-expanded="false">👥 Habitantes</button><button class="boton peq pl-ver-vecino" hidden>⭐ Vecino del día</button><button class="boton peq pl-ver-mapa" aria-expanded="false">🗺️ Mapa del Explorador</button><button class="boton peq pl-ver-soc" aria-expanded="false">🏛️ Sociedad</button><a class="boton peq" href="#mando">📋 Control</a><select class="campo pl-sel" aria-label="Ir a un lugar"><option value="">Ir a…</option></select></div>
       <div class="pl-zoom"><button class="boton peq" data-z="1" aria-label="Acercar">+</button><button class="boton peq" data-z="-1" aria-label="Alejar">−</button></div>
       <canvas class="pl-mini" width="240" height="113" aria-label="Minimapa"></canvas>
       <div class="pl-ficha" hidden></div>
@@ -21,6 +21,11 @@
         <input class="campo pl-buscar" type="search" placeholder="Buscar por nombre…" aria-label="Buscar habitante">
         <select class="campo pl-filtro" aria-label="Filtrar por lugar"><option value="">Todos los lugares</option></select>
         <div class="pl-filas"></div>
+      </aside>
+      <aside class="pl-lista pl-soc" hidden aria-label="Sociedad">
+        <div class="pl-lista-cab"><b>🏛️ Sociedad</b><button class="boton peq pl-cerrar-soc" aria-label="Cerrar">✕</button></div>
+        <div class="pl-soc-tabs" role="tablist"><button role="tab" data-t="oficios" aria-selected="true">Oficios</button><button role="tab" data-t="turnos">Turnos</button><button role="tab" data-t="rangos">Rangos</button></div>
+        <div class="pl-filas pl-soc-cuerpo"></div>
       </aside>
       <aside class="pl-lista pl-mapa" hidden aria-label="Mapa del Explorador">
         <div class="pl-lista-cab"><b>🗺️ Mapa del Explorador</b><button class="boton peq pl-cerrar-mapa" aria-label="Cerrar">✕</button></div>
@@ -70,7 +75,7 @@
       if (!p) { ficha.hidden = true; return; }
       const noche = motor.nocturnidad(p.x) > 0.5;
       const donde = motor.lugarDe(p.x, p.y);
-      ficha.innerHTML = `<b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${p.rango ? ` <span class="pl-tag">${esc(PlanetaMotor.RANGOS[p.rango][0])}</span>` : ""}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}${p.vecino ? ` <span class="pl-tag">⭐ vecino del día</span>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : `Habitante de ${noche ? "la noche" : "el día"}`)}</span>${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>${p.amigo ? `<small>${p.pareja ? "💞 Pareja de" : "🤝 Amigo de"} ${esc(p.amigo.nombre)}</small>` : ""}${p.cumple ? `<small>🎂 Hoy hace ${p.cumple} días que llegó</small>` : ""}`;
+      ficha.innerHTML = `<b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${p.rango ? ` <span class="pl-tag">${esc(PlanetaMotor.RANGOS[p.rango][0])}</span>` : ""}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}${p.vecino ? ` <span class="pl-tag">⭐ vecino del día</span>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : p.trabajo ? motor.TRABAJO[p.trabajo.oficio].n : `Habitante ${noche ? "de la noche" : "del día"}`)}</span>${p.trabajo ? `<small>${motor.TURNOS[p.trabajo.turno].i} Turno de ${motor.TURNOS[p.trabajo.turno].n.toLowerCase()}</small>` : ""}${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>${p.amigo ? `<small>${p.pareja ? "💞 Pareja de" : "🤝 Amigo de"} ${esc(p.amigo.nombre)}</small>` : ""}${p.cumple ? `<small>🎂 Hoy hace ${p.cumple} días que llegó</small>` : ""}`;
       ficha.hidden = false;
       const r = cv.getBoundingClientRect(), fw = ficha.offsetWidth;
       ficha.style.left = `${Math.min(r.width - fw - 8, Math.max(8, mx / dpr - fw / 2))}px`;
@@ -103,6 +108,7 @@
     // rueda del ratón: acerca o aleja hacia donde está el puntero, suave
     let zObjetivo = null, ancla = null;
     el.querySelector(".pl-marco").addEventListener("wheel", (e) => {
+      if (e.target.closest(".pl-lista")) return; // dentro de la lista de habitantes o del mapa del Explorador, la rueda hace scroll
       e.preventDefault();
       const d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1);
       zObjetivo = Math.max(ZMIN, Math.min(ZMAX, (zObjetivo || cam.z) * Math.exp(-Math.max(-300, Math.min(300, d)) * 0.0022)));
@@ -193,10 +199,39 @@
     verLista.addEventListener("click", () => { if (!lista.hidden) abrirMapa(false); });
     let mapa_t = 0;
 
+    // 🏛️ Sociedad: quién trabaja de qué, los turnos (y quién está ahora) y la pirámide de rangos
+    const soc = el.querySelector(".pl-soc"), verSoc = el.querySelector(".pl-ver-soc"), cuerpo = el.querySelector(".pl-soc-cuerpo"); let pest = "oficios";
+    const fila = (p, extra = "") => `<button class="pl-fila" data-id="${esc(p.id)}"><b style="color:${motor.RANGO_COL[p.rango || 0]}">${p.rango ? PlanetaMotor.RANGOS[p.rango][1] + " " : ""}${esc(p.nombre)}</b>${extra ? `<span>${extra}</span>` : ""}</button>`;
+    const pintarSoc = () => {
+      if (soc.hidden) return;
+      const ap = motor.gente.filter((p) => p.apuntado), h = new Date().getHours() + new Date().getMinutes() / 60;
+      const deQue = (p) => (p.trabajo ? motor.TRABAJO[p.trabajo.oficio].n : p.oficio ? p.rol : null);
+      if (pest === "oficios") {
+        const g = new Map(); for (const p of ap) { const k = deQue(p) || "Sin oficio (construye su casa)"; if (!g.has(k)) g.set(k, []); g.get(k).push(p); }
+        const orden = [...g.keys()].sort((a, b) => (a.startsWith("Sin") ? 1 : 0) - (b.startsWith("Sin") ? 1 : 0) || g.get(b).length - g.get(a).length);
+        cuerpo.innerHTML = `<p class="pl-soc-nota">Cuando una obra necesita manos, los que no tienen oficio pasan a trabajar allí. Pide el tuyo en los comentarios («quiero ser herrero»).</p>` + orden.map((k) => `<h4>${esc(k)} <span>${g.get(k).length}</span></h4>` + g.get(k).map((p) => fila(p, p.trabajo ? `${motor.TURNOS[p.trabajo.turno].i} turno de ${motor.TURNOS[p.trabajo.turno].n.toLowerCase()}` : "")).join("")).join("");
+      } else if (pest === "turnos") {
+        cuerpo.innerHTML = Object.entries(motor.TURNOS).map(([k, T]) => { const ya = (T.a < T.b ? h >= T.a && h < T.b : h >= T.a || h < T.b), q = ap.filter((p) => p.trabajo?.turno === k);
+          return `<h4>${T.i} ${T.n} · ${T.a}:00–${T.b}:00 ${ya ? '<em class="pl-ahora">ahora</em>' : ""} <span>${q.length}</span></h4>` + (q.length ? q.map((p) => fila(p, `${motor.TRABAJO[p.trabajo.oficio].i} ${motor.TRABAJO[p.trabajo.oficio].n}`)).join("") : `<p class="pl-nadie">Nadie en este turno todavía.</p>`); }).join("")
+          + `<p class="pl-soc-nota">Fuera de su turno, cada uno hace su vida: come en la plaza, va a la fiesta y duerme en su casa. La guardia de la muralla trabaja de noche.</p>`;
+      } else {
+        const R = PlanetaMotor.RANGOS;
+        cuerpo.innerHTML = `<p class="pl-soc-nota">Se sube de rango participando: comentando y votando en los episodios, y con los días que llevas aquí. Nunca por seguidores.</p>`
+          + R.map((r, i) => [r, i]).reverse().map(([r, i]) => { const q = ap.filter((p) => (p.rango || 0) === i); return `<h4 style="color:${motor.RANGO_COL[i]}">${r[1]} ${esc(r[0])} <span>${q.length}</span></h4>` + q.map((p) => fila(p, deQue(p) || "")).join(""); }).join("");
+      }
+    };
+    const abrirSoc = (si) => { soc.hidden = !si; verSoc.setAttribute("aria-expanded", String(si)); if (si) { abrirLista(false); abrirMapa(false); pintarSoc(); } };
+    verSoc.addEventListener("click", () => abrirSoc(soc.hidden));
+    el.querySelector(".pl-cerrar-soc").addEventListener("click", () => abrirSoc(false));
+    el.querySelector(".pl-soc-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return; pest = b.dataset.t; el.querySelectorAll(".pl-soc-tabs [data-t]").forEach((x) => x.setAttribute("aria-selected", String(x === b))); pintarSoc(); cuerpo.scrollTop = 0; });
+    cuerpo.addEventListener("click", (e) => { const b = e.target.closest(".pl-fila"); if (!b) return; const p = motor.gente.find((x) => x.id === b.dataset.id); if (!p) return; seguir = fijado = p; zObjetivo = null; cam.z = Math.max(cam.z, 6); limitar(); if (innerWidth < 760) abrirSoc(false); });
+    verLista.addEventListener("click", () => { if (!lista.hidden) abrirSoc(false); });
+    verMapa.addEventListener("click", () => { if (!mapa.hidden) abrirSoc(false); });
+
     let mini_t = 0;
     // qué está haciendo el planeta a esta hora (el motor sigue la hora de verdad)
     const HORA_TXT = { dormir: "💤 Duermen", despertar: "☕ Desayunan", trabajo: "🔨 Trabajan", comida: "🍲 Comen juntos", fiesta: "🎉 Fiesta en la plaza" };
-    const chipHora = el.querySelector("#pl-hora"), ponerHora = () => { if (!motor?.franja) return; const pg = motor.progresoObra(), ob = motor.enObras?.length && pg < 1 ? ` · 🏗️ ${Math.round(pg * 100)} %` : ""; chipHora.textContent = (motor.eclipse?.() > 0 ? "🌑 ¡Eclipse! · " : motor.clima?.().tipo === "lluvia" ? "🌧️ Llueve · " : motor.clima?.().tipo === "bruma" ? "🌫️ Bruma · " : "") + HORA_TXT[motor.franja()] + ob; chipHora.hidden = false; };
+    const chipHora = el.querySelector("#pl-hora"), ponerHora = () => { if (!motor?.franja) return; const pg = motor.progresoObra(), ob = motor.enObras?.length && pg < 1 ? ` · 🏗️ ${Math.round(pg * 100)} %` : ""; chipHora.textContent = (motor.eclipse?.() > 0 ? "🌑 ¡Eclipse! · " : motor.clima?.().tipo === "lluvia" ? "🌧️ Llueve · " : motor.clima?.().tipo === "bruma" ? "🌫️ Bruma · " : motor.clima?.().tipo === "nieve" ? "❄️ Nieva · " : motor.clima?.().tipo === "aurora" ? "🌌 Aurora · " : "") + HORA_TXT[motor.franja()] + ob; chipHora.hidden = false; };
     ponerHora(); const relojHora = setInterval(ponerHora, 30000); const quitarAntes = montar.quitar; montar.quitar = () => { clearInterval(relojHora); quitarAntes?.(); };
     const bucle = (ahora) => {
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;

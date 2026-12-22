@@ -12,6 +12,7 @@
 .pl-ficha { position: absolute; z-index: 2; min-width: 150px; max-width: 240px; padding: 8px 12px; border-radius: 12px; background: rgba(12, 8, 30, .92); color: #fff; border: 1px solid #ffd23f55; pointer-events: none; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); }
 .pl-ficha b { font-size: 15px; }
 .pl-ficha span { font-size: 13px; color: #d9d2ff; }
+.pl-ficha .pl-tag, .pl-fila .pl-tag { color: #2a1c00; font-size: 11px; }
 .pl-ficha small { font-size: 12px; color: #aaa3cc; }
 .pl-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #ffd23f; color: #2a1c00; font-size: 11px; font-weight: 700; }
 @media (max-width: 760px) { .pl-marco { height: calc(100dvh - 170px); border-radius: 12px; } .pl-mini { width: 150px; height: 71px; } .pl-ir { max-width: calc(100% - 175px); } .pl-ir .boton { font-size: 12px; } .pl-sel { max-width: 100%; min-width: 0; } }
@@ -37,3 +38,24 @@
 .pl-fila small { font-size: 12px; color: #aaa3cc; }
 .pl-nadie { color: #aaa3cc; text-align: center; margin-top: 20px; }
 @media (max-width: 760px) { .pl-lista { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 62%; } }
+
+/* En el mapa no hace falta la barra «Mapa / Control»: el botón «📋 Control» está dentro del mapa. Así cabe entero sin scroll. */
+@media (min-width: 761px) { body:has(.pl-marco) #subnav { display: none; } } /* en el móvil sí: allí los botones del mapa solo salen ampliado */
+@media (min-width: 761px) { body:has(.pl-marco:not(.ampliado)) main#vista { padding-top: 16px; padding-bottom: 12px; } }
+@media (min-width: 761px) { .pl-marco { height: calc(100dvh - var(--arriba-h, 90px) - 30px); } }
+.pl-soc { width: 380px; }
+.pl-soc-tabs { display: flex; gap: 4px; flex: none; }
+.pl-soc-tabs button { flex: 1; font: inherit; font-size: 13px; font-weight: 700; padding: 6px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: transparent; color: #cfc8ff; cursor: pointer; }
+.pl-soc-tabs button[aria-selected="true"] { background: #ffd23f; color: #2a1c00; border-color: #ffd23f; }
+.pl-soc-nota { font-size: 12px; color: #aaa3cc; margin: 6px 4px 8px; line-height: 1.35; }
+.pl-soc .pl-fila span { display: block; font-size: 12px; color: #cfc8ff; }
+.pl-ahora { font-style: normal; font-size: 11px; background: #3ad07a; color: #062010; border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+/* móvil (22-12, visto desde el enlace de la bio en Instagram): los botones en UNA fila que se desliza, abajo y de lado a lado,
+   y el minimapa encima; así el mapa se ve entero */
+@media (max-width: 600px) {
+  .pl-ir { left: 8px; right: 8px; bottom: 8px; max-width: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 6px; padding-bottom: 2px; }
+  .pl-ir::-webkit-scrollbar { display: none; }
+  .pl-ir .boton { flex: none; min-height: 36px; padding: 0 11px; font-size: 13px; white-space: nowrap; }
+  .pl-ir .pl-sel { flex: none; width: auto; min-height: 36px; font-size: 13px; }
+  .pl-mini { right: 8px; bottom: 52px; width: 120px; height: 57px; }
+}
