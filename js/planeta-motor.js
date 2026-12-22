@@ -32,6 +32,7 @@
   }
   const envolver = (x, w) => ((x % w) + w) % w;
   const distX = (a, b, w) => { const d = Math.abs(a - b) % w; return Math.min(d, w - d); };
+  const haciaX = (a, b, w) => { let d = (a - b) % w; if (d > w / 2) d -= w; if (d < -w / 2) d += w; return d; }; // como distX, pero con signo: a − b por el camino corto
   // 0 = pleno día, 1 = plena noche, con una franja de crepúsculo suave en las dos fronteras
   function nocturnidad(tx) { const d = Math.cos(((tx - DIA_X) / MW) * Math.PI * 2); return sm(Math.max(0, Math.min(1, 0.5 - d * 1.6))); }
 
@@ -1252,7 +1253,7 @@
         lugar = o ? o.lugar : OF.lugar; radio = OF.radio || (o ? 40 : 90);
         for (let k = 0; k < 60; k++) { const a = rr() * Math.PI * 2, d = rr() * Math.min(radio, 60), cx = envolver(base.x + Math.cos(a) * d, PW), cy = base.y + Math.sin(a) * d * 0.7; if (andable(cx, cy)) { casa = [cx, cy]; break; } }
       }
-      gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), usuario: h ? String(h.usuario || "").replace(/^@/, "").toLowerCase() : null, red: h?.red || (h ? "instagram" : null), youtube: h?.youtube || null, rango: h?.rango || 0, rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas || tareasCasa, gorro: OF?.gorro, ...(OF?.frases ? { frases: OF.frases } : {}), pal, x: casa[0], y: casa[1], casa, radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && (h?.rango || 0) < 3 && rr() < 0.2 });
+      gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), usuario: h ? String(h.usuario || "").replace(/^@/, "").toLowerCase() : null, red: h?.red || (h ? "instagram" : null), youtube: h?.youtube || null, rango: h?.rango || 0, rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas || tareasCasa, gorro: OF?.gorro, ...(OF?.frases ? { frases: OF.frases } : {}), pal, x: casa[0], y: casa[1], casa, cama: suya ? [suya.x - 1, suya.y + 1] : null, dentro: suya?.tipo === "cabana", radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && (h?.rango || 0) < 3 && rr() < 0.2 });
     }
     // lo que rompen los bichos: las 2 construcciones más cercanas a la plaza atacada; y quién cae herido y quién cura
     const rotasDe = (lugar) => { const L = LUGARES[lugar]; return obras.filter((o) => o.auto).sort((a, b) => Math.hypot(distX(a.x, L.x, PW), a.y - L.y) - Math.hypot(distX(b.x, L.x, PW), b.y - L.y)).slice(0, 2); };
@@ -1356,7 +1357,7 @@
         && Math.abs(distX(o.x, p.x, PW)) < 9 && Math.abs(o.y - p.y) < 6);
       if (!q || p.tarea === "duerme") return;
       const C = CHARLAS[(p.r() * CHARLAS.length) | 0];
-      for (const [a, b] of [[p, q], [q, p]]) { a.estado = "tarea"; a.va = null; a.tarea = `charla con ${b.nombre}`; a.icono = "💬"; a.espera = 9; a.dir = distX(b.x, a.x, PW) > 0 ? 1 : -1; a.sinCharla = reloj + 60 + a.r() * 40; a.charla = 14; a.conQuien = b.nombre; }
+      for (const [a, b] of [[p, q], [q, p]]) { a.estado = "tarea"; a.va = null; a.tarea = `charla con ${b.nombre}`; a.icono = "💬"; a.espera = 9; a.dir = haciaX(b.x, a.x, PW) > 0 ? 1 : -1; a.sinCharla = reloj + 60 + a.r() * 40; a.charla = 14; a.conQuien = b.nombre; }
       DICHOS.push([reloj, p, C[0]], [reloj + 2.8, q, C[1]], [reloj + 5.6, p, C[2]]);
     }
     function apuntaDiario(p) { // lo que ha hecho hoy (para «¿qué hace mi personaje?») y cómo está de ánimo
@@ -1576,6 +1577,23 @@
       return (p._spr[key] = cv);
     }
     function sprite(ctx, p, sx, sy, z) {
+      if (p.tarea === "duerme" && p.estado === "tarea") { // dormido: tumbado en su saco, respira y le salen zetas
+        if (p.cama && Math.hypot(distX(p.x, p.casa[0], PW), p.y - p.casa[1]) < 8) { sx += haciaX(p.cama[0], p.x, PW) * z; sy += (p.cama[1] - p.y) * z; } // en el suelo de su casa
+        if (p.dentro && p.cama) { // en su cabaña: solo se ven las zetas saliendo por la puerta
+          if (z >= 1.2) { ctx.font = `bold ${Math.round(Math.max(9, 3.2 * z))}px system-ui,sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; for (let k = 0; k < 3; k++) { const f = (reloj * 0.35 + k / 3 + (p.x % 7) / 7) % 1; ctx.globalAlpha = Math.min(1, (1 - f) * 1.6) * 0.9; ctx.fillStyle = "#cfd8ff"; ctx.strokeStyle = "rgba(10,6,24,.8)"; ctx.lineWidth = 2; const zx = sx + (2 + f * 5) * z, zy = sy - (12 + f * 12) * z; ctx.strokeText("z", zx, zy); ctx.fillText("z", zx, zy); } ctx.globalAlpha = 1; }
+          return; }
+        const d = p.dir || 1, R2 = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + a * z), Math.round(sy + b * z), Math.round(w * z), Math.round(h * z)); };
+        const resp = Math.sin(reloj * 1.6 + p.x) > 0 ? 0.5 : 0, saco = (p.pal && p.pal.c) || "#2f4f7f";
+        R2(-8, -1, 17, 2, "rgba(10,6,24,.3)"); // sombra
+        R2(-8, -5, 16, 5, "#120c20"); R2(-7, -4.5 - resp, 14, 4.5 + resp, saco); R2(-7, -4.5 - resp, 14, 1, "rgba(255,255,255,.25)"); R2(-7, -1, 14, 1, "rgba(0,0,0,.25)"); // saco con su borde
+        for (let k = -4; k < 6; k += 3) R2(k, -4 - resp, 1, 3.5 + resp, "rgba(0,0,0,.18)"); // costuras
+        const cab = d > 0 ? -9 : 5; R2(cab - 1, -4, 6, 4, "#e8e0d8"); R2(cab - 1, -4, 6, 1, "#ffffff"); // almohada
+        R2(cab, -6, 4, 4, "#120c20"); R2(cab + 0.5, -5.5, 3, 3, (p.pal && p.pal.p) || "#e0b48c"); R2(cab + 0.5, -6, 3, 1.2, (p.pal && p.pal.h) || "#3b2a1e"); R2(cab + (d > 0 ? 2 : 1), -4, 1, 0.5, "#3a2a20"); // cabeza con ojos cerrados
+        if (z >= 1.2) { ctx.font = `bold ${Math.round(Math.max(9, 3.2 * z))}px system-ui,sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+          for (let k = 0; k < 3; k++) { const f = (reloj * 0.35 + k / 3 + (p.x % 7) / 7) % 1; ctx.globalAlpha = Math.min(1, (1 - f) * 1.6) * 0.9; ctx.fillStyle = "#cfd8ff"; ctx.strokeStyle = "rgba(10,6,24,.8)"; ctx.lineWidth = 2;
+            const zx = sx + (cab + 2 + f * 5 * d) * z, zy = sy - (7 + f * 12) * z; ctx.strokeText("z", zx, zy); ctx.fillText("z", zx, zy); } ctx.globalAlpha = 1; }
+        return;
+      }
       if (p.tarea === "está herido" && p.estado === "tarea") { // tumbado en la manta, con su venda
         ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - 2 * z)); ctx.rotate(-Math.PI / 2 * (p.dir || 1));
         ctx.drawImage(postura(p, 0, 1), Math.round(-(4 + PAD_X) * z), Math.round(-(12 + PAD_Y) * z), Math.round(SW * z), Math.round(SH * z)); ctx.restore();
@@ -1584,7 +1602,17 @@
       const paso = !p.sprite && p.estado === "anda" && Math.floor(p.fase * 6) % 2;
       const bote = p.estado === "anda" ? (Math.floor(p.fase * 6) % 2) * z : p.id === "emperador" ? Math.round(Math.sin(p.fase * 2) * 0.5) * z : 0;
       const k = p.escala || 1;
-      ctx.drawImage(postura(p, paso, p.dir), Math.round(sx - (4 + PAD_X) * z * k), Math.round(sy - (12 + PAD_Y) * z * k - bote), Math.round(SW * z * k), Math.round(SH * z * k));
+      let mueve = 0, sentado = 0, herr = null; const tt = p.estado === "tarea" ? p.tarea || "" : "";
+      if (tt && !p.especial) {
+        if (/martill|clava|forja|pica|corta|tala|sierra|aprieta|coloca|levanta|monta|construye|repara|arregla|mide|lija|amasa|vierte|apila|mete/.test(tt)) { const g2 = (reloj * 2.6 + p.x * 0.1) % 1; mueve = g2 < 0.25 ? -1 : 0; herr = g2 < 0.25 ? "arriba" : "abajo"; }
+        else if (/charla|cuenta|habla|saluda|brinda|canta/.test(tt)) mueve = Math.sin(reloj * 3 + p.x) > 0.4 ? -0.5 : 0;
+        else if (/come|comparte|pide más|mira la hoguera|descansa|toma un té|escucha/.test(tt)) sentado = 2;
+      }
+      const boteT = (mueve + sentado) * z;
+      if (herr) { const hx = sx + (p.dir || 1) * 5 * z, hy = sy - (herr === "arriba" ? 12 : 7) * z; ctx.fillStyle = "#120c20"; ctx.fillRect(Math.round(hx - z), Math.round(hy - z), Math.round(2 * z), Math.round(5 * z));
+        ctx.fillStyle = "#8a5a2b"; ctx.fillRect(Math.round(hx - 0.5 * z), Math.round(hy), Math.round(z), Math.round(4 * z)); ctx.fillStyle = "#9aa4b8"; ctx.fillRect(Math.round(hx - 1.5 * z), Math.round(hy - 0.5 * z), Math.round(3 * z), Math.round(1.5 * z)); }
+      if (sentado) { ctx.fillStyle = "#6a4520"; ctx.fillRect(Math.round(sx - 4 * z), Math.round(sy - 3 * z), Math.round(8 * z), Math.round(2 * z)); ctx.fillStyle = "#8a5a2b"; ctx.fillRect(Math.round(sx - 4 * z), Math.round(sy - 3 * z), Math.round(8 * z), Math.round(0.6 * z)); } // un tronco para sentarse
+      ctx.drawImage(postura(p, paso, p.dir), Math.round(sx - (4 + PAD_X) * z * k), Math.round(sy - (12 + PAD_Y) * z * k - bote + boteT), Math.round(SW * z * k), Math.round(SH * z * k));
     }
 
     // Efectos de los eventos semanales, encima del mundo (en pantalla). k: entra y sale suave.
@@ -1976,7 +2004,7 @@
     }
     // cinta larga de una fuente (su montón) a la fábrica: bastidor, banda con rodillos que corren y el material encima
     function cintaLarga(ctx, pant, z, src, f, I, t) {
-      const ax = src.x + 70, ay = src.y - 3, d0 = distX(f.x - 30, ax, PW), by = f.y - 3, bx = ax + d0;
+      const ax = src.x + 70, ay = src.y - 3, d0 = haciaX(f.x - 30, ax, PW), by = f.y - 3, bx = ax + d0;
       const tramos = [[ax, ay, bx, ay], [bx, ay, bx, by]], largo = Math.abs(d0) + Math.abs(by - ay);
       for (const [x1, y1, x2, y2] of tramos) { if (x1 === x2 && y1 === y2) continue; const [p1x, p1y] = pant(x1, y1), [p2x, p2y] = pant(x2, y2);
         const L = Math.min(p1x, p2x) - 6 * z, T2 = Math.min(p1y, p2y) - 4 * z, Wd = Math.abs(p2x - p1x) + 12 * z, Hd = Math.abs(p2y - p1y) + 10 * z; // camino de tierra apisonada
@@ -2011,7 +2039,7 @@
           ctx.fillStyle = "#5fe8ff"; ctx.fillRect(x + (ida ? 0 : -1.5) * z, y - 7 * z - bote, 1.5 * z, 1 * z); ctx.fillStyle = Math.sin(t * 5 + k) > 0 ? "#ff4a5a" : "#5a2030"; ctx.fillRect(x - 0.4 * z, y - 9.6 * z - bote, 0.8 * z, 1.2 * z);
           ctx.fillStyle = "#4a5468"; ctx.fillRect(x - 1.6 * z, y - 0.6 * z, 1 * z, 0.8 * z); ctx.fillRect(x + 0.6 * z, y - 0.6 * z, 1 * z, 0.8 * z); }
         // drones: van de cada fábrica que la alimenta con una caja de su material y vuelven
-        for (const d of I.de) { const src0 = obraDe(d); if (!src0) continue; const src = { x: src0.x + 26, y: src0.y + 24 }, S2 = INDUSTRIA[d], dx = distX(o.x - 17, src.x, PW);
+        for (const d of I.de) { const src0 = obraDe(d); if (!src0) continue; const src = { x: src0.x + 26, y: src0.y + 24 }, S2 = INDUSTRIA[d], dx = haciaX(o.x - 17, src.x, PW);
           for (let k = 0; k < 3; k++) { const ph = (t * 0.016 + k / 3 + (d.length % 3) * 0.11) % 1, ida = ph < 0.5, u = ida ? ph * 2 : 2 - ph * 2, e = u * u * (3 - 2 * u);
             const carril = (k - 1) * 5, wx = envolver(src.x + dx * e, PW), wy = src.y + (o.y - 23 - src.y) * e + carril * Math.sin(e * Math.PI), alto = Math.sin(e * Math.PI) * 34 + 3, [x, y] = pant(wx, wy - alto);
             ctx.fillStyle = "rgba(10,6,24,.2)"; { const [sx, sy] = pant(wx, wy); ctx.fillRect(sx - 3 * z, sy, 6 * z, 1.2 * z); }
@@ -2193,7 +2221,7 @@
         const p = c;
         p._sx = x; p._sy = y; p._z = zp;
         if (zp < 0.9) { ctx.fillStyle = p.id === "emperador" ? "#ffd23f" : (p.pal && p.pal.c) || "#ffffff"; ctx.fillRect(Math.round(x - 1.5), Math.round(y - 5), 3, 5); continue; }
-        ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp)));
+        if (!(p.tarea === "duerme" && p.estado === "tarea")) { ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); }
         sprite(ctx, p, x, y, zp);
       }
       TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF);
