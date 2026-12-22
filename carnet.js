@@ -112,7 +112,7 @@
     ventana(`<p>Buscando a @${esc(q)} en el planeta…</p>`);
     try { await cargar(); } catch { return pedir(u, `<p>No se ha podido cargar el planeta. Prueba otra vez.</p>`); }
     const p = motor.gente.find((x) => x.apuntado && limpio(x.nombre) === q);
-    if (!p) return pedir(u, `<p><b>@${esc(q)} aún no vive aquí.</b><br>Comenta «ME APUNTO» en el último reel y en el próximo episodio llegas en la nave 🚀</p>
+    if (!p) return pedir(u, `<p><b>@${esc(q)} aún no vive aquí.</b><br>Comenta «ME APUNTO» en el último reel y en el próximo episodio llegas en la nave 🚀<br><small>🌍 English: comment «JOIN ME» on the latest reel.</small></p>
       <a class="cn-bt ig" href="https://www.instagram.com/planetadesdecero/" target="_blank" rel="noopener">Ir a Instagram</a>`);
     history.replaceState(null, "", `?yo=${encodeURIComponent(q)}${location.hash}`);
     const cv = carnet(p), url = cv.toDataURL("image/png");
