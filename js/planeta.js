@@ -47,6 +47,7 @@
     // #planeta?prueba=300 → simula 300 seguidores (para ver cómo se llenará)
     const prueba = Number(new URLSearchParams(location.hash.split("?")[1] || "").get("prueba")) || 0;
     if (prueba) { datos = { ...datos, seguidores: prueba }; el.querySelector("#pl-pob").textContent = `${App.num(prueba)} vecinos (prueba)`; }
+    await Promise.race([PlanetaMotor.preparar(datos.semilla), new Promise((ok) => setTimeout(ok, 4000))]); if (yo !== cargar.n) return;
     motor = PlanetaMotor.crear({ estado: datos, semilla: datos.semilla });
     const sel = el.querySelector(".pl-sel");
     for (const L of Object.values(motor.LUGARES)) sel.insertAdjacentHTML("beforeend", `<option value="${L.id}">${esc(L.nombre)}</option>`);
@@ -251,7 +252,10 @@
       const m = Math.max(0, Math.ceil((V.falta || 0) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24, queda = d ? `${d} d ${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
       chipInv.textContent = { cuenta: `👽 Ataque en ${queda} · ${V.n}/${V.meta}`, vispera: `🚨 Atacan en ${queda} · somos ${V.n}`, batalla: "⚔️ ¡Nos atacan!", reparar: `🔨 Reconstruyendo la ciudad · ${Math.round(V.u * 100)} %`, victoria: `🎉 ¡Aguantamos! ${V.n} vecinos contra los aliens` }[V.fase]; };
     ponerHora(); const relojHora = setInterval(ponerHora, 30000); const quitarAntes = montar.quitar; montar.quitar = () => { clearInterval(relojHora); quitarAntes?.(); };
+    // en reposo, 30 imágenes por segundo (el pixel art no necesita más y el móvil no se calienta); al tocar, arrastrar o ampliar, todas
+    let toque = 0; for (const e of ["pointerdown", "pointermove", "wheel", "touchmove"]) cv.addEventListener(e, () => { toque = performance.now(); }, { passive: true });
     const bucle = (ahora) => {
+      if (ahora - ultimo < 30 && ahora - toque > 700 && zObjetivo == null) { raf = requestAnimationFrame(bucle); return; }
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
       motor.paso(dt); zoomSuave(dt);
       if (seguir) { let dx = seguir.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; cam.x += dx * Math.min(1, dt * 4); cam.y += (seguir.y - cam.y) * Math.min(1, dt * 4); }

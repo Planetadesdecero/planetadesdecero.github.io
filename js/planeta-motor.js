@@ -20,14 +20,15 @@
   const lerp = (a, b, t) => a + (b - a) * t, sm = (t) => t * t * (3 - 2 * t);
   function ruido3(x, y, z, seed) {
     const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = sm(x - xi), yf = sm(y - yi), zf = sm(z - zi);
-    const v = (a, b, c) => hash3(xi + a, yi + b, zi + c, seed);
-    return lerp(lerp(lerp(v(0, 0, 0), v(1, 0, 0), xf), lerp(v(0, 1, 0), v(1, 1, 0), xf), yf), lerp(lerp(v(0, 0, 1), v(1, 0, 1), xf), lerp(v(0, 1, 1), v(1, 1, 1), xf), yf), zf);
+    const a = hash3(xi, yi, zi, seed), b = hash3(xi, yi + 1, zi, seed), c = hash3(xi, yi, zi + 1, seed), d = hash3(xi, yi + 1, zi + 1, seed);
+    const p = a + (hash3(xi + 1, yi, zi, seed) - a) * xf, q = b + (hash3(xi + 1, yi + 1, zi, seed) - b) * xf, r = c + (hash3(xi + 1, yi, zi + 1, seed) - c) * xf, s = d + (hash3(xi + 1, yi + 1, zi + 1, seed) - d) * xf;
+    const u = p + (q - p) * yf, w = r + (s - r) * yf; return u + (w - u) * zf;
   }
   // ruido que da la vuelta en x: se muestrea sobre un cilindro
   function fbm(tx, ty, seed, escala, oct = 4) {
     const ang = (tx / MW) * Math.PI * 2, R = (MW / escala) / (Math.PI * 2);
-    let a = 0, amp = 1, f = 1, n = 0;
-    for (let o = 0; o < oct; o++) { a += amp * ruido3(Math.cos(ang) * R * f, (ty / escala) * f, Math.sin(ang) * R * f, seed + o * 17); n += amp; amp *= 0.5; f *= 2; }
+    let a = 0, amp = 1, f = 1, n = 0; const co = Math.cos(ang) * R, se = Math.sin(ang) * R;
+    for (let o = 0; o < oct; o++) { a += amp * ruido3(co * f, (ty / escala) * f, se * f, seed + o * 17); n += amp; amp *= 0.5; f *= 2; }
     return a / n;
   }
   const envolver = (x, w) => ((x % w) + w) % w;
@@ -37,8 +38,8 @@
   function nocturnidad(tx) { const d = Math.cos(((tx - DIA_X) / MW) * Math.PI * 2); return sm(Math.max(0, Math.min(1, 0.5 - d * 1.6))); }
 
   // ── colores ──
-  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const mezclaA = (A, B, t) => [0, 1, 2].map((i) => A[i] + (B[i] - A[i]) * t);
+  const HEX = new Map(), hex = (h) => { let c = HEX.get(h); if (!c) { c = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; HEX.set(h, c); } return c; }; // no se cambia nunca lo que devuelve: es el mismo para todos
+  const mezclaA = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t];
   const css = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
   // por bioma: [día, noche]
   const BIO = {
@@ -87,6 +88,7 @@
   //    ver: calles que suben de la avenida a los talleres; W: hasta dónde llega la avenida; FILA: entre calles de casas.
   const PLANO = { palacio: { av: 64, W: 200, ofi: -36, ver: 110 }, dia: { av: 44, W: 136, ofi: -56, ver: 78 }, noche: { av: 44, W: 136, ofi: -56, ver: 78 } }, FILA = 52, COLS = 4;
   const PARCELAS = (() => { const L = []; for (const [c0, c1] of [[0, COLS], [COLS, COLS * 2]]) for (let f = 1; f <= 8; f++) for (let c = c0; c < c1; c++) for (const s of [-1, 1]) L.push([s * (30 + c * 42) - 2, f * FILA - 12, f]); return L; })(); // de la plaza hacia fuera, una a cada lado
+  const MAPAS = new Map();
   function generar(seed) {
     const bio = new Uint8Array(MW * MH), alto = new Float32Array(MW * MH);
     const B = (n) => BIO_ID.indexOf(n);
@@ -101,7 +103,7 @@
       if (vd < 1) e = Math.max(e, 0.47) + 0.3 * (1 - vd) - (vd < 0.14 ? 0.12 * (1 - vd / 0.14) : 0); // el monte, con su cráter hundido
       if (vd < 1.7) vsombra = 1 - Math.max(0, vd - 1) / 0.7;
       alto[i] = e;
-      const hu = fbm(x + 777, y, seed + 99, 70, 3), ra = fbm(x + 333, y + 50, seed + 55, 45, 3), n = nocturnidad(x);
+      const hu = fbm(x + 777, y, seed + 99, 70, 3), n = nocturnidad(x), ra_ = () => fbm(x + 333, y + 50, seed + 55, 45, 3); // solo se calcula donde hace falta
       const hum = hu + (0.5 - e) * 0.9; // lo bajo, cerca del agua, es más húmedo
       let b;
       if (polo < 10 + 9 * fbm(x, y, seed + 7, 30, 2) || (lejos && y < MH0 + 12 + 8 * fbm(x, y, seed + 8, 30, 2))) b = "hielo"; // el estrecho helado
@@ -123,8 +125,8 @@
       else if (e > 0.68) b = "roca";
       else if (suyo) b = suyo;
       else if (Math.abs(n - 0.5) < 0.3 + 0.25 * fbm(x, y, seed + 31, 25, 3)) b = "pradera";
-      else if (n < 0.5) b = hum > 0.6 ? "oasis" : (e < 0.47 && hu < 0.46) || (ra > 0.66 && hu < 0.42) ? "sal" : "arena"; // salinas: lagos secos
-      else b = hum > 0.6 ? "pantano" : ra > 0.58 && e > 0.5 ? "cristal" : "arena";
+      else if (n < 0.5) b = hum > 0.6 ? "oasis" : (e < 0.47 && hu < 0.46) || (hu < 0.42 && ra_() > 0.66) ? "sal" : "arena"; // salinas: lagos secos
+      else b = hum > 0.6 ? "pantano" : e > 0.5 && ra_() > 0.58 ? "cristal" : "arena";
       bio[i] = B(b);
     }
     return { bio, alto };
@@ -932,15 +934,19 @@
       for (const [dx, dy, p] of VEC) { const ob = bioEn(m, tx + dx, ty + dy); let c = c0; if (ob !== b && ob !== "agua" && ob !== "hondo") { c = tono(ob, n, 0); mezcla = true; } r += c[0] * p; g2 += c[1] * p; bl += c[2] * p; w += p; }
       return mezcla ? [r / w, g2 / w, bl / w] : c0;
     }
-    function trozo(cx, cy, vivo) {
-      cx = envolver(cx, Math.ceil(PW / CH));
-      const k = cx + "," + cy + (vivo ? "v" : "");
-      if (cache.has(k)) return cache.get(k);
+    // Un trozo se pinta por partes (cada «yield» es un punto donde se puede parar): al moverse por el mapa, unos milisegundos
+    // en cada imagen en vez de 50 de golpe. trozo() = entero, ya (vídeos); poco() = lo que quepa hasta la hora «hasta».
+    const A_MEDIAS = new Map(), claveT = (cx, cy, vivo) => cx + "," + cy + (vivo ? "v" : "");
+    function trozo(cx, cy, vivo) { cx = envolver(cx, Math.ceil(PW / CH)); const k = claveT(cx, cy, vivo); if (cache.has(k)) return cache.get(k); const it = A_MEDIAS.get(k) || pintaTrozo(cx, cy, vivo, k); let q; do q = it.next(); while (!q.done); A_MEDIAS.delete(k); return q.value; }
+    function poco(cx, cy, vivo, hasta) { cx = envolver(cx, Math.ceil(PW / CH)); const k = claveT(cx, cy, vivo); if (cache.has(k)) return cache.get(k); let it = A_MEDIAS.get(k); if (!it) { A_MEDIAS.set(k, it = pintaTrozo(cx, cy, vivo, k)); if (A_MEDIAS.size > 12) A_MEDIAS.delete(A_MEDIAS.keys().next().value); }
+      let q; do q = it.next(); while (!q.done && performance.now() < hasta); if (!q.done) return null; A_MEDIAS.delete(k); return q.value; }
+    function* pintaTrozo(cx, cy, vivo, k) {
       const cv = document.createElement("canvas"); cv.width = CH; cv.height = CH;
-      const g = cv.getContext("2d"), luces = [], X0 = cx * CH, Y0 = cy * CH;
+      // willReadFrequently: pinta cada trazo al momento; si no, el navegador los acumula y los suelta todos de golpe (un tirón)
+      const g = cv.getContext("2d", { willReadFrequently: true }), luces = [], X0 = cx * CH, Y0 = cy * CH;
       g.translate(-X0, -Y0);
       const tx0 = Math.floor(X0 / T), ty0 = Math.floor(Y0 / T), tn = CH / T;
-      for (let ty = ty0; ty < ty0 + tn && ty < MH; ty++) for (let tx = tx0; tx < tx0 + tn; tx++) {
+      for (let ty = ty0; ty < ty0 + tn && ty < MH; ty++) { if (ty % 3 === 0) yield; for (let tx = tx0; tx < tx0 + tn; tx++) {
         const b = bioEn(m, tx, ty), n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2);
         const v = (hash3(tx, ty, 1, seed) * 4) | 0, X = tx * T, Y = ty * T;
         let c = b === "agua" || b === "hondo" ? tono(b, n, v) : suave(tx, ty, v);
@@ -978,7 +984,8 @@
         if (b === "arena" && n > 0.7 && h < 0.3) { g.fillStyle = "#1d5a85"; g.fillRect(X + ((h * 50) | 0) % 7, Y + ((h * 70) | 0) % 6, 1, 2); }
         if (b === "roca" && h < 0.5) { g.fillStyle = n < 0.5 ? "#8a4a2c" : "#1d2040"; g.fillRect(X, Y + 6, T, 2); }
         if ((b === "agua" || b === "hondo") && h < 0.06) { g.fillStyle = n < 0.5 ? "#a8fff6" : "#3c64c8"; g.fillRect(X + 2, Y + 3, 3, 1); }
-      }
+      } }
+      yield;
       // objetos: también los de baldosas justo debajo (asoman hacia arriba)
       const objs = [];
       for (let ty = ty0; ty < ty0 + tn + 4 && ty < MH; ty++) for (let tx = tx0 - 2; tx < tx0 + tn + 2; tx++) {
@@ -987,14 +994,16 @@
         const k2 = objetoEn(m, tw, ty, h, seed);
         if (k2) objs.push([k2, tx * T + 4 + (((h * 977) | 0) % 3) - 1, ty * T + 7]);
       }
-      objs.sort((a, b) => a[2] - b[2]);
+      objs.sort((a, b) => a[2] - b[2]); yield;
       const lucesObj = [];
       pintaCaminos(g, caminos, X0, Y0, m, seed, suave, lucesObj);
-      const dentro = [];
+      const dentro = []; let van = 0; yield;
       for (const [k2, x, y] of objs) {
+        if (++van % 24 === 0) yield;
         const ins = x >= X0 && x < X0 + CH && y - 7 >= Y0 && y - 7 < Y0 + CH;
-        if (vivo) { objeto(g, k2, x, y, ins ? lucesObj : [], true); if (ins) dentro.push([k2, x, y]); } else objeto(g, k2, x, y, lucesObj);
+        if (vivo) { objeto(g, k2, x, y, ins ? lucesObj : [], true); if (ins) dentro.push([k2, x, y]); } else if (!pintorApi.tapa?.(envolver(x, PW), y)) objeto(g, k2, x, y, lucesObj); // ni en el corral ni en el cementerio
       }
+      yield;
       // edificios de los lugares que tocan este trozo (con su copia al otro lado del borde)
       for (const L of LUGARES_T) for (const off of [-PW, 0, PW]) {
         const x = L.tx * T + off, y = L.ty * T;
@@ -1005,7 +1014,7 @@
         if (o.viva) continue; // se está levantando: la pinta obraViva, según lo que lleva
         const x = o.x + off, y = o.y;
         if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - 90 > Y0 + CH) continue;
-        edificios(g, lucesObj, { id: o.tipo, o }, x, y);
+        edificios(g, lucesObj, { id: o.tipo, o }, x, y); yield;
       }
       for (const l of lucesObj) if (l.x >= X0 && l.x < X0 + CH && l.y >= Y0 && l.y < Y0 + CH) luces.push(l);
       const t = { cv, luces, X0, Y0, objs: dentro };
@@ -1048,22 +1057,21 @@
       const g = cv.getContext("2d"), img = g.createImageData(cv.width, cv.height), d = img.data;
       const ponPx = (x, y, c) => { const i = (y * cv.width + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
       const colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", arbolS: "#d04fa0", burbuja: "#b8ff3a", espira: "#f4a084", setaA: "#3fd0ff", rocaV: "#2c2632", conoV: "#ff6a1a", troncoQ: "#2a2226", pico: "#8a5030", picoG: "#ffffff", picoN: "#262a52", picoNG: "#b8c8f0", pino: "#e8f6ff" };
-      for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
-        const b = bioEn(m, tx, ty), n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2);
+      for (let tx = 0; tx < MW; tx++) { const n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2), ya = {}; for (let ty = 0; ty < MH; ty++) {
+        const b = bioEn(m, tx, ty), tonosB = ya[b] || (ya[b] = [0, 1, 2, 3].map((v) => { const c = tono(b, n, v); return crep > 0 ? mezclaA(c, hex(b === "agua" || b === "hondo" ? "#3b3f8f" : "#6b3f7a"), crep * 0.55) : c; }));
         for (let q = 0; q < 4; q++) {
-          let c = tono(b, n, (hash3(tx * 2 + (q & 1), ty * 2 + (q >> 1), 1, seed) * 4) | 0);
-          if (crep > 0) c = mezclaA(c, hex(b === "agua" || b === "hondo" ? "#3b3f8f" : "#6b3f7a"), crep * 0.55);
+          const c = tonosB[(hash3(tx * 2 + (q & 1), ty * 2 + (q >> 1), 1, seed) * 4) | 0];
           ponPx(tx * K + (q & 1), ty * K + (q >> 1), c);
         }
         const h = hash3(tx, ty, 50, seed);
         if (h <= 0.5) { const o = objetoEn(m, tx, ty, h, seed); if (o) ponPx(tx * K, ty * K, hex(colObj[o] || "#ffffff")); }
-      }
+      } }
       g.putImageData(img, 0, 0);
       for (const c of caminos.lista) { if (c.w < 7) continue; for (let i = 0; i < c.pts.length; i += 3) { const [x, y] = c.pts[i], n = nocturnidad(Math.floor(envolver(x, PW) / T)); g.fillStyle = css(mezclaA([196, 146, 92], [120, 108, 160], n)); g.fillRect(Math.floor(envolver(x, PW) / T * K), Math.floor(y / T * K), 2, 2); } }
       for (const L of LUGARES_T) { g.fillStyle = L.id === "palacio" ? "#ffd23f" : "#f2ead2"; g.fillRect(L.tx * K - 6, L.ty * K - 4, 12, 8); }
       lejos = cv; return cv;
     }
-    return { trozo, tiene, deLejos, minimapa, objsDe };
+    const pintorApi = { trozo, poco, tiene, deLejos, minimapa, objsDe }; return pintorApi;
   }
 
   // ── personitas (sprites de 8×12 con paleta) ──
@@ -1491,7 +1499,7 @@
       }
       cacheAtaque = { t: ms, v }; return v;
     }
-    const mapa = generar(semilla);
+    const mapa = MAPAS.get(semilla) || (MAPAS.set(semilla, generar(semilla)), MAPAS.get(semilla)); // el mismo para todos los que lo pidan: nadie lo cambia
     // ── dónde va cada obra: siempre en tierra firme y sin pisar otra (si su hueco cae en el agua, se busca otro cerca) ──
     const firme = (x, y) => { const b = bioEn(mapa, Math.floor(envolver(x, PW) / T), Math.floor(y / T)); return b !== "agua" && b !== "hondo" && b !== "roca" && b !== "lava"; };
     const ocupado = [];
@@ -1836,6 +1844,7 @@
       for (let d = 44; d < 230 && !corral; d += 8) for (let g = 0; g < 28 && !corral; g++) { const a = g / 28 * 6.283, x = envolver(cx + Math.cos(a) * d, PW), y = cy + Math.sin(a) * d * 0.8; let ok = true; for (let u = -36; u <= 36 && ok; u += 6) for (let w = -14; w <= 12 && ok; w += 5) if (!andable(envolver(x + u, PW), y + w) || CAMINOS.tiles[Math.floor((y + w) / T) * MW + envolver(Math.floor((x + u) / T), MW)]) ok = false; if (ok && caminoLibre(x, y + 9, cx, cy)) corral = { x, y }; }
       corral ||= { x: cx, y: cy + 20 }; const S = { x: envolver(P0.x + lado * 38, PW), y: P0.y + 48 }, casa = [[corral.x, corral.y + 9, 1], ...[1, 2, 3].map((i) => [envolver(corral.x + (i - 2) * 22, PW), corral.y - 3, 1])], plaza = [[S.x, S.y - 5, 1], ...[13, 51, 93].map((q) => [envolver(P0.x + lado * q, PW), P0.y + 78, -lado])];
       const ida = [casa[0].slice(0, 2), ...recorta([...via].reverse(), 16).reverse()], vuelta = [plaza[0].slice(0, 2), [S.x, P0.y + PLANO.palacio.av], ...recorta([...via].reverse(), 40), casa[0].slice(0, 2)]; RUTA_M[id] = { ida, vuelta, L1: largoDe(ida), L2: largoDe(vuelta), casa, plaza, corral, puesto: S }; }
+    if (pint) pint.tapa = (x, y) => enCementerio(x, y) || enCorral(x, y);
     const enCorral = (x, y) => VIAS.some((id) => RUTA_M[id] && Math.abs(distX(x, RUTA_M[id].corral.x, PW)) < 42 && y > RUTA_M[id].corral.y - 26 && y < RUTA_M[id].corral.y + 18);
     function corral(ctx, c, x, y, z) { // tierra pisada, valla por detrás y por los lados, heno y abrevadero
       const R = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); };
@@ -2972,14 +2981,13 @@
       if (y0 < 0 || y1 > PH) { ctx.fillStyle = "#ffffff"; for (let i = 0; i < 120; i++) { const sx = (hash3(i, 1, 1, 9) * W), sy = hash3(i, 2, 1, 9) * H; ctx.globalAlpha = 0.3 + 0.7 * hash3(i, 3, 1, 9); ctx.fillRect(sx, sy, 2, 2); } ctx.globalAlpha = 1; }
       // trozos visibles del fondo
       const cy0 = Math.max(0, Math.floor(y0 / CH)), cy1 = Math.min(Math.ceil(PH / CH) - 1, Math.floor(y1 / CH));
-      const lejos = z < 0.9, LJ = pint.deLejos(), KL = LJ.width / PW, vivo = z >= 1.6, zp = z * E, SF = spritesFauna();
-      let nuevos = 0;
+      const lejos = z < 0.9, LJ = pint.deLejos(), KL = LJ.width / PW, vivo = z >= 1.6 && (cam.todo || (W * H) / (z * z) < 135000), zp = z * E, SF = spritesFauna();
+      const hasta = performance.now() + 6; // lo que se dedica en esta imagen a pintar terreno nuevo
       for (let cy = cy0; cy <= cy1; cy++) for (let cx = Math.floor(x0 / CH); cx <= Math.floor(x1 / CH); cx++) {
         const wx = cx * CH, wy = cy * CH, hY = Math.min(CH, PH - wy);
         const dx = Math.round((wx - x0) * z), dy = Math.round((wy - y0) * z), dw = Math.ceil(CH * z) + 1, dh = Math.ceil(hY * z) + 1;
-        if (lejos || (!pint.tiene(cx, cy, vivo) && nuevos >= 2 && !cam.todo)) { ctx.drawImage(LJ, envolver(wx, PW) * KL, wy * KL, CH * KL, hY * KL, dx, dy, dw, dh); continue; }
-        if (!pint.tiene(cx, cy, vivo)) nuevos++;
-        const tr = pint.trozo(cx, cy, vivo);
+        const tr = lejos ? null : cam.todo || pint.tiene(cx, cy, vivo) ? pint.trozo(cx, cy, vivo) : performance.now() < hasta ? pint.poco(cx, cy, vivo, hasta) : null;
+        if (!tr) { ctx.drawImage(LJ, envolver(wx, PW) * KL, wy * KL, CH * KL, hY * KL, dx, dy, dw, dh); continue; }
         ctx.drawImage(tr.cv, 0, 0, CH, hY, dx, dy, dw, dh);
         for (const l of tr.luces) luces.push([l, wx - tr.X0]);
       }
@@ -3230,5 +3238,19 @@
 
   // los rangos imperiales (los mismos que turno/herramientas/planeta.mjs; allí se calculan)
   const RANGOS = PlanetaMotor_RANGOS;
-  window.PlanetaMotor = { crear, T, MW, MH, RANGOS, RENACIDOS, caidosDe: PlanetaCaidos };
+  // El mapa sale siempre igual con la misma semilla y calcularlo es lo más lento al abrir: se guarda en el navegador (IndexedDB).
+  // La clave lleva las propias reglas: si cambian, se calcula otra vez. Si algo falla, crear() lo calcula como siempre.
+  const firma = () => { let h = 0; for (const c of [generar, fbm, ruido3, hash3, nocturnidad].map(String).join("") + JSON.stringify([BIO_ID, LUGARES_T, PLANO, VOLCANES, MW, MH, MH0])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+  async function preparar(semilla = 20261220) {
+    if (MAPAS.has(semilla)) return;
+    try {
+      const pide = (q) => new Promise((ok, mal) => { q.onsuccess = () => ok(q.result); q.onerror = () => mal(q.error); q.onblocked = () => mal(new Error("bloqueada")); });
+      const abre = indexedDB.open("planeta", 1); abre.onupgradeneeded = () => abre.result.createObjectStore("mapas"); const db = await pide(abre), k = `${semilla}|${firma()}`;
+      const m = await pide(db.transaction("mapas").objectStore("mapas").get(k));
+      if (m?.bio?.length === MW * MH && m?.alto?.length === MW * MH) { MAPAS.set(semilla, m); db.close(); return; }
+      const n = generar(semilla); MAPAS.set(semilla, n);
+      const tx = db.transaction("mapas", "readwrite"), st = tx.objectStore("mapas"); st.clear(); st.put({ bio: n.bio, alto: n.alto }, k); tx.oncomplete = tx.onerror = () => db.close();
+    } catch {}
+  }
+  window.PlanetaMotor = { crear, preparar, T, MW, MH, RANGOS, RENACIDOS, caidosDe: PlanetaCaidos };
 })();
