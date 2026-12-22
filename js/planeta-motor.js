@@ -1728,7 +1728,9 @@
     for (let i = 0; i < 10; i++) espiritus.push({ cx: (NOCHE_X + (r() - 0.5) * MW * 0.4) * T, cy: (40 + r() * (MH - 80)) * T, R: 60 + r() * 140, v: 0.05 + r() * 0.08, f: r() * 10 });
 
     const rf = rng(semilla + 404), fauna = [], voladores = [], peces = [];
-    const sitio = (ok, intentos = 400) => { for (let k = 0; k < intentos; k++) { const tx = (rf() * MW) | 0, ty = 12 + ((rf() * (MH - 24)) | 0); if (ok(bioEn(mapa, tx, ty), nocturnidad(tx))) return [tx * T + 4, ty * T + 4]; } return null; };
+    // los animales no viven ni entran en las ciudades (22-12: una manada subida a la forja)
+    const enCiudad = (x, y) => Object.keys(PLANO).some((id) => { const L = LUGARES[id], q = PLANO[id], dy = y - L.y; return Math.abs(distX(x, L.x, PW)) < q.W + 50 && dy > q.ofi - 120 && dy < q.av + 3.5 * FILA; });
+    const sitio = (ok, intentos = 400) => { for (let k = 0; k < intentos; k++) { const tx = (rf() * MW) | 0, ty = 12 + ((rf() * (MH - 24)) | 0); if (ok(bioEn(mapa, tx, ty), nocturnidad(tx)) && !enCiudad(tx * T + 4, ty * T + 4)) return [tx * T + 4, ty * T + 4]; } return null; };
     const animal = (tipo, x, y, extra) => fauna.push({ tipo, x, y, casa: [x, y], dir: rf() < 0.5 ? 1 : -1, fase: rf() * 10, espera: rf() * 5, estado: "quieto", tx: x, ty: y, ...extra });
     // manadas: un guía que pasea y el resto que le sigue
     const manada = (tipo, n, ok, vel, radio) => { const c = sitio(ok); if (!c) return; const guia = { x: c[0], y: c[1], casa: c, tx: c[0], ty: c[1], espera: rf() * 6, vel, radio }; for (let i = 0; i < n; i++) animal(tipo, c[0] + (rf() - 0.5) * 30, c[1] + (rf() - 0.5) * 16, { guia, ox: (rf() - 0.5) * 36, oy: (rf() - 0.5) * 18 }); };
@@ -1742,7 +1744,7 @@
     for (let i = 0; i < 30; i++) voladores.push({ tipo: "pajaro", n: 4 + ((rf() * 6) | 0), y: (30 + rf() * (MH - 60)) * T, v: (rf() < 0.5 ? -1 : 1) * (22 + rf() * 18), x0: rf() * PW, f: rf() * 10 });
     for (let i = 0; i < 24; i++) voladores.push({ tipo: "murcielago", n: 3 + ((rf() * 5) | 0), y: (30 + rf() * (MH - 60)) * T, v: (rf() < 0.5 ? -1 : 1) * (26 + rf() * 20), x0: rf() * PW, f: rf() * 10 });
     for (let i = 0; i < 500; i++) { const c = sitio((b) => b === "agua", 60); if (c) peces.push({ x: c[0], y: c[1], f: rf() * 50, cada: 4 + rf() * 8 }); }
-    const andaAnimal = (a) => { const b = bioEn(mapa, Math.floor(a.x / T), Math.floor(a.y / T)); return b !== "agua" && b !== "hondo" && b !== "roca"; };
+    const andaAnimal = (a) => { if (enCiudad(a.x, a.y)) return false; const b = bioEn(mapa, Math.floor(a.x / T), Math.floor(a.y / T)); return b !== "agua" && b !== "hondo" && b !== "roca"; };
     function pasoFauna(dt) {
       const guias = new Set();
       for (const a of fauna) {
@@ -1766,7 +1768,7 @@
       }
       for (const gd of guias) {
         const dx = gd.tx - gd.x, dy = gd.ty - gd.y, d = Math.hypot(dx, dy);
-        if (d < 2) { gd.espera -= dt; if (gd.espera <= 0) { const a = rf() * Math.PI * 2, r2 = rf() * gd.radio; const nx = gd.casa[0] + Math.cos(a) * r2, ny = gd.casa[1] + Math.sin(a) * r2 * 0.6, b = bioEn(mapa, Math.floor(nx / T), Math.floor(ny / T)); if (b !== "agua" && b !== "hondo" && b !== "roca") { gd.tx = nx; gd.ty = ny; } gd.espera = 5 + rf() * 10; } }
+        if (d < 2) { gd.espera -= dt; if (gd.espera <= 0) { const a = rf() * Math.PI * 2, r2 = rf() * gd.radio; const nx = gd.casa[0] + Math.cos(a) * r2, ny = gd.casa[1] + Math.sin(a) * r2 * 0.6, b = bioEn(mapa, Math.floor(nx / T), Math.floor(ny / T)); if (b !== "agua" && b !== "hondo" && b !== "roca" && !enCiudad(nx, ny)) { gd.tx = nx; gd.ty = ny; } gd.espera = 5 + rf() * 10; } }
         else { const v = Math.min(d, gd.vel * dt); gd.x += (dx / d) * v; gd.y += (dy / d) * v; }
       }
     }
@@ -1899,7 +1901,7 @@
               const todos2 = gente.filter((q) => q !== p && q.apuntado && q.casa), vecinos = todos2.filter((q) => Math.hypot(distX(q.casa[0], p.x, PW), q.casa[1] - p.y) < 420), otros = vecinos.length && p.r() < 0.9 ? vecinos : todos2, /* casi siempre a los de cerca */ q = otros[(p.r() * otros.length) | 0];
               if (q && cerca(q.casa[0], q.casa[1] + 6, 5, "visita", `va a visitar a ${q.nombre}`, "🚪")) continue;
             }
-            if (u < 0.3 && p.r() < 0.3 && !(p.trabajo && enTurno(p.trabajo.turno, hh2))) { // se va de excursión a otro sitio del planeta
+            if (u < 0.3 && p !== REPARTE && p.r() < 0.3 && !(p.trabajo && enTurno(p.trabajo.turno, hh2))) { // se va de excursión a otro sitio del planeta
               const ids = Object.keys(LUGARES).filter((k) => k !== "aliens"), Lx = LUGARES[ids[(p.r() * ids.length) | 0]];
               if (Lx && cerca(Lx.x, Lx.y + 30, 30, "explora", `se va de excursión${Lx.nombre ? " a " + Lx.nombre : ""}`, "🧭")) continue;
             }
