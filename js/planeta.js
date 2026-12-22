@@ -24,7 +24,7 @@
       </aside>
       <aside class="pl-lista pl-soc" hidden aria-label="Sociedad">
         <div class="pl-lista-cab"><b>🏛️ Sociedad</b><button class="boton peq pl-cerrar-soc" aria-label="Cerrar">✕</button></div>
-        <div class="pl-soc-tabs" role="tablist"><button role="tab" data-t="oficios" aria-selected="true">Oficios</button><button role="tab" data-t="turnos">Turnos</button><button role="tab" data-t="rangos">Rangos</button></div>
+        <div class="pl-soc-tabs" role="tablist"><button role="tab" data-t="oficios" aria-selected="true">Oficios</button><button role="tab" data-t="turnos">Turnos</button><button role="tab" data-t="rangos">Rangos</button><button role="tab" data-t="amores">💞</button></div>
         <div class="pl-filas pl-soc-cuerpo"></div>
       </aside>
       <aside class="pl-lista pl-mapa" hidden aria-label="Mapa del Explorador">
@@ -78,7 +78,7 @@
       if (!p) { ficha.hidden = true; return; }
       const noche = motor.nocturnidad(p.x) > 0.5;
       const donde = motor.lugarDe(p.x, p.y);
-      ficha.innerHTML = `<b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${p.rango ? ` <span class="pl-tag">${esc(PlanetaMotor.RANGOS[p.rango][0])}</span>` : ""}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}${p.vecino ? ` <span class="pl-tag">⭐ vecino del día</span>` : ""}${p.renacido ? ` <span class="pl-tag">💀 ${esc(PlanetaMotor.RENACIDOS[p.renacido.tipo].n)}: murió y volvió${p.renacido.n > 1 ? ` ${p.renacido.n} veces` : ""}</span>` : ""}${arroba(p) ? `<small class="pl-arroba">${esc(arroba(p))}</small>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : p.trabajo ? motor.TRABAJO[p.trabajo.oficio].n : p.obrero ? "🧱 Constructor" : `Habitante ${noche ? "de la noche" : "del día"}`)}</span>${p.trabajo ? `<small>${motor.TURNOS[p.trabajo.turno].i} Turno de ${motor.TURNOS[p.trabajo.turno].n.toLowerCase()}</small>` : ""}${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>${p.amigo ? `<small>${p.pareja ? "💞 Pareja de" : "🤝 Amigo de"} ${esc(p.amigo.nombre)}</small>` : ""}${p.cumple ? `<small>🎂 Hoy hace ${p.cumple} días que llegó</small>` : ""}`;
+      ficha.innerHTML = `<b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${p.rango ? ` <span class="pl-tag">${esc(PlanetaMotor.RANGOS[p.rango][0])}</span>` : ""}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}${p.vecino ? ` <span class="pl-tag">⭐ vecino del día</span>` : ""}${p.pareja && p.apuntado && p.amigo ? ` <span class="pl-tag">${p.casados ? "💍 casados" : "💞 novios"}: ${esc(p.amigo.nombre)}</span>` : ""}${p.renacido ? ` <span class="pl-tag">💀 ${esc(PlanetaMotor.RENACIDOS[p.renacido.tipo].n)}: murió y volvió${p.renacido.n > 1 ? ` ${p.renacido.n} veces` : ""}</span>` : ""}${arroba(p) ? `<small class="pl-arroba">${esc(arroba(p))}</small>` : ""}<span>${esc(p.especial ? p.rol : p.oficio ? p.rol : p.trabajo ? motor.TRABAJO[p.trabajo.oficio].n : p.obrero ? "🧱 Constructor" : `Habitante ${noche ? "de la noche" : "del día"}`)}</span>${p.trabajo ? `<small>${motor.TURNOS[p.trabajo.turno].i} Turno de ${motor.TURNOS[p.trabajo.turno].n.toLowerCase()}</small>` : ""}${donde ? `<small>📍 ${esc(donde)}</small>` : ""}<small>${esc(haciendo(p))}</small>${p.amigo ? `<small>${p.pareja ? "💞 Pareja de" : "🤝 Amigo de"} ${esc(p.amigo.nombre)}</small>` : ""}${p.cumple ? `<small>🎂 Hoy hace ${p.cumple} días que llegó</small>` : ""}`;
       ficha.hidden = false;
       const r = cv.getBoundingClientRect(), fw = ficha.offsetWidth;
       ficha.style.left = `${Math.min(r.width - fw - 8, Math.max(8, mx / dpr - fw / 2))}px`;
@@ -229,6 +229,10 @@
         cuerpo.innerHTML = Object.entries(motor.TURNOS).map(([k, T]) => { const ya = (T.a < T.b ? h >= T.a && h < T.b : h >= T.a || h < T.b), q = ap.filter((p) => p.trabajo?.turno === k);
           return `<h4>${T.i} ${T.n} · ${T.a}:00–${T.b}:00 ${ya ? '<em class="pl-ahora">ahora</em>' : ""} <span>${q.length}</span></h4>` + (q.length ? q.map((p) => fila(p, `${motor.TRABAJO[p.trabajo.oficio].i} ${motor.TRABAJO[p.trabajo.oficio].n}`)).join("") : `<p class="pl-nadie">Nadie en este turno todavía.</p>`); }).join("")
           + `<p class="pl-soc-nota">Fuera de su turno, cada uno hace su vida: come en la plaza, va a la fiesta y duerme en su casa. La guardia de la muralla trabaja de noche.</p>`;
+      } else if (pest === "amores") { // solo quien lo ha pedido (los dos) sale como pareja; los amigos, por sorteo
+        const una = (l) => l.filter((p) => p.amigo && ap.includes(p.amigo) && ap.indexOf(p) < ap.indexOf(p.amigo)), P = una(ap.filter((p) => p.pareja)), duo = (p, t) => fila(p, t) + fila(p.amigo, "");
+        const C = P.filter((p) => p.casados), N = P.filter((p) => !p.casados), A = una(ap.filter((p) => !p.pareja));
+        cuerpo.innerHTML = `<p class="pl-soc-nota">Para ser novios o casaros, comentadlo los dos: «quiero ser novio de @…» o «me caso con @…».</p><h4>💍 Casados <span>${C.length}</span></h4>${C.map((p) => duo(p, `con ${esc(p.amigo.nombre)}`)).join("") || `<p class="pl-nadie">Aún no se ha casado nadie.</p>`}<h4>💞 Novios <span>${N.length}</span></h4>${N.map((p) => duo(p, p.boda ? `boda el ${new Date(p.boda + "T12:00").toLocaleDateString("es-ES", { day: "numeric", month: "long" })}` : `con ${esc(p.amigo.nombre)}`)).join("") || `<p class="pl-nadie">Nadie todavía. ¿Quién se anima?</p>`}<h4>🤝 Amigos inseparables <span>${A.length}</span></h4>${A.map((p) => duo(p, `con ${esc(p.amigo.nombre)}`)).join("")}`;
       } else {
         const R = PlanetaMotor.RANGOS;
         cuerpo.innerHTML = `<p class="pl-soc-nota">Se sube de rango participando: comentando y votando en los episodios, y con los días que llevas aquí. Nunca por seguidores.</p>`

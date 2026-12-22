@@ -2165,11 +2165,15 @@
       gente.push({ id: `nino${i}`, nombre: nombreInventado(rr), rol: "Niño del barrio", nino: true, escala: 0.7, pal, x: o.x + 10, y: o.y + 10, casa: [o.x + 10, o.y + 12], radio: 40, lugar: "palacio", lento: 1.5,
         tareas: [["juega a pillar", "🏃"], ["persigue a un trotador", "🐾"], ["salta en los charcos", "💦"], ["construye un castillo de arena", "🏰"], ["se esconde detrás de una casa", "🙈"]], frases: ["¡Pillado!", "¡No me pillas!", "¡Mira lo que he encontrado!", "¡Una más!", "¿Jugamos?"] });
     }
-    // parejas y amigos: uno de cada cuatro habitantes tiene un amigo con el que va a todas partes; algunos, pareja
+    // amigos: uno de cada cuatro habitantes tiene un amigo con el que va a todas partes. Pareja por sorteo, solo entre personajes inventados:
+    // a la gente de verdad no se la empareja nunca sin que lo pidan los dos (estado.amores, turno/herramientas/planeta-amores.mjs)
     { const hab = gente.filter((p) => /^h\d+$/.test(p.id));
-      for (let i = 0; i + 1 < hab.length; i += 2) { const x = hash3(i, 7, 81, semilla); if (x < 0.25) { const [a, b] = [hab[i], hab[i + 1]]; a.amigo = b; b.amigo = a; a.pareja = b.pareja = x < 0.1; } } }
+      for (let i = 0; i + 1 < hab.length; i += 2) { const x = hash3(i, 7, 81, semilla); if (x < 0.25) { const [a, b] = [hab[i], hab[i + 1]]; a.amigo = b; b.amigo = a; a.pareja = b.pareja = x < 0.1 && !a.apuntado && !b.apuntado; } }
+      const deClave = (k) => gente.find((p) => p.apuntado && p.usuario && (p.red === "youtube" ? "yt:" : "") + p.usuario === k);
+      for (const A of estado.amores || []) { const a = deClave(A.a), b = deClave(A.b); if (!a || !b) continue; for (const p of [a, b]) if (p.amigo && p.amigo !== a && p.amigo !== b) { p.amigo.amigo = null; p.amigo.pareja = false; } a.amigo = b; b.amigo = a; a.pareja = b.pareja = true; const hoyB = new Date().toLocaleDateString("sv"); a.casados = b.casados = A.tipo === "casados" || Boolean(A.boda && A.boda < hoyB); a.boda = b.boda = A.boda || null; } }
     // cumpleaños: a los 7 y a los 30 días de llegar (los apuntados), fiesta con globos por la tarde
-    const BODA = (() => { for (const p of gente) if (p.pareja && p.apuntado && p.amigo.apuntado && p.id < p.amigo.id) { const d = (Number(estado.dia) || 1) - Math.max(Number(p.desde) || 0, Number(p.amigo.desde) || 0); if (d === 10) return [p, p.amigo]; } return null; })();
+    const BODA = (() => { const hoyB = new Date().toLocaleDateString("sv"); for (const p of gente) if (p.pareja && p.apuntado && p.boda === hoyB) return [p, p.amigo]; return null; })(); // el día que elige el creador
+    const ALTAR = (() => { const c = obras.find((o) => o.tipo === "capilla"), P0 = LUGARES.palacio; return c ? { x: c.x, y: c.y + 14, capilla: true } : { x: P0.x, y: P0.y + 58 }; })(); // en la capilla y, si aún no hay, en la plaza
     const POR_LUGAR = {}; for (const p of gente) POR_LUGAR[p.lugar] = (POR_LUGAR[p.lugar] || 0) + 1;
     { const porNombre = new Map((estado.habitantes || []).filter((h) => h && h.trabajo && TRABAJO[h.trabajo.oficio]).map((h) => [h.nombre, h.trabajo]));
       const pide = estado.aspecto || {}; // lo que el creador pide para alguien (careta…), por su @ sin arroba
@@ -2360,6 +2364,9 @@
             };
             const L = LUGARES[p.lugar] || { x: p.casa[0], y: p.casa[1] };
             const A = faseAtaque(), papel = A && A.fase !== "aviso" ? papelEnAtaque(p, A) : null;
+            // la boda se celebra aunque llueva; solo un ataque la para
+            if (BODA && BODA.includes(p) && hora == null && !A && horaAhora() >= 18 && horaAhora() < 20) { p.x = ALTAR.x + (p === BODA[0] ? -5 : 5); p.y = ALTAR.y; p.dir = p === BODA[0] ? 1 : -1; p.estado = "tarea"; p.tarea = `se casa con ${p.amigo.nombre}`; p.icono = "💍"; p.espera = 5; continue; }
+            if (BODA && hora == null && !A && horaAhora() >= 18 && horaAhora() < 20 && p.r() < 0.5 && cerca(ALTAR.x, ALTAR.y + 14, 26, "cumplefiesta", "va a la boda", "💐")) continue;
             if (!A && eclipse() > 0.3) { p.estado = "tarea"; p.tarea = "mira el eclipse"; p.icono = "😮"; p.espera = 20; continue; }
             if (!A && clima().tipo === "lluvia" && !clima().pedido && fr !== "dormir") { if (Math.hypot(distX(p.x, p.casa[0], PW), p.y - p.casa[1]) < 4) { p.estado = "tarea"; p.tarea = "se resguarda de la lluvia"; p.icono = "☔"; p.espera = 25; } else if (!cerca(p.casa[0], p.casa[1], 2, "dormir", "corre a casa", "☔")) p.espera = 3; continue; }
             if (A?.fase === "aviso" && p.lugar === A.lugar && p.r() < 0.5) { p.dice = (A.invasion ? ["¡Ya vienen!", "¡Mirad al sur!", "¡Todos a la plaza!", "¡Por el Emperador!"] : ["¡Vienen bichos!", "¿Lo has oído?", "¡A la plaza!", "¡Cuidado!"])[(p.r() * 4) | 0]; p.hasta = reloj + 3; }
@@ -2369,8 +2376,6 @@
             if (papel === "cura" && cerca(A.L.x - 14, A.L.y + 46, 10, "cura", "va a curar", "🩹")) continue;
             if (papel === "repara") { const RT = rotasDe(A.lugar), o = RT[(p.r() * RT.length) | 0]; if (o && cerca(o.x, o.y + 12, 22, "repara", "va a reparar", "🔨")) continue; }
             const hh2 = horaAhora();
-            if (BODA && BODA.includes(p) && hora == null && hh2 >= 18 && hh2 < 20) { const P0 = LUGARES.palacio; p.x = P0.x + (p === BODA[0] ? -5 : 5); p.y = P0.y + 58; p.estado = "tarea"; p.tarea = `se casa con ${p.amigo.nombre}`; p.icono = "💍"; p.espera = 5; continue; }
-            if (BODA && hora == null && hh2 >= 18 && hh2 < 20 && p.r() < 0.5 && cerca(LUGARES.palacio.x, LUGARES.palacio.y + 70, 26, "cumplefiesta", "va a la boda", "💐")) continue;
             if (hora == null && fr !== "dormir" && hh2 >= 18 && hh2 < 21) { // la fiesta de cumpleaños del día: el cumpleañero en su puerta y los vecinos alrededor
               const cu = gente.find((q) => q.cumple);
               if (cu === p && cerca(p.casa[0], p.casa[1] + 6, 4, "cumple", "celebra su cumpleaños", "🎂")) { p.dice = `¡Hoy hace ${p.cumple} días que llegué!`; p.hasta = reloj + 3; continue; }
@@ -2959,11 +2964,13 @@
         for (let k = 0; k < 5; k++) { ctx.fillStyle = Math.floor(t * 4 + k) % 5 === 0 ? "#ff4aff" : "#5a2a6a"; ctx.fillRect(x + (-12 + k * 6) * z, y - 4 * z, 2 * z, 1.4 * z); }
         const vx = R.x + 60 + Math.sin(t * 0.15) * 40, vy = R.y + 52 + Math.cos(t * 0.11) * 14, [px, py] = pant(vx, vy); VISITANTE.dir = Math.cos(t * 0.15) > 0 ? 1 : -1; VISITANTE.fase = t; sprite(ctx, VISITANTE, px, py, zp);
         if (z >= 1.2) cartel(ctx, x, y - 20 * z, "🛸 Ha llegado alguien… ¿quién será?", z, null); } }
-      // 15) boda en la plaza del palacio: arco de flores
-      if (BODA && hora == null && h >= 16 && h < 21) { const P0 = LUGARES.palacio, [x, y] = pant(P0.x, P0.y + 58); if (!fuera(x, y)) {
-        ctx.strokeStyle = "#1a1020"; ctx.lineWidth = 3.2 * u; ctx.beginPath(); ctx.arc(x, y - 4 * u, 11 * u, Math.PI, 0); ctx.stroke(); ctx.strokeStyle = "#f2ead2"; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.arc(x, y - 4 * u, 11 * u, Math.PI, 0); ctx.stroke();
-        for (let k = 0; k <= 10; k++) { const a = Math.PI + k / 10 * Math.PI; ctx.fillStyle = ["#ff6a9a", "#ffd23f", "#ffffff"][k % 3]; ctx.fillRect(x + Math.cos(a) * 11 * u - u, y - 4 * u + Math.sin(a) * 11 * u - u, 2 * u, 2 * u); }
-        if (z >= 1.2) cartel(ctx, x, y - 18 * u, `💍 Boda de ${BODA[0].nombre} y ${BODA[1].nombre}`, z, null); } }
+      // 15) boda en la capilla (o en la plaza): alfombra, arco de flores, pétalos y corazones
+      if (BODA && hora == null && h >= 16 && h < 21) { const [x, y] = pant(ALTAR.x, ALTAR.y); if (!fuera(x, y)) { const R = (a, b, w, h2, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h2 * z)); };
+        R(-5, 2, 10, 24, "#7a1430"); R(-4, 2, 8, 24, "#c02848"); R(-4, 2, 1, 24, "#ffd23f"); R(3, 2, 1, 24, "#ffd23f"); for (const b of [8, 16, 24]) for (const a of [-11, 8]) { R(a, b - 5, 4, 6, "#1a1020"); R(a + 0.6, b - 4, 2.8, 4, "#f4ead4"); R(a, b - 8, 4, 3.4, b === 16 ? "#ff8ac0" : "#ffffff"); R(a + 1, b - 9, 1.4, 1.4, "#ffd23f"); }
+        for (let k = 0; k <= 26; k++) { const a = Math.PI + k / 26 * Math.PI, px = Math.cos(a) * 15, py = Math.sin(a) * 19 + 1; R(px - 1.8, py - 1.8, 4.6, 4.6, "#1a1020"); } for (let k = 0; k <= 26; k++) { const a = Math.PI + k / 26 * Math.PI, px = Math.cos(a) * 15, py = Math.sin(a) * 19 + 1; R(px - 1.2, py - 1.2, 3.4, 3.4, k % 3 ? "#4f9a5a" : ["#ff6a9a", "#ffffff", "#ffd23f"][(k / 3 | 0) % 3]); R(px - 0.6, py - 0.8, 1.2, 1.2, k % 3 ? "#8fd07a" : "#ffffff"); }
+        for (let k = 0; k < 16; k++) { const q = (t * 0.16 + hash3(k, 1, 361, 1)) % 1, a = (hash3(k, 2, 361, 1) - 0.5) * 54 + Math.sin(t * 2 + k) * 2, b = -34 + q * 56; ctx.globalAlpha = Math.min(1, (1 - q) * 3); R(a, b, 1.4, 1, ["#ff9ac0", "#ffffff", "#ffd0e0"][k % 3]); } ctx.globalAlpha = 1;
+        if (h >= 18 && h < 20) for (let k = 0; k < 3; k++) { const q = (t * 0.35 + k / 3) % 1, a = Math.sin(t + k * 2) * 6 - 2, b = -14 - q * 20; ctx.globalAlpha = 1 - q; R(a, b, 2, 2, "#ff4a7a"); R(a + 3, b, 2, 2, "#ff4a7a"); R(a, b + 1, 5, 2, "#ff4a7a"); R(a + 1, b + 3, 3, 1, "#ff4a7a"); R(a + 2, b + 4, 1, 1, "#ff4a7a"); } ctx.globalAlpha = 1;
+        if (z >= 1.2) cartel(ctx, x, y + 38 * z, `💍 Boda de ${BODA[0].nombre} y ${BODA[1].nombre}`, z, null); } }
       if (zp >= 0.9) { cementerio(ctx, pant, W, H, z, true); memoria(ctx, pant, W, H, z, u, t); }
       // 16) las casas del barrio se levantan a lo largo del día: estacas y montón de tablas el primer día, paredes tabla a tabla y tejado el segundo
       if (zp >= 0.9 && hora == null) { const ut = Math.max(0, Math.min(1, (h - 9) / 11)); for (const o of obras) {
