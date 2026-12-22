@@ -1884,6 +1884,54 @@
       if (!anda && C.min < c.sale + 0.4) { ponte(p, x, y + (lleva ? 0 : (w % 2 ? 5 : -5)), tarea, icono, "sale"); return p.estado !== "anda"; }
       sigue(p, x, y + (lleva ? 0 : (w % 2 ? 4 : -4))); p.dir = d; p.estado = anda ? "anda" : "tarea"; p.tarea = tarea; p.icono = icono; p.espera = 2; p.ruta = null; p.va = null; p.job = null; p.clave = "cortejo"; return true;
     }
+    // ── ⚔️ el cuartel: los guerreros imperiales entrenan juntos y el comandante manda (idea del creador, 22-12-2026) ──
+    // Forman en filas en su campo, cerca del palacio, de 9 a 13:30, de 16:30 a 20 y de 21 a 23 (con antorchas). Todos a la vez, por el
+    // reloj: lanza, combate por parejas, marcha y saludo. Si hay ataque o llueve, cada uno a lo suyo. Más guerreros, más filas.
+    const TROPA = gente.filter((p) => p.apuntado && p.oficio === "imperial"), JEFE = TROPA.find((p) => /comandante|general|capit[aá]n/i.test(p.rol || "")) || null, SOLDADOS = TROPA.filter((p) => p !== JEFE);
+    TROPA.forEach((p) => { p.armadura = p === JEFE ? "comandante" : "guerrero"; p.gorro = null; p.sombrero2 = false; p.capa = p === JEFE ? "#2f6fe0" : "#b01f35"; p._spr = null; if (p === JEFE) { p.escala = 1.12; p.frases = ["¡Firmes!", "¡Más alto esa lanza!", "¡El Emperador os mira!", "¡Otra vez, desde el principio!"]; } else p.frases = ["¡A sus órdenes!", "Hoy no se me cae la lanza", "¡Por el Emperador!", "Este yelmo da calor", "¿Has visto mi escudo?"]; });
+    const CAMPO = (() => { if (!TROPA.length) return null; const P0 = LUGARES.palacio, alto = Math.min(5, Math.max(3, Math.ceil(SOLDADOS.length / 4))), an = 74, al = 40; let mejor = null;
+      for (let d = 150; d < 420 && !mejor; d += 14) for (let g = 0; g < 32; g++) { const a = g / 32 * 6.283, x = envolver(P0.x + Math.cos(a) * d, PW), y = P0.y + 20 + Math.sin(a) * d * 0.7; let ok = true;
+        for (let u = -an - 8; u <= an + 8 && ok; u += 8) for (let w = -al - 8; w <= al + 8 && ok; w += 8) { const X = envolver(x + u, PW); if (!andable(X, y + w) || CAMINOS.tiles[Math.floor((y + w) / T) * MW + envolver(Math.floor(X / T), MW)]) ok = false; }
+        if (ok && Math.abs(distX(x, CEM.x, PW)) < 150 && Math.abs(y - CEM.y) < 110) ok = false; if (ok && obras.some((o) => Math.abs(distX(o.x, x, PW)) < an + 26 && Math.abs(o.y - y) < al + 34)) ok = false;
+        if (ok && Math.abs(distX(P0.x + MUSEO_DX, x, PW)) < an + 62 && y > P0.y - 110 && y < P0.y + 120) ok = false;
+        if (ok && recorrido(P0.x + 20, P0.y + 80, x, y + al + 6)) { mejor = { x, y, an, al, filas: alto }; break; } }
+      return mejor; })();
+    if (CAMPO) for (const k of [-1, 0, 1]) SOLIDOS.push({ cx: CAMPO.x + CAMPO.an - 10, x0: -5, x1: 5, y0: CAMPO.y + k * 22 - 4, y1: CAMPO.y + k * 22 + 3 }); // los muñecos de paja
+    const enCampo = (x, y) => Boolean(CAMPO) && Math.abs(distX(x, CAMPO.x, PW)) < CAMPO.an + 22 && y > CAMPO.y - CAMPO.al - 46 && y < CAMPO.y + CAMPO.al + 44;
+    const instruccion = () => { const h = horaAhora(); return Boolean(CAMPO) && !LLEGADA && ((h >= 9 && h < 13.5) || (h >= 16.5 && h < 20) || (h >= 21 && h < 23)) && !faseAtaque() && !(clima().tipo === "lluvia" && !clima().pedido); };
+    const EJERCICIO = () => { const t = reloj % 40; return t < 12 ? ["lanza", t] : t < 24 ? ["combate", t - 12] : t < 36 ? ["marcha", t - 24] : ["saludo", t - 36]; };
+    const ORDENES = { lanza: ["¡Lanzas… arriba!", "¡Uno! ¡Dos!"], combate: ["¡Por parejas!", "¡Esa guardia, más alta!"], marcha: ["¡En marcha!", "¡Paso firme!"], saludo: ["¡Por el Emperador!", "¡Por el Emperador!"] };
+    function instruye(p) {
+      if (!instruccion()) { if (p.instru) { p.instru = false; p.estado = "tarea"; p.espera = 1; p.tarea = "pule su armadura"; p.icono = "✨"; } return false; }
+      const jefe = p === JEFE, k = SOLDADOS.indexOf(p), n = CAMPO.filas, col = Math.floor(k / n), fila = k % n, enFila = Math.min(n, SOLDADOS.length - col * n);
+      const x = envolver(CAMPO.x + (jefe ? -52 : -18 + col * 17), PW), y = CAMPO.y + 4 + (jefe ? 0 : (fila - (enFila - 1) / 2) * 17);
+      if (!p.instru) { // por los caminos hasta su puesto; luego ya no se mueve de la formación
+        if (Math.hypot(distX(p.x, x, PW), p.y - y) > 3 && reloj > 0.5) { if (p.estado !== "anda" || p.va !== "instruccion") { p.job = null; p.carga = null; p.ruta = recorrido(p.x, p.y, x, y) || [[x, y]]; [p.tx, p.ty] = p.ruta.shift(); p.estado = "anda"; p.va = "instruccion"; p.tarea = jefe ? "va a pasar revista" : "corre a formar"; p.icono = "⚔️"; } return false; }
+        p.instru = true; p.ruta = null; p.va = null; if (reloj <= 0.5) { p.x = x; p.y = y; } }
+      const [E, t] = EJERCICIO(), golpe = Math.max(0, Math.sin(t * 3.1)) ** 3; let dx = 0, dy = 0; p.estado = "tarea"; p.dir = jefe ? 1 : -1; p.charla = Math.max(p.charla, 6);
+      if (jefe) { p.tarea = { lanza: "marca el ritmo de las lanzas", combate: "corrige a los guerreros", marcha: "dirige la marcha", saludo: "saluda al Emperador" }[E]; p.icono = "📣"; if (E === "combate") { const q = Math.sin(t / 12 * Math.PI * 2); dy = q * 22; p.estado = "anda"; } else if (E === "marcha") { dx = Math.sin(t / 12 * Math.PI * 2) * 12; p.estado = "anda"; p.dir = Math.cos(t / 12 * Math.PI * 2) > 0 ? 1 : -1; }
+        if (p.orden !== E + (t > 6)) { p.orden = E + (t > 6); if (E !== "saludo" || t < 3) { p.dice = ORDENES[E][t > 6 ? 1 : 0]; p.hasta = reloj + 2.6; } } }
+      else if (E === "lanza") { dx = -4 * golpe; p.tarea = "entrena con la lanza"; p.icono = "🔱"; }
+      else if (E === "combate") { const par = fila % 2 === 0 && fila + 1 < enFila ? 1 : fila % 2 ? -1 : 0, mio = Math.max(0, Math.sin(t * 2.6 + (par < 0 ? Math.PI : 0))) ** 2; dy = par * (2.5 + mio * 1.5); dx = (par < 0 ? 1 : -1) * 2.5 * mio; p.dir = par < 0 ? 1 : -1; p.tarea = par ? "practica el combate" : "practica con el escudo"; p.icono = "⚔️"; }
+      else if (E === "marcha") { const q = t / 12 * Math.PI * 2; dx = Math.sin(q) * 12; p.dir = Math.cos(q) > 0 ? 1 : -1; p.estado = "anda"; p.tarea = "marcha en formación"; p.icono = "🥁"; }
+      else { p.tarea = "saluda al Emperador"; p.icono = "🫡"; if (t > 1.5 && t < 2.2 && k === Math.floor(reloj / 40) % SOLDADOS.length && p.grito !== Math.floor(reloj / 40)) { p.grito = Math.floor(reloj / 40); p.dice = "¡Larga vida!"; p.hasta = reloj + 2; } }
+      { const ux = haciaX(envolver(x + dx, PW), p.x, PW), uy = y + dy - p.y, D = Math.hypot(ux, uy), m = D > 0 ? Math.min(1, 32 * DTP / D) : 0; p.x = envolver(p.x + ux * m, PW); p.y += uy * m; } return true; // sin saltos al cambiar de ejercicio
+    }
+    function campoImperial(ctx, pant, W, H, z, t) { // arena pisada con valla baja, estandartes, armero y muñecos de paja
+      if (!CAMPO) return; const [x, y] = pant(CAMPO.x, CAMPO.y), { an, al } = CAMPO; if (x < -an * z - 40 || y < -al * z - 60 || x > W + an * z + 40 || y > H + al * z + 60) return;
+      const R = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); }, noche = horaAhora() >= 20 || horaAhora() < 7;
+      R(-an - 2, -al + 2, an * 2 + 4, al * 2 - 4, "#8f6f4e"); R(-an + 2, -al - 2, an * 2 - 4, al * 2 + 4, "#8f6f4e"); R(-an, -al, an * 2, al * 2, "#a98660"); R(-an, -al, an * 2, 2, "#c4a27a"); R(-an, al - 3, an * 2, 3, "#7d5f42");
+      for (let k = 0; k < 230; k++) { const a = hash3(k, 1, 321, 3) * (an * 2 - 6) - an + 2, b = hash3(k, 2, 321, 3) * (al * 2 - 6) - al + 3, q = hash3(k, 3, 321, 3); R(a, b, q < 0.3 ? 3 : 2, 1, q < 0.35 ? "#c4a27a" : q < 0.75 ? "#94724f" : "#7d5f42"); }
+      for (const b of [-al + 14, al - 12]) for (let a = -34; a < 44; a += 6) R(a, b, 3, 1, "rgba(255,240,210,.5)"); // líneas de cal
+      const poste = (a, b, h) => { R(a - 1, b - h - 1, 4, h + 2, "#1a1020"); R(a, b - h, 2, h, "#8a5a2b"); R(a, b - h, 1, h, "#c08a4a"); R(a - 1, b - h - 1, 4, 2, "#c9a23a"); };
+      for (let a = -an; a <= an; a += 21) poste(a, -al, 9); for (const b of [-al - 6, -al - 3]) { R(-an, b, an * 2, 1.4, "#1a1020"); R(-an, b, an * 2, 1, "#a8743a"); } for (let b = -al + 20; b < al; b += 20) { poste(-an, b, 7); poste(an, b, 7); }
+      const estandarte = (a, b, col, borde) => { R(a - 1, b - 35, 4, 36, "#1a1020"); R(a, b - 34, 2, 34, "#8a5a2b"); R(a, b - 34, 1, 34, "#c08a4a"); R(a - 1, b - 37, 4, 3, "#ffd23f"); const v = Math.sin(t * 2 + a) * 0.8; for (let k = 0; k < 13; k++) { const o = Math.sin(t * 3 + k * 0.6 + a) * 0.7 * (k / 13); R(a + 2 + k, b - 33 + o, 1.2, 16 - (k > 9 ? (k - 9) * 1.6 : 0), k === 0 ? borde : col); } R(a + 5, b - 28 + v * 0.3, 4, 4, "#ffd23f"); R(a + 6, b - 27 + v * 0.3, 2, 2, "#8a2438"); };
+      estandarte(-an + 6, -al + 4, "#b01f35", "#e85a70"); estandarte(an - 22, -al + 4, "#b01f35", "#e85a70"); estandarte(-8, -al + 2, "#2f6fe0", "#7fb0ff");
+      { const a = -46, b = -al + 9; R(a - 1, b - 10, 25, 12, "#1a1020"); R(a, b - 9, 23, 2, "#8a5a2b"); R(a, b - 2, 23, 2, "#6f4420"); for (let k = 0; k < 5; k++) { R(a + 2 + k * 4.4, b - 16, 1, 16, "#a8743a"); R(a + 1.6 + k * 4.4, b - 19, 2, 4, "#e8ecf6"); } R(a + 6, b - 7, 5, 5, "#b01f35"); R(a + 7.5, b - 5.5, 2, 2, "#ffd23f"); R(a + 14, b - 7, 5, 5, "#b01f35"); R(a + 15.5, b - 5.5, 2, 2, "#ffd23f"); } // armero
+      for (const k of [-1, 0, 1]) { const a = an - 10, b = k * 22; R(a - 6, b + 1, 13, 2, "rgba(10,6,24,.3)"); R(a - 1, b - 14, 3, 16, "#1a1020"); R(a, b - 13, 1.4, 15, "#8a5a2b"); R(a - 5, b - 13, 11, 9, "#1a1020"); R(a - 4, b - 12, 9, 7, "#d9b45a"); R(a - 4, b - 12, 2, 7, "#f4d98a"); R(a + 3, b - 12, 2, 7, "#a8842f"); R(a - 4, b - 9, 9, 1, "#8a6a2a"); R(a - 3, b - 20, 7, 7, "#1a1020"); R(a - 2, b - 19, 5, 5, "#e8c87a"); R(a - 7, b - 11, 3, 2, "#c89a4a"); R(a + 5, b - 11, 3, 2, "#c89a4a"); R(a - 1, b - 10, 3, 3, "#c42a3f"); R(a, b - 9, 1, 1, "#ffffff"); }
+      if (noche) for (const [a, b] of [[-an, -al - 9], [an, -al - 9], [-an, al - 20], [an, al - 20]]) { const f = Math.sin(t * 9 + a + b); ctx.globalCompositeOperation = "lighter"; const G = ctx.createRadialGradient(x + (a + 1) * z, y + b * z, 0, x + (a + 1) * z, y + b * z, 30 * z); G.addColorStop(0, "rgba(255,160,60,.34)"); G.addColorStop(1, "rgba(255,120,30,0)"); ctx.fillStyle = G; ctx.fillRect(x + (a - 30) * z, y + (b - 30) * z, 62 * z, 62 * z); ctx.globalCompositeOperation = "source-over"; R(a - 1, b - 4 - f, 4, 5 + f, "#ff7a2a"); R(a, b - 3 - f, 2, 4 + f, "#ffd23f"); }
+      if (z >= 1.3) cartel(ctx, x, y - (al + 44) * z, `⚔️ Cuartel imperial · ${TROPA.length}`, z, null);
+    }
     // los aliens entrenan de 9 a 21: los 3 primeros disparan a muñecos del Emperador y el resto desfila delante de las naves
     const BLANCO = (k) => [30 - k * 4, 78 + k * 19], TIRADOR = (k) => [-44 + k * 4, 78 + k * 19];
     function entrena(p) {
@@ -2150,6 +2198,7 @@
               p.tx = c[0]; p.ty = c[1]; p.estado = "anda"; p.tarea = "lleva el tronco a casa"; p.icono = "🪵"; p.va = "soltar"; p.dice = "¡Árbol va!"; p.hasta = reloj + 2.5; } }
         }
         if (p.alien && entrena(p)) continue;
+        if (p.armadura && instruye(p)) continue;
         if (p.carga === "piedra" && !p.cantero && p.estado === "anda" && p.va !== "mpone") p.carga = null; // le ha llamado otra cosa
         if (p.estado === "anda") {
           let dx = p.tx - p.x; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
@@ -2316,6 +2365,15 @@
         R(1, 6, 6, 3, "#c8ccd6"); R(2, 7, 4, 1, "#dde0ea"); R(3, 7, 2, 2, "#d4af37");
         const ex = dir > 0 ? -2 : 7; R(ex, 6, 3, 5, "#2f4f9f"); R(ex, 6, 3, 1, "#d4af37"); R(ex + 1, 7, 1, 3, "#ffd23f"); R(ex, 10, 3, 1, "#d4af37");
       }
+      if (p.armadura) { // armadura completa: guerrero, acero y carmesí con lanza y escudo; comandante, noche y oro con espada en alto
+        const J = p.armadura === "comandante", A = J ? ["#24305e", "#4a63b8", "#141b3a", "#ffd23f", "#fff0a0"] : ["#aeb6c8", "#eef2fb", "#6d7690", "#d4af37", "#ffe98a"], X = (i, w = 1) => (dir > 0 ? i : 8 - i - w), Q = (i, j, w, h, k) => R(X(i, w), j, w, h, k);
+        Q(0, 5, 8, 1, A[2]); Q(1, 0, 6, 5, A[0]); Q(1, 0, 2, 5, A[1]); Q(5, 1, 2, 4, A[2]); Q(2, -1, 4, 1, A[1]); Q(1, 2, 6, 1, A[3]); Q(3, 3, 4, 1, "#0c0818"); Q(4, 3, 1, 1, J ? "#7af0ff" : "#ffcf6a"); Q(6, 3, 1, 1, J ? "#7af0ff" : "#ffcf6a"); Q(4, 4, 1, 1, A[2]); Q(6, 4, 1, 1, A[2]); // yelmo cerrado con ojos que brillan
+        if (J) { Q(3, -4, 2, 3, "#ffffff"); Q(1, -5, 4, 2, "#9fd0ff"); Q(-1, -4, 3, 2, "#5f9ff0"); Q(-2, -2, 2, 3, "#2f6fe0"); Q(0, 0, 1, 2, A[3]); Q(7, 0, 1, 2, A[3]); Q(2, -2, 1, 1, A[3]); Q(5, -2, 1, 1, A[3]); }
+        else { Q(3, -3, 2, 2, "#e04a5e"); Q(1, -4, 4, 2, "#c42a3f"); Q(-1, -3, 3, 2, "#a01c30"); }
+        Q(1, 6, 6, 3, A[0]); Q(1, 6, 2, 3, A[1]); Q(5, 6, 2, 3, A[2]); Q(-1, 6, 2, 2, A[1]); Q(7, 6, 2, 2, A[0]); Q(-1, 6, 2, 1, A[4]); Q(7, 6, 2, 1, A[3]); Q(0, 8, 1, 1, A[2]); Q(3, 7, 2, 1, A[3]); Q(3, 6, 1, 1, J ? "#7af0ff" : "#e04a5e"); Q(1, 9, 6, 1, A[3]); Q(3, 9, 2, 1, A[4]); // peto, hombreras y cinturón
+        Q(2, 10, 1, 1, J ? "#2f6fe0" : "#b01f35"); Q(5, 10, 1, 1, J ? "#2f6fe0" : "#b01f35"); Q(1, 11, 2, 1, A[1]); Q(5, 11, 2, 1, A[0]); // faldón y grebas
+        if (J) { Q(8, 5, 2, 2, A[0]); Q(7, 4, 4, 1, A[3]); Q(8, -5, 1, 9, "#ffffff"); Q(9, -4, 1, 8, "#a8c8f8"); Q(8, -6, 1, 1, "#e0f4ff"); }
+        else { Q(9, -5, 1, 17, "#8a5a2b"); Q(9, -7, 1, 3, "#ffffff"); Q(8, -5, 3, 1, "#d0d8e8"); Q(-3, 6, 3, 5, "#b01f35"); Q(-3, 6, 1, 5, "#e04a5e"); Q(-2, 8, 1, 1, "#ffd23f"); Q(-3, 5, 3, 1, A[3]); Q(-3, 11, 3, 1, A[3]); } }
       if (p.lanza) { R(dir > 0 ? 8 : -1, -4, 1, 15, "#8a5a2b"); R(dir > 0 ? 8 : -1, -6, 1, 2, "#e8e8e8"); }
       if (p.barba) R(2, 5, 4, 3, "#ffffff");
       if (p.gafas) { R(1, 3, 2, 1, "#3fc1ff"); R(5, 3, 2, 1, "#3fc1ff"); }
@@ -2330,7 +2388,11 @@
       if (p.gorro === "pirata") { R(0, 0, 8, 1, "#1a1a22"); R(1, -2, 6, 2, "#1a1a22"); R(3, -2, 2, 1, "#ffffff"); R(dir > 0 ? 5 : 2, 2, 2, 1, "#1a1a22"); }
       if (p.gorro === "antenas") { R(1, -3, 1, 3, "#3a8a4a"); R(6, -3, 1, 3, "#3a8a4a"); R(0, -5, 2, 2, "#5fe8ff"); R(6, -5, 2, 2, "#5fe8ff"); R(2, 3, 2, 2, "#120c20"); R(5, 3, 2, 2, "#120c20"); R(2, 3, 1, 1, "#ffffff"); R(5, 3, 1, 1, "#ffffff"); }
       if (p.gorro === "cascos") { R(1, -1, 6, 1, "#2a2a3a"); R(0, 1, 1, 3, "#2a2a3a"); R(7, 1, 1, 3, "#2a2a3a"); R(-1, 2, 2, 2, "#ff3fa8"); R(7, 2, 2, 2, "#ff3fa8"); R(dir > 0 ? 1 : 5, 7, 2, 1, "#3fe8ff"); } // cascos con luces y camiseta con rayo
-      if (p.gorro === "antifaz") { R(0, 3, 8, 1, "#1a1016"); R(dir > 0 ? 2 : 5, 3, 1, 1, "#f4f1ea"); R(dir > 0 ? 5 : 2, 3, 1, 1, "#f4f1ea"); R(1, -1, 6, 2, "#2a2a3a"); R(dir > 0 ? -1 : 7, 7, 2, 3, "#8a6a3a"); R(dir > 0 ? -1 : 7, 7, 2, 1, "#ffd23f"); } // antifaz, gorro oscuro y saco con monedas
+      if (p.gorro === "antifaz") { // ladrón de tebeo: camiseta de rayas blancas y negras, antifaz, gorro de lana y saco del botín
+        for (let k = 0; k < 4; k++) { const c1 = k % 2 ? "#17151d" : "#f4f1ea"; R(1, 6 + k, 6, 1, c1); if (k < 2) { R(0, 6 + k, 1, 1, c1); R(7, 6 + k, 1, 1, c1); } } R(1, 9, 6, 1, "#17151d"); R(2, 10, 1, 1, "#3a3a4a"); R(5, 10, 1, 1, "#3a3a4a");
+        R(1, -1, 6, 3, "#23212e"); R(1, 1, 6, 1, "#3d3a4e"); R(2, -2, 4, 1, "#23212e"); R(2, -1, 2, 1, "#4c485f"); // gorro
+        R(0, 3, 8, 1, "#0f0c14"); R(dir > 0 ? 3 : 1, 3, 1, 1, "#ffffff"); R(dir > 0 ? 6 : 4, 3, 1, 1, "#ffffff"); R(dir > 0 ? -1 : 8, 3, 1, 2, "#0f0c14"); // antifaz con su nudo
+        const a = dir > 0 ? -3 : 7; R(a, 5, 4, 5, "#b98a4a"); R(a, 5, 1, 5, "#dcb070"); R(a + 3, 6, 1, 4, "#8a6230"); R(a + 1, 4, 2, 1, "#8a6230"); R(a + 1, 3, 2, 1, "#dcb070"); R(a + 1, 7, 2, 1, "#ffd23f"); R(a + 1, 8, 1, 1, "#ffd23f"); }
       if (p.gorro === "boticaria") { R(1, -1, 6, 2, "#3f8f5f"); R(2, -2, 4, 1, "#4fa86f"); R(3, -1, 2, 1, "#ffffff"); R(dir > 0 ? 7 : 0, 8, 1, 3, "#9be8ff"); R(dir > 0 ? 7 : 0, 8, 1, 1, "#ff5f7a"); } // pañuelo verde con cruz blanca y frasco en la mano
       if (p.gorro === "nigromante") { // túnica y capucha negras, cara de calavera con brillo en las cuencas y báculo de hueso
         R(0, 6, 8, 6, "#1e1530"); R(1, 6, 6, 1, "#3a2a5c"); R(3, 7, 2, 5, "#120c1e"); R(1, 9, 6, 1, "#7a52c8"); R(3, 9, 2, 1, "#ffd23f"); R(0, 11, 8, 1, "#4a3578");
@@ -3117,10 +3179,11 @@
       if (zp >= 0.9) for (const a of fauna) { const [x, y] = pant(a.x, a.y); if (x > -30 * z && y > -40 * z && x < W + 30 * z && y < H + 30 * z) cosas.push([a.vuela ? y + 1e5 : y, 1, a, x]); }
       if (vivo) for (let cy = cy0; cy <= Math.min(Math.ceil(PH / CH) - 1, Math.floor((y1 + 40) / CH)); cy++) for (let cx = Math.floor((x0 - 20) / CH); cx <= Math.floor((x1 + 20) / CH); cx++) {
         const off = cx * CH - envolver(cx * CH, PW);
-        for (const o of pint.objsDe(cx, cy)) { if (enCementerio(o[1], o[2]) || enCorral(o[1], o[2])) continue; const [x, y] = pant(o[1] + off, o[2]); if (x > -40 * z && x < W + 40 * z && y > -4 * z && y < H + 44 * z) cosas.push([y, 2, o, x]); }
+        for (const o of pint.objsDe(cx, cy)) { if (enCementerio(o[1], o[2]) || enCorral(o[1], o[2]) || enCampo(o[1], o[2])) continue; const [x, y] = pant(o[1] + off, o[2]); if (x > -40 * z && x < W + 40 * z && y > -4 * z && y < H + 44 * z) cosas.push([y, 2, o, x]); }
       }
       if (zp >= 0.9) for (const C of caravanas()) { for (const b of C.bichos) { const [x, y] = pant(b.x, b.y); if (x > -40 * z && y > -40 * z && x < W + 40 * z && y < H + 40 * z) cosas.push([y, 3, { b, C }, x]); } if (C.puesto) { const [x, y] = pant(C.puesto.x, C.puesto.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) cosas.push([y + 2 * z, 4, C, x]); } }
       if (zp >= 0.9) for (const id of VIAS) if (RUTA_M[id]) { const c = RUTA_M[id].corral, [x, y] = pant(c.x, c.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) corral(ctx, c, x, y, z); }
+      if (zp >= 0.7) campoImperial(ctx, pant, W, H, z, t);
       if (z >= 0.5) pintaObras(ctx, pant, W, H, z, zp);
       if (zp >= 0.9) cementerio(ctx, pant, W, H, z, false); // el suelo, debajo de la gente
       cosas.sort((a, b) => a[0] - b[0]);
@@ -3261,7 +3324,8 @@
         if (H2.length && en(mx, my, -42, -66, 44, 4)) return { x: mx, y: my - 40, titulo: "🏛️ Museo del Explorador", linea: `${H2.length} ${H2.length > 1 ? "hallazgos" : "hallazgo"} · uno nuevo cada día`, texto: "Toca una vitrina para ver qué es. El Explorador sale cada día y vuelve por la tarde." }; }
       if (TESORO > 0 && en(P0.x, P0.y, 57, -16, 104, 20)) return { x: P0.x + 75, y: P0.y - 2, titulo: "💰 Tesoro Imperial", linea: `${TESORO} monedas`, texto: "Cada «me gusta» en un vídeo es una moneda. Al llenarse el cofre, se construye también lo que perdió una votación." };
       { const n = (estado.habitantes || []).length, l = METAS.filter((m) => n >= m); for (let i = 0; i < l.length; i++) if (en(P0.x - monX(i), P0.y + 44, -11, -46, 12, 6)) return { x: P0.x - monX(i), y: P0.y + 34, titulo: `🏅 Monumento a los ${l[i]}`, linea: `Se levantó al llegar a ${l[i]} habitantes`, texto: "" }; }
-      if (en(P0.x, P0.y, -40, -60, 44, 4)) { const n = (estado.habitantes || []).filter((h) => h && h.nombre).length, sig = [30, 75, 150, 300].find((k) => k > n); return { x: P0.x, y: P0.y - 40, titulo: "🏰 Palacio del Emperador", linea: ["De los primeros colonos", "De los primeros colonos", "Era del pueblo: cuatro torres nuevas", "Era industrial: chapa, reloj y vapor", "Era de neón: rascacielos imperial", "Imperio espacial: el palacio flota"][NIVEL_PUEBLO], texto: sig ? `Crece con todos: cambia al llegar a ${sig} vecinos (somos ${n}).` : "Ha llegado a lo más alto." }; }
+      if (en(P0.x, P0.y, -40, -60, 44, 4)) { const n = (estado.habitantes || []).filter((h) => h && h.nombre).length, sig = [30, 120, 300, 700].find((k) => k > n); return { x: P0.x, y: P0.y - 40, titulo: "🏰 Palacio del Emperador", linea: ["De los primeros colonos", "De los primeros colonos", "Era del pueblo: cuatro torres nuevas", "Era industrial: chapa, reloj y vapor", "Era de neón: rascacielos imperial", "Imperio espacial: el palacio flota"][NIVEL_PUEBLO], texto: sig ? `Crece con todos: cambia al llegar a ${sig} vecinos (somos ${n}).` : "Ha llegado a lo más alto." }; }
+      if (CAMPO && en(CAMPO.x, CAMPO.y, -CAMPO.an, -CAMPO.al - 10, CAMPO.an, CAMPO.al)) return { x: CAMPO.x, y: CAMPO.y - CAMPO.al, titulo: "⚔️ Cuartel imperial", linea: `${SOLDADOS.length} ${SOLDADOS.length === 1 ? "guerrero" : "guerreros"}${JEFE ? ` a las órdenes de ${JEFE.nombre}` : ""}`, texto: instruccion() ? "Están entrenando ahora mismo. ¿Quieres unirte? Comenta «quiero ser guerrero»." : "Entrenan de 9 a 13:30, de 16:30 a 20 y de 21 a 23. ¿Quieres unirte? Comenta «quiero ser guerrero»." };
       if (hayCementerio() && en(CEM.x, CEM.y, -54, -40, 54, 38)) { const C = caidos(), n = (estado.habitantes || []).filter((h) => h && h.renacido).length; return { x: CEM.x, y: CEM.y - 34, titulo: "🪦 Cementerio", linea: C?.fase === "ritual" ? `Descansa ${C.lista.map((c) => c.nombre).join(", ")} · ritual al ${Math.floor(C.u * 100)} %` : n ? `${n} ${n > 1 ? "vecinos murieron y volvieron" : "vecino murió y volvió"}` : "", texto: "Quien cae defendiendo el planeta descansa aquí hasta que el Nigromante lo revive. Pero vuelve con otro aspecto." }; }
       { const A = LUGARES.aliens, V = invasion(); if (en(A.x, A.y, -80, -60, 80, 40)) return { x: A.x, y: A.y - 40, titulo: "👽 Base alienígena", linea: V?.fase === "cuenta" ? `${V.naves} naves listas · atacan el 31` : "Crece un poco cada día", texto: V?.fase === "cuenta" ? `Somos ${V.n} de ${V.meta}. Con ${V.meta} vecinos, el palacio aguanta.` : "Nadie sabe a qué han venido." }; }
       let m = null, md = 1e9; for (const o of obras) { if (/muro|^casa_(dia|noche)|^tienda_|^bloque_/.test(o.tipo)) continue; const [a, b, c, d] = caja(o); if (!en(o.x, o.y, a - 3, b - 6, c + 3, d + 4)) continue; const q = Math.abs(haciaX(wx, o.x, PW)) + Math.abs(wy - o.y); if (q < md) { md = q; m = o; } }
@@ -3298,7 +3362,7 @@
         return LLEGADA;
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
-      reloj: () => reloj, franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      reloj: () => reloj, franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, cuartel: CAMPO, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
       irA(t) { while (reloj < t - 1e-6) paso(Math.min(1 / 30, t - reloj)); },
