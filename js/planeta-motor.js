@@ -1332,7 +1332,7 @@
     // Duermen de 0 a 7, desayunan, trabajan, comen juntos a las 14, vuelven al trabajo y a las 21 hay fiesta en la plaza.
     // Lo votado se construye poco a poco durante las 20 h siguientes al turno, la leña se amontona durante el día y las
     // caravanas cruzan de un campamento al palacio cada hora. Así, quien entra 5 horas después ve otra cosa.
-    const horaAhora = () => { if (hora != null) return hora; const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+    const horaAhora = () => { if (hora != null) return hora; const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 36e5; }; // con segundos: si no, lo que va por el reloj da un salto cada minuto
     const FRANJAS = [[0, 7, "dormir"], [7, 9, "despertar"], [9, 14, "trabajo"], [14, 16, "comida"], [16, 21, "trabajo"], [21, 24, "fiesta"]];
     const franja = () => { const h = horaAhora(); return (FRANJAS.find(([a, b]) => h >= a && h < b) || FRANJAS[2])[2]; };
     const QUE_HACE = {
@@ -1374,7 +1374,7 @@
     }
     function viaje() {
       if (hora != null) return null;
-      const d = new Date(), k = Number(d.toLocaleDateString("sv-SE").replace(/-/g, "")) % 1000003, h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+      const d = new Date(), k = Number(d.toLocaleDateString("sv-SE").replace(/-/g, "")) % 1000003, h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 36e5;
       const { dest, hallazgo, sitio } = rutaDe(k);
       const fase = h < 8 ? "casa" : h < 13 ? "ida" : h < 16 ? "explora" : h < 20 ? "vuelta" : "cuenta";
       const u = fase === "ida" ? (h - 8) / 5 : fase === "vuelta" ? (h - 16) / 4 : 0;
@@ -1382,7 +1382,7 @@
     }
     // ── el cielo con la hora de verdad: tiempo por tramos de 3 h, una estrella fugaz cada noche y algún eclipse ──
     const claveDia = (d = new Date()) => Number(d.toLocaleDateString("sv-SE").replace(/-/g, "")) % 1000003;
-    const horaDe = (d = new Date()) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+    const horaDe = (d = new Date()) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 36e5;
     function tiempoEn(k, b) { const x = hash3(k, 20 + b, 3, semilla); return x < 0.14 ? "lluvia" : x < 0.24 ? "bruma" : null; } // bruma: arena en la cara del Sol, niebla en la de la Luna
     function climaPedido() { // el tiempo que votan los comentarios (LLUVIA / NIEVE / AURORA): todo el día, entra y sale en 10 min
       const CP = estado.clima_pedido; if (!CP || !CP.tipo) return null;
@@ -1616,6 +1616,7 @@
       else { const de = { [A]: null }, cola = [A]; while (cola.length) { const k = cola.shift(); for (const v in RED[k] || {}) if (!(v in de)) { de[v] = k; cola.push(v); } } if (!(B in de)) return null; const ids = []; for (let k = B; k; k = de[k]) ids.unshift(k); for (let i = 1; i < ids.length; i++) medio.push(...RED[ids[i - 1]][ids[i]].filter((_, k) => k % 8 === 0)); }
       return [...aPuntos(a), ...medio, ...aPuntos(b.reverse()), [x1, y1]].map(([x, y]) => [envolver(x, PW), y]);
     }
+    function recorta(pts, q) { let l = 0, i = 1; for (; i < pts.length - 1 && l < q; i++) l += Math.hypot(haciaX(pts[i][0], pts[i - 1][0], PW), pts[i][1] - pts[i - 1][1]); return pts.slice(i - 1); } // sin sus primeros q píxeles
     // un punto a s píxeles del principio de una línea, y hacia dónde mira
     function enLinea(pts, s) { for (let i = 1; i < pts.length; i++) { const dx = haciaX(pts[i][0], pts[i - 1][0], PW), dy = pts[i][1] - pts[i - 1][1], l = Math.hypot(dx, dy); if (s <= l && l) return [envolver(pts[i - 1][0] + dx * s / l, PW), pts[i - 1][1] + dy * s / l, dx < 0 ? -1 : 1]; s -= l; } const u = pts.at(-1); return [envolver(u[0], PW), u[1], 1]; }
     const largoDe = (pts) => { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(haciaX(pts[i][0], pts[i - 1][0], PW), pts[i][1] - pts[i - 1][1]); return l; };
@@ -1631,7 +1632,7 @@
       RONDA.dura = t2; return RONDA; }
     const panLista = () => PANADERIA && hora == null && !(enObras.includes(PANADERIA) && progresoObra() < 1) && !(faseAtaque() && faseAtaque().fase !== "aviso");
     function hornada() { // [segundos desde que salió la última hornada, su hora] o null
-      const d0 = new Date(), h = horaDe(d0) + d0.getMilliseconds() / 36e5, /* con milésimas: si no, anda a tirones */ s = HORNADAS.filter((x) => x <= h).at(-1); return s == null ? null : [(h - s) * 3600, s]; }
+      const d0 = new Date(), h = horaDe(d0), s = HORNADAS.filter((x) => x <= h).at(-1); return s == null ? null : [(h - s) * 3600, s]; }
     function panEnPuertas() { // las casas con la hogaza en la puerta: la recogen entre 3 y 12 minutos después
       if (!panLista()) return []; const H = hornada(), R = rondaPan(); if (!H || !R) return [];
       return R.paradas.filter((p) => p.o && H[0] > p.t1 + 3 && H[0] < p.t1 + 180 + hash3(p.o.x | 0, p.o.y | 0, 230 + H[1] * 2, semilla) * 540).map((p) => p.o); }
@@ -1810,10 +1811,11 @@
           const V = viaje(), P0 = LUGARES.palacio, casa = [P0.x + 30, P0.y + 40];
           let tx = casa[0], ty = casa[1]; p.estado = "tarea";
           if (V.fase === "ida" || V.fase === "vuelta") {
-            const [ax, ay, bx, by] = V.fase === "ida" ? [casa[0], casa[1], V.sitio.x, V.sitio.y] : [V.sitio.x, V.sitio.y, casa[0], casa[1]];
-            let dx = bx - ax; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
-            tx = envolver(ax + dx * V.u, PW); ty = ay + (by - ay) * V.u + Math.sin(V.u * Math.PI * 3) * 18; p.estado = "anda"; p.dir = dx > 0 ? 1 : -1;
-            p.tarea = V.fase === "ida" ? `va de expedición a ${V.dest.nombre}` : `vuelve con ${V.hallazgo}`; p.icono = V.fase === "ida" ? "🧭" : "🎒";
+            // por los caminos y en 12 etapas: anda un trecho a buen paso y descansa hasta la siguiente
+            if (p.rutaK !== V.k) { p.rutaK = V.k; const q = recorrido(casa[0], casa[1], V.sitio.x, V.sitio.y) || [[V.sitio.x, V.sitio.y]]; p.via = [casa, ...q]; p.viaR = [...p.via].reverse(); p.viaL = largoDe(p.via); }
+            const N = 12, durE = (V.fase === "ida" ? 5 : 4) * 3600 / N, e = V.u * N, ie = Math.floor(e), trecho = p.viaL / N, seg = (e - ie) * durE, andando = seg * 11 < trecho, [qx, qy, qd] = enLinea(V.fase === "ida" ? p.via : p.viaR, ie * trecho + Math.min(trecho, seg * 11));
+            tx = qx; ty = qy; p.dir = qd; p.estado = andando ? "anda" : "tarea";
+            p.tarea = andando ? (V.fase === "ida" ? `va de expedición a ${V.dest.nombre}` : `vuelve con ${V.hallazgo}`) : ["descansa junto al camino", "dibuja el mapa", "estudia unas huellas", "come algo del zurrón"][ie % 4]; p.icono = V.fase === "ida" ? "🧭" : "🎒";
           } else if (V.fase === "explora") { tx = V.sitio.x + Math.sin(reloj * 0.3) * 14; ty = V.sitio.y + Math.cos(reloj * 0.23) * 8; p.estado = Math.sin(reloj * 0.3) > 0.7 ? "anda" : "tarea"; p.tarea = `explora ${V.dest.nombre}`; p.icono = "🔦"; }
           else if (V.fase === "cuenta") { tx = P0.x + Math.sin(reloj * 0.2) * 10; ty = P0.y + 44; p.tarea = `cuenta que ha encontrado ${V.hallazgo}`; p.icono = "📜"; }
           else { p.tarea = "prepara la expedición de hoy"; p.icono = "🗺️"; }
@@ -2243,22 +2245,20 @@
       // 3) hoguera en las plazas a la hora de comer y en la fiesta
       if (fr === "comida" || fr === "fiesta") for (const L of [LUGARES.dia, LUGARES.noche, LUGARES.palacio]) { const [x, y] = pant(L.x, L.y + 30); if (!fuera(x, y)) hoguera(ctx, x, y, u, t, fr === "fiesta"); }
       if (NIVEL_PUEBLO >= 3 && zp >= 0.9) transito(ctx, pant, zp, z, t, fuera);
-      // 4) caravanas: cada hora una de un campamento al palacio (50 min); del Sol las horas pares, de la Luna las impares
-      if (fr !== "dormir" && zp >= 0.9 && !(A && A.fase === "ataque")) {
-        const [Aa, B, idA] = RUTAS[Math.floor(h) % 2], via = RED[idA]?.palacio, lv = via ? (via.L ||= largoDe(via)) : 0, v = Math.min(1, (h % 1) / (50 / 60)); if (v < 1) {
-          let dx = B.x - Aa.x; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
-          const wx = envolver(Aa.x + dx * v, PW), wy = Aa.y + 34 + (B.y + 50 - Aa.y - 34) * v + Math.sin(v * Math.PI) * 40, dir = dx > 0 ? 1 : -1;
-          for (let i = 0; i < 4; i++) {
-            let q = [wx - dir * i * 15, wy + (i % 2) * 3], dir2 = dir; if (via) { const [ax, ay, ad] = enLinea(via, Math.max(0, lv * v - i * 15)); q = [ax, ay]; dir2 = ad; } // por el camino, en fila
-            const [x, y] = pant(...q); if (fuera(x, y)) continue;
-            if (i === 0) { CARRETERO.dir = dir2; CARRETERO.fase = t; sprite(ctx, CARRETERO, x, y, zp); continue; }
-            const fr2 = SF.trotador, S = fr2[Math.floor(t * 7 + i) % fr2.length];
-            ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (dir2 < 0) ctx.scale(-1, 1);
-            ctx.drawImage(S.cv, Math.round(-S.ax * zp), Math.round(-S.ay * zp), Math.round(S.cv.width * zp), Math.round(S.cv.height * zp)); ctx.restore();
-            spr(spriteCarga(i - 1), x - zp, y - S.ay * zp + 1 * zp, zp);
-          }
-        }
-      }
+      // 4) mercaderes: uno del Sol y otro de la Luna, cada uno con sus tres animales cargados. Van a su paso por el camino hasta la
+      //    plaza del palacio, venden 3 minutos y se vuelven (y otros 3 en su campamento). Por el reloj: todos ven lo mismo.
+      if (fr !== "dormir" && zp >= 0.9 && !(A && A.fase === "ataque")) RUTAS.forEach(([, , idA], n) => {
+        const via = RED[idA]?.palacio; if (!via) return; const VEL = 9, PARA = 180, L0 = (via.L ||= largoDe(via) - 16) /* cada uno a su lado de la plaza */, viaje = L0 / VEL, s = ((hora != null ? hora * 3600 + t : horaDe() * 3600) + n * viaje) % (2 * (viaje + PARA));
+        const vuelve = s >= viaje + PARA, s1 = vuelve ? s - viaje - PARA : s, anda = s1 < viaje, linea = vuelve ? (via.R ||= recorta([...via].reverse(), 16)) : via, cab = Math.min(L0, s1 * VEL);
+        for (let i = 3; i >= 0; i--) {
+          // al salir se ponen en fila detrás de él; parados, se quedan en corro a su lado
+          const [ax, ay, ad] = enLinea(linea, Math.max(0, cab - i * 15)), [x, y] = pant(ax, ay + (cab - i * 15 < 0 ? i * 4 : 0)); if (fuera(x, y)) continue;
+          if (i === 0) { CARRETERO.dir = ad; CARRETERO.fase = t; CARRETERO.nombre = "Mercader"; CARRETERO.estado = anda ? "anda" : "tarea"; CARRETERO.tarea = anda ? "" : "saluda"; sprite(ctx, CARRETERO, x, y, zp); if (!anda && z >= 1.6) cartel(ctx, x, y - 16 * z, vuelve ? "🧺 Mercader · carga para el palacio" : "🪙 Mercader · vende su carga", z * 0.8, null); continue; }
+          const fr2 = SF.trotador, S = fr2[anda ? Math.floor(t * 7 + i) % fr2.length : 0];
+          ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (ad < 0) ctx.scale(-1, 1);
+          ctx.drawImage(S.cv, Math.round(-S.ax * zp), Math.round(-S.ay * zp), Math.round(S.cv.width * zp), Math.round(S.cv.height * zp)); ctx.restore();
+          if (!vuelve || !anda || i === 1) spr(spriteCarga(i - 1), x - zp, y - S.ay * zp + 1 * zp, zp); // de vuelta, casi vacíos
+        } });
       // 5) la granja: brota de madrugada, crece por la mañana, madura por la tarde, se cosecha de 17:30 a 20 y queda arada
       if (zp >= 0.9) for (const o of obras) {
         if (o.tipo !== "granja" || (enObras.includes(o) && pg < 1)) continue;
