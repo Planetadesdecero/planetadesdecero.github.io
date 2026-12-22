@@ -52,7 +52,13 @@
     pantano: [["#c9a14a", "#c39b44"], ["#2a1f4f", "#271d4a", "#2f2357"]],
     hielo: [["#dff4ff", "#d4eefa"], ["#5d6f9e", "#56679a"]],
     pradera: [["#b08a5a", "#a8825a", "#b89262"], ["#3a3466", "#36305f", "#3e386c"]], // el crepúsculo
-    alien: [["#7fd6a8", "#74cc9e", "#8ae0b2", "#6cc496"], ["#1f4a4a", "#1c4444", "#235252"]], // las Tierras Lejanas
+    alien: [["#7fd6a8", "#74cc9e", "#8ae0b2", "#6cc496"], ["#1f4a4a", "#1c4444", "#235252"]], // las Tierras Lejanas: la llanura menta
+    selva: [["#c25fa8", "#b8579f", "#cc68b2"], ["#3a1a48", "#361844", "#3f1e4e"]], // selva magenta, con lianas
+    acido: [["#c4e04a", "#b8d642", "#cde852"], ["#2e4a1a", "#2a4518", "#33501e"]], // ciénaga ácida que burbujea
+    dunas: [["#f2a07a", "#ea9672", "#f8aa84", "#e48e6a"], ["#4a2a4a", "#452746", "#502e50"]], // dunas de coral con agujas y huesos
+    hongos: [["#5ab0e0", "#52a6d8", "#62bae8"], ["#102a50", "#0e264a", "#133058"]], // bosque de hongos azules que brillan
+    volcan: [["#3a3036", "#342a30", "#40353c"], ["#1a1420", "#17121c", "#1d1724"]], // campo volcánico de basalto con grietas de lava
+    lava: [["#ff6a1a", "#ff7a2a", "#f25a12"], ["#e0480e", "#d84010", "#ec5214"]], // ríos de lava (no se pisan)
   };
   const BIO_ID = Object.keys(BIO);
   // ── industria (al estilo de una fábrica lenta): cada extractor saca su recurso a su ritmo, lo lleva por una cinta y lo apila ──
@@ -81,7 +87,13 @@
       const hu = fbm(x + 777, y, seed + 99, 70, 3), ra = fbm(x + 333, y + 50, seed + 55, 45, 3), n = nocturnidad(x);
       let b;
       if (polo < 10 + 9 * fbm(x, y, seed + 7, 30, 2) || (lejos && y < MH0 + 12 + 8 * fbm(x, y, seed + 8, 30, 2))) b = "hielo"; // el estrecho helado
-      else if (lejos) b = e < 0.36 ? "hondo" : e < 0.43 ? "agua" : e > 0.7 ? "roca" : "alien";
+      else if (lejos) {
+        const vo = fbm(x + 1500, y, seed + 123, 55, 3), base = Math.hypot(distX(x, FRONTERA - 60, MW), (y - MH0 - 95) * 1.25) < 42;
+        if (!base && vo > 0.64 && e > 0.4) b = vo > 0.69 && fbm(x, y + 900, seed + 124, 18, 3) > 0.55 ? "lava" : "volcan";
+        else if (e < 0.36) b = "hondo"; else if (e < 0.43) b = "agua"; else if (e > 0.7) b = "roca";
+        else if (base) b = "alien";
+        else b = hu > 0.6 ? "acido" : hu < 0.38 ? "dunas" : ra > 0.58 ? "selva" : ra < 0.4 ? "hongos" : "alien";
+      }
       else if (e < 0.33) b = "hondo";
       else if (e < 0.41) b = "agua";
       else if (e > 0.68) b = "roca";
@@ -172,6 +184,18 @@
     hueso: { w: 18, h: 8, dib(g, x, y) { cilindro(g, x - 5, y - 3, 10, 2, "#f2ead2"); g.fillStyle = "#d9cfb0"; g.fillRect(x - 5, y - 1, 10, 1); [[-7, -4], [-7, -1], [6, -4], [6, -1]].forEach(([a, b]) => { g.fillStyle = "#f8f2e0"; g.fillRect(x + a, y + b, 2, 2); g.fillStyle = "#c9bf9f"; g.fillRect(x + a + 1, y + b + 1, 1, 1); }); } },
     junco: { w: 10, h: 12, viento: 2, dib(g, x, y) { [[-2, 5, "#5a3f8a"], [0, 8, "#6a4f9a"], [2, 6, "#5a3f8a"]].forEach(([a, h, c]) => { g.fillStyle = c; g.fillRect(x + a, y - h, 1, h); g.fillStyle = "#3a2560"; g.fillRect(x + a + 1, y - h + 2, 1, h - 2); }); g.fillStyle = "#c06bff"; g.fillRect(x, y - 9, 1, 2); } },
     pino: { w: 16, h: 20, viento: 4, dib(g, x, y) { cilindro(g, x - 1, y - 3, 2, 3, "#5a3a28"); cono(g, x, y - 2, 12, 7, "#3a7a6a", true); cono(g, x, y - 7, 9, 6, "#3a7a6a", true); cono(g, x, y - 11, 6, 5, "#3a7a6a", true); } },
+    arbolS: { w: 26, h: 34, viento: 8, dib(g, x, y, s) { cilindro(g, x - 2, y - 14, 4, 14, "#5a2a48"); esfera(g, x - 6, y - 17, 7, 5, "#d04fa0", s, { hojas: 0.45 }); esfera(g, x + 6, y - 18, 7, 5, "#b8408e", s + 1, { hojas: 0.45 }); esfera(g, x, y - 24, 8, 6, "#e060b4", s + 2, { hojas: 0.45 });
+      g.fillStyle = "#7a2a68"; [[-9, -14, 7], [-4, -13, 9], [5, -15, 8], [10, -14, 6]].forEach(([a, b, h]) => g.fillRect(x + a, y + b, 1, h)); g.fillStyle = "#ffe14a"; g.fillRect(x - 3, y - 22, 1, 1); g.fillRect(x + 4, y - 20, 1, 1); g.fillRect(x - 9, y - 7, 1, 1); } },
+    burbuja: { w: 14, h: 16, late: 1, luz: [0, -6, 18, "#b8ff3a"], dib(g, x, y, s) { cilindro(g, x - 1, y - 3, 2, 3, "#4a6a1a"); esfera(g, x, y - 8, 5, 5, "#a8e83a", s); g.fillStyle = "#f0ffc0"; g.fillRect(x - 2, y - 11, 2, 2); g.fillStyle = "#6a9a1a"; g.fillRect(x + 2, y - 6, 1, 1); } },
+    espira: { w: 12, h: 26, dib(g, x, y) { cilindro(g, x - 3, y - 6, 6, 6, "#e07a5a"); cilindro(g, x - 2, y - 14, 4, 8, "#ea8a6a"); cilindro(g, x - 1, y - 21, 2, 7, "#f4a084"); g.fillStyle = "#b8584a"; g.fillRect(x - 2, y - 9, 1, 2); g.fillRect(x + 1, y - 17, 1, 2); g.fillRect(x + 1, y - 4, 1, 2); g.fillStyle = "#ffd8c0"; g.fillRect(x - 1, y - 22, 1, 1); } },
+    setaA: { w: 26, h: 28, late: 1, luz: [0, -14, 28, "#3fd0ff"], dib(g, x, y, s) { cilindro(g, x + 6, y - 4, 2, 4, "#d8f0ff"); esfera(g, x + 7, y - 5, 4, 3, "#3aa0e8", s + 1, { mitad: true }); cilindro(g, x - 2, y - 12, 4, 12, "#d8f0ff"); esfera(g, x, y - 13, 10, 6, "#2a8ad8", s, { mitad: true });
+      g.fillStyle = "#bff4ff"; [[-5, -16], [2, -17], [6, -14], [-1, -14], [7, -7]].forEach(([a, b]) => g.fillRect(x + a, y + b, 1, 1)); } },
+    rocaV: { w: 16, h: 12, dib(g, x, y, s) { esfera(g, x - 2, y - 3, 6, 4, "#3a3240", s, { hojas: 0.25 }); esfera(g, x + 4, y - 2, 3, 2, "#2c2632", s + 1, { hojas: 0.25 }); g.fillStyle = "#ff7a2a"; g.fillRect(x - 3, y - 2, 2, 1); g.fillStyle = "#6a6070"; g.fillRect(x - 4, y - 6, 2, 1); } },
+    conoV: { w: 32, h: 30, luz: [0, -17, 36, "#ff6a1a"], dib(g, x, y) { // volcancito con su cráter encendido, lava que baja y humo
+      for (let i = 0; i < 16; i++) { const w = Math.round(14 - i * 0.6); g.fillStyle = i % 4 === 0 ? "#2a2228" : "#463b44"; g.fillRect(x - w, y - i - 1, w, 1); g.fillStyle = "#241c22"; g.fillRect(x, y - i - 1, w, 1); }
+      g.fillStyle = "#1a1418"; g.fillRect(x - 14, y - 1, 28, 1); g.fillStyle = "#ff9a2a"; g.fillRect(x - 4, y - 17, 9, 2); g.fillStyle = "#ffe14a"; g.fillRect(x - 2, y - 17, 4, 1);
+      g.fillStyle = "#ff5a1a"; g.fillRect(x - 1, y - 15, 2, 6); g.fillRect(x - 2, y - 10, 1, 5); g.fillRect(x - 3, y - 6, 1, 4); g.fillRect(x + 2, y - 9, 1, 4); g.fillStyle = "#ffb03a"; g.fillRect(x - 1, y - 15, 1, 3);
+      g.fillStyle = "rgba(130,120,130,.75)"; g.fillRect(x - 2, y - 22, 4, 3); g.fillRect(x, y - 26, 5, 3); g.fillStyle = "rgba(160,150,160,.55)"; g.fillRect(x + 2, y - 29, 4, 2); } },
     columna: { w: 14, h: 22, dib(g, x, y) { cilindro(g, x - 4, y - 2, 8, 2, "#8f85a8"); cilindro(g, x - 3, y - 16, 6, 14, "#a89ec0"); cilindro(g, x - 4, y - 18, 8, 2, "#b8afcf"); g.fillStyle = "#6b6385"; g.fillRect(x - 1, y - 11, 1, 4); g.fillRect(x + 1, y - 7, 1, 2); } },
     columnaRota: { w: 18, h: 14, dib(g, x, y) { cilindro(g, x - 4, y - 2, 8, 2, "#8f85a8"); cilindro(g, x - 3, y - 8, 6, 6, "#a89ec0"); g.fillStyle = "#a89ec0"; g.fillRect(x - 3, y - 9, 3, 1); g.fillRect(x - 2, y - 10, 1, 1); cilindro(g, x + 4, y - 3, 6, 3, "#9a90b5"); } },
   };
@@ -221,6 +245,11 @@
     if (b === "cristal") return h < 0.1 ? (h2 < 0.2 ? "cristalG" : "cristal") : h < 0.16 ? "arbolN" : h < 0.26 ? "hierbaN" : null;
     if (b === "pantano") return h < 0.1 ? (h2 < 0.15 ? "setaG" : "seta") : h < 0.25 ? "junco" : null;
     if (b === "hielo") return h < 0.03 ? "pino" : null;
+    if (b === "selva") return h < 0.1 ? "arbolS" : h < 0.13 ? "setaG" : h < 0.24 ? "junco" : null;
+    if (b === "acido") return h < 0.06 ? "burbuja" : h < 0.18 ? "junco" : h < 0.21 ? "seta" : null;
+    if (b === "dunas") return h < 0.035 ? "espira" : h < 0.05 ? "hueso" : h < 0.065 ? "piedra" : null;
+    if (b === "hongos") return h < 0.11 ? "setaA" : h < 0.2 ? "seta" : null;
+    if (b === "volcan") return h < 0.022 ? "conoV" : h < 0.1 ? "rocaV" : null;
     if (b === "alien") return h < 0.05 ? (h2 < 0.3 ? "cristalG" : "cristal") : h < 0.09 ? "setaG" : h < 0.11 ? "piedra" : null;
     return null;
   }
@@ -614,6 +643,24 @@
       if (h < 0.1) px(((h * 300) | 0) % 7, ((h * 700) | 0) % 7, 1, 1, dia ? "#fff6c8" : "#9ad8ff"); // astilla de cristal
     } else if (b === "hielo") {
       if (h < 0.2) px(((h * 300) | 0) % 6, ((h * 700) | 0) % 7, 2, 1, "#ffffff");
+    } else if (b === "volcan") { // grietas que brillan y ceniza
+      if (h < 0.3) { let x = ((h * 300) | 0) % 5, y = 1 + ((h * 900) | 0) % 4; for (let i = 0; i < 4; i++) { px(x, y, 1, 1, i === 1 || i === 2 ? "#ff6a1a" : tinte(-1, 0.35)); x++; if (hash3(tx, ty, 340 + i, seed) < 0.5) y++; } }
+      if (h2 < 0.25) px(((h2 * 300) | 0) % 7, ((h2 * 700) | 0) % 7, 1, 1, "#8a8090");
+    } else if (b === "lava") { // costra oscura que flota y burbujas amarillas
+      if (h < 0.4) px(((h * 300) | 0) % 5, ((h * 900) | 0) % 6, 3, 2, "#7a2a10");
+      if (h2 < 0.35) px(((h2 * 300) | 0) % 7, ((h2 * 700) | 0) % 7, 1, 1, "#ffe14a");
+    } else if (b === "acido") { // burbujitas y charcos
+      if (h < 0.25) { const x = ((h * 300) | 0) % 5, y = 1 + ((h * 900) | 0) % 5; px(x, y, 3, 2, tinte(-1, 0.25)); px(x + 1, y, 1, 1, "#f0ffa0"); }
+      if (h2 < 0.12) px(((h2 * 300) | 0) % 7, ((h2 * 700) | 0) % 7, 1, 1, "#ffffff");
+    } else if (b === "dunas") { // ondas del viento
+      if (((tx + ty * 3) & 3) === 0 || h < 0.2) for (let i = 0; i < T; i++) { const yy = 3 + Math.round(Math.sin((tx * T + i) / 2.5 + ty * 1.3) * 1.3); px(i, yy, 1, 1, tinte(1, 0.2)); px(i, yy + 1, 1, 1, tinte(-1, 0.14)); }
+    } else if (b === "hongos") { // esporas que brillan
+      if (h < 0.18) px(((h * 300) | 0) % 7, ((h * 700) | 0) % 7, 1, 1, dia ? "#e0f8ff" : "#5fe8ff");
+      if (h2 < 0.2) px(((h2 * 300) | 0) % 6, ((h2 * 700) | 0) % 7, 2, 1, tinte(-1, 0.2));
+    } else if (b === "selva") { // hojarasca
+      for (let q = 0; q < 2; q++) { const hq = H(40 + q); if (hq < 0.5) px(((hq * 77) | 0) % T, ((hq * 311) | 0) % 7, 2, 1, q ? "#8a2a6a" : tinte(1, 0.2)); }
+    } else if (b === "alien") {
+      if (h < 0.06) px(((h * 300) | 0) % 6, ((h * 700) | 0) % 6, 1, 1, ["#ffe14a", "#ff8ac8", "#ffffff"][((h * 3000) | 0) % 3]); // florecitas raras
     }
   }
 
@@ -720,7 +767,7 @@
       const K = 2, cv = document.createElement("canvas"); cv.width = MW * K; cv.height = MH * K;
       const g = cv.getContext("2d"), img = g.createImageData(cv.width, cv.height), d = img.data;
       const ponPx = (x, y, c) => { const i = (y * cv.width + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
-      const colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", pino: "#e8f6ff" };
+      const colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", arbolS: "#d04fa0", burbuja: "#b8ff3a", espira: "#f4a084", setaA: "#3fd0ff", rocaV: "#2c2632", conoV: "#ff6a1a", pino: "#e8f6ff" };
       for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
         const b = bioEn(m, tx, ty), n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2);
         for (let q = 0; q < 4; q++) {
@@ -1205,7 +1252,7 @@
     const andable = (x, y) => {
       const b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T));
       for (const s of SOLIDOS) { if (y < s.y0 || y > s.y1) continue; let dx = x - s.cx; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW; if (dx >= s.x0 && dx <= s.x1) return false; }
-      return y > T * 6 && y < PH - T * 6 && b !== "agua" && b !== "hondo" && b !== "roca";
+      return y > T * 6 && y < PH - T * 6 && b !== "agua" && b !== "hondo" && b !== "roca" && b !== "lava";
     };
     // un camino recto que no atraviesa nada (se mira cada 3 px)
     const caminoLibre = (x0, y0, x1, y1) => {
@@ -1504,6 +1551,13 @@
     // Cada personita se pinta una vez por postura (paso/quieto, izquierda/derecha) en un lienzo pequeño, con contorno oscuro,
     // el lado izquierdo un poco más claro y el derecho en sombra; luego solo se copia a la escala del zoom.
     const PAD_X = 3, PAD_Y = 8, SW = 8 + PAD_X * 2, SH = 12 + PAD_Y + 2;
+    function dormido(p, dir) { // su sprite de siempre con los ojos cerrados (la fila de los ojos, de color piel y una rayita)
+      const key = dir < 0 ? "zi" : "zd"; p._spr = p._spr || {}; if (p._spr[key]) return p._spr[key];
+      const base = postura(p, 0, dir), cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const g = cv.getContext("2d"); g.drawImage(base, 0, 0);
+      if (!p.especial && !p.casco && p.id !== "emperador") { const piel = (p.pal && p.pal.p) || "#e0b48c", y = PAD_Y + 3, d2 = g.getImageData(0, y, SW, 1).data;
+        for (let x = 0; x < SW; x++) { const o = x * 4; if (d2[o + 3] && d2[o] < 60 && d2[o + 1] < 60 && d2[o + 2] < 60) { g.fillStyle = piel; g.fillRect(x, y, 1, 1); g.fillStyle = "rgba(40,24,16,.85)"; g.fillRect(x, y + 0.5, 1, 0.5); } } }
+      return (p._spr[key] = cv);
+    }
     function postura(p, paso, dir) {
       const key = (paso ? "p" : "q") + (dir < 0 ? "i" : "d");
       p._spr = p._spr || {}; if (p._spr[key]) return p._spr[key];
@@ -1583,15 +1637,20 @@
           if (z >= 1.2) { ctx.font = `bold ${Math.round(Math.max(9, 3.2 * z))}px system-ui,sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; for (let k = 0; k < 3; k++) { const f = (reloj * 0.35 + k / 3 + (p.x % 7) / 7) % 1; ctx.globalAlpha = Math.min(1, (1 - f) * 1.6) * 0.9; ctx.fillStyle = "#cfd8ff"; ctx.strokeStyle = "rgba(10,6,24,.8)"; ctx.lineWidth = 2; const zx = sx + (2 + f * 5) * z, zy = sy - (12 + f * 12) * z; ctx.strokeText("z", zx, zy); ctx.fillText("z", zx, zy); } ctx.globalAlpha = 1; }
           return; }
         const d = p.dir || 1, R2 = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + a * z), Math.round(sy + b * z), Math.round(w * z), Math.round(h * z)); };
-        const resp = Math.sin(reloj * 1.6 + p.x) > 0 ? 0.5 : 0, saco = (p.pal && p.pal.c) || "#2f4f7f";
-        R2(-8, -1, 17, 2, "rgba(10,6,24,.3)"); // sombra
-        R2(-8, -5, 16, 5, "#120c20"); R2(-7, -4.5 - resp, 14, 4.5 + resp, saco); R2(-7, -4.5 - resp, 14, 1, "rgba(255,255,255,.25)"); R2(-7, -1, 14, 1, "rgba(0,0,0,.25)"); // saco con su borde
-        for (let k = -4; k < 6; k += 3) R2(k, -4 - resp, 1, 3.5 + resp, "rgba(0,0,0,.18)"); // costuras
-        const cab = d > 0 ? -9 : 5; R2(cab - 1, -4, 6, 4, "#e8e0d8"); R2(cab - 1, -4, 6, 1, "#ffffff"); // almohada
-        R2(cab, -6, 4, 4, "#120c20"); R2(cab + 0.5, -5.5, 3, 3, (p.pal && p.pal.p) || "#e0b48c"); R2(cab + 0.5, -6, 3, 1.2, (p.pal && p.pal.h) || "#3b2a1e"); R2(cab + (d > 0 ? 2 : 1), -4, 1, 0.5, "#3a2a20"); // cabeza con ojos cerrados
+        const resp = Math.sin(reloj * 1.6 + p.x) > 0 ? 0.5 : 0, saco = (p.pal && p.pal.c) || "#2f4f7f", k = p.escala || 1;
+        R2(-12, -1, 19, 2, "rgba(10,6,24,.3)"); // sombra
+        const al = d > 0 ? -13 : 9; R2(al, -5, 5, 4, "#120c20"); R2(al + 0.5, -4.5, 4, 3, "#e8e0d8"); R2(al + 0.5, -4.5, 4, 1, "#ffffff"); // almohada
+        // él mismo, con su cara, su pelo y su gorro, tumbado de lado y con los ojos cerrados
+        const img = dormido(p, d); ctx.save(); ctx.translate(Math.round(sx + (d > 0 ? -11 : 11) * z), Math.round(sy - 3.5 * z)); ctx.rotate(d > 0 ? -Math.PI / 2 : Math.PI / 2);
+        ctx.drawImage(img, Math.round(-SW / 2 * z * k), Math.round(-PAD_Y * z * k), Math.round(SW * z * k), Math.round(SH * z * k)); ctx.restore();
+        const b0 = d > 0 ? -5 : -4; // el saco tapa del cuello a los pies
+        R2(b0 - 0.5, -6.5 - resp, 10, 6.5 + resp, "#120c20"); R2(b0, -6 - resp, 9, 5.5 + resp, saco); R2(b0, -6 - resp, 9, 1, "rgba(255,255,255,.25)"); R2(b0, -1.5, 9, 1, "rgba(0,0,0,.25)");
+        R2(d > 0 ? b0 : b0 + 7, -6 - resp, 2, 5.5 + resp, "rgba(255,255,255,.18)"); // el embozo
+        for (let kk = 2; kk < 9; kk += 3) R2(b0 + kk, -5.5 - resp, 1, 4.5 + resp, "rgba(0,0,0,.15)"); // costuras
+        const cab = d > 0 ? -9 : 5;
         if (z >= 1.2) { ctx.font = `bold ${Math.round(Math.max(9, 3.2 * z))}px system-ui,sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-          for (let k = 0; k < 3; k++) { const f = (reloj * 0.35 + k / 3 + (p.x % 7) / 7) % 1; ctx.globalAlpha = Math.min(1, (1 - f) * 1.6) * 0.9; ctx.fillStyle = "#cfd8ff"; ctx.strokeStyle = "rgba(10,6,24,.8)"; ctx.lineWidth = 2;
-            const zx = sx + (cab + 2 + f * 5 * d) * z, zy = sy - (7 + f * 12) * z; ctx.strokeText("z", zx, zy); ctx.fillText("z", zx, zy); } ctx.globalAlpha = 1; }
+          for (let kk = 0; kk < 3; kk++) { const f = (reloj * 0.35 + kk / 3 + (p.x % 7) / 7) % 1; ctx.globalAlpha = Math.min(1, (1 - f) * 1.6) * 0.9; ctx.fillStyle = "#cfd8ff"; ctx.strokeStyle = "rgba(10,6,24,.8)"; ctx.lineWidth = 2;
+            const zx = sx + (cab + 2 + f * 5 * d) * z, zy = sy - (9 + f * 12) * z; ctx.strokeText("z", zx, zy); ctx.fillText("z", zx, zy); } ctx.globalAlpha = 1; }
         return;
       }
       if (p.tarea === "está herido" && p.estado === "tarea") { // tumbado en la manta, con su venda
