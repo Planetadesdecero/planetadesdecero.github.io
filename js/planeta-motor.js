@@ -1209,7 +1209,7 @@
     tecnico: { n: "Técnico", i: "🔧", obra: "extractor", dx: 0, dy: 8, gorro: "minero", tareas: [["revisa el taladro", "🔧"], ["vigila la presión", "📟"]] },
     jardinero: { n: "Jardinero", i: "🌿", obra: "invernadero", dx: 0, dy: 8, gorro: "paja", tareas: [["riega las plantas", "💧"], ["poda un arbusto", "✂️"]] },
     comerciante: { n: "Comerciante", i: "💰", obra: "mercado", dx: 0, dy: 10, tareas: [["vende agua fresca", "🫗"], ["regatea", "🤝"]] },
-    albanil: { n: "Albañil", i: "🧱", muro: true, tareas: [["coloca piedras", "🧱"], ["sube al andamio", "🪜"]] },
+    albanil: { n: "Constructor", i: "🧱", muro: true, gorro: "minero", tareas: [["coloca piedras", "🧱"], ["sube al andamio", "🪜"]] },
     guardia: { n: "Guardia de la muralla", i: "🛡️", muro: true, gorro: "yelmo", tareas: [["vigila la muralla", "🛡️"], ["hace la ronda", "🔦"]] },
     pescador: { n: "Pescador", i: "🎣", lugar: "puerto", gorro: "gorra", tareas: [["pesca en la orilla", "🎣"], ["remienda la red", "🪢"]] },
     fundidor: { n: "Fundidor", i: "🔥", obra: "fundicion", dx: -6, dy: 8, gorro: "minero", tareas: [["vierte hierro fundido", "🔥"], ["saca lingotes del molde", "🔩"], ["aviva el horno", "♨️"]] },
@@ -1540,8 +1540,10 @@
         for (let k = 0; k < cuantas; k++) if (!parcela(lugar, tipo)) break;
       }
     }
-    // la obra votada el último turno se levanta durante las 20 h siguientes (desde las 21:00 de ese día)
-    const OBRA_HORAS = 20, inicioObra = estado.ultimo_turno ? new Date(`${estado.ultimo_turno}T21:00:00`).getTime() : null;
+    // la obra votada el último turno se levanta durante las horas siguientes (20, y menos cuantos más constructores haya: hasta 8) (desde las 21:00 de ese día)
+    // 🧱 constructores: los que no tienen oficio ni otro puesto. Cuantos más, más rápido (mismas cuentas que planeta.mjs)
+    const esObrero = (h) => Boolean(h && h.nombre && (!h.oficio || h.oficio === "obrero") && (!h.trabajo || h.trabajo.oficio === "albanil")), N_OBR = (estado.habitantes || []).filter(esObrero).length;
+    const OBRA_HORAS = Math.max(8, 20 - 0.4 * N_OBR), inicioObra = estado.ultimo_turno ? new Date(`${estado.ultimo_turno}T21:00:00`).getTime() : null;
     const enObras = obras.filter((o) => !o.auto && Number(o.dia) === Number(estado.dia) && inicioObra);
     const progresoObra = () => (hora != null || !inicioObra) ? 1 : Math.max(0, Math.min(1, (Date.now() - inicioObra) / (OBRA_HORAS * 3600e3)));
     if (progresoObra() < 1) for (const o of enObras) o.viva = true;
@@ -1556,7 +1558,8 @@
         const puerta = Math.abs(y - P0.y - PLANO.palacio.av) < 14 || Math.abs(haciaX(x, P0.x, PW)) < 14, malo = b === "agua" || b === "hondo" || obras.some((o) => Math.abs(distX(x, o.x, PW)) < 30 && y > o.y - 30 && y < o.y + 14);
         pts.push(puerta || malo ? null : { x, y }); }
       for (let i = 0; i < n; i++) { const A2 = pts[i], B2 = pts[(i + 1) % n]; if (!A2 || !B2) continue; ANILLO.push({ x: A2.x, y: A2.y, bx: distX(B2.x, A2.x, PW), by: B2.y - A2.y, torre: ANILLO.length % 8 === 0 }); }
-      const hoy = Number(estado.dia) || 1, dh = (estado.habitantes || []).reduce((s2, h2) => s2 + Math.max(0, hoy - (Number(h2.dia) || hoy)), 0); nHab = (estado.habitantes || []).length; HECHOS = Math.min(ANILLO.length, Math.floor(dh / 2)); HOY_T = Math.min(ANILLO.length - HECHOS, Math.floor((dh + nHab) / 2) - Math.floor(dh / 2)); /* cada vecino pone medio tramo al día */
+      const hoy = Number(estado.dia) || 1, dh = (estado.habitantes || []).reduce((s2, h2) => s2 + Math.max(0, hoy - (Number(h2.dia) || hoy)), 0); nHab = (estado.habitantes || []).length; HECHOS = Math.min(ANILLO.length, Math.floor(dh / 2)); HOY_T = Math.min(ANILLO.length - HECHOS, Math.floor((dh + nHab) / 2) - Math.floor(dh / 2)); /* al principio, cada vecino medio tramo al día */
+      if (estado.muro != null) { HECHOS = Math.min(ANILLO.length, estado.muro); HOY_T = Math.min(ANILLO.length - HECHOS, Math.floor(N_OBR + (nHab - N_OBR) / 4)); } // desde el día 3: un tramo por constructor y uno por cada 4 de los demás
       for (const m of ANILLO.slice(0, HECHOS)) { obras.push({ tipo: "muro", lugar: "palacio", x: m.x, y: m.y, bx: m.bx, by: m.by, auto: true }); if (m.torre) obras.push({ tipo: "torre_muro", lugar: "palacio", x: m.x, y: m.y + 1, auto: true }); }
     }
     const CAMINOS = { lista: [], faroles: [], tiles: new Uint8Array(MW * MH), paso: new Uint8Array(MW * MH) }; // se llena más abajo, cuando ya se sabe por dónde no se pasa
@@ -1732,8 +1735,8 @@
       const suya = h && BARRIO.get(h.nombre);
       if (suya) { // vive en el barrio del palacio, junto a la casa que se está haciendo
         lugar = "palacio"; radio = 26; casa = [suya.x + (rr() < 0.5 ? -14 : 14), suya.y + 8];
-        tareasCasa = suya.tipo === "cabana" ? [["arregla el tejado", "🔨"], ["barre la entrada", "🧹"], ["descansa en su cabaña", "🏡"], ["corta leña", "🪓"]]
-          : [["construye su casa", "🔨"], ["tala un árbol", "🪓"], ["carga troncos", "🪵"], ["mide el terreno", "📏"], ["clava tablones", "🔨"]];
+        tareasCasa = suya.tipo === "cabana" ? [["prepara ladrillos", "🧱"], ["mezcla argamasa", "🪣"], ["arregla el tejado", "🔨"], ["barre la entrada", "🧹"], ["descansa en su cabaña", "🏡"], ["corta leña", "🪓"]]
+          : [["construye su casa", "🔨"], ["mezcla argamasa", "🪣"], ["tala un árbol", "🪓"], ["carga troncos", "🪵"], ["mide el terreno", "📏"], ["clava tablones", "🔨"]];
       }
       if (OF && suya && OF.lugar !== "palacio") { lugar = suya.lugar; radio = Math.max(OF.radio || 0, 70); casa = [suya.x + (rr() < 0.5 ? -14 : 14), suya.y + 8]; } // su casa, junto a su trabajo
       else if (OF && suya) casa = [suya.x + 14, suya.y + 8]; // trabaja en palacio, pero duerme en su casa del barrio (no en la puerta del palacio)
@@ -1900,14 +1903,14 @@
       if (A.fase === "reparar") return k < 2 && n >= 4 ? "herido" : (p.oficio === "curandero" || k === 2) ? "cura" : "repara";
       return ["imperial", "guardia", "mercenario", "cazador"].includes(p.oficio) || k % 2 === 0 ? "defiende" : "esconde";
     };
-    // constructores: los 4 habitantes sin oficio más cercanos a cada obra en marcha
+    // constructores: los más cercanos a cada obra en marcha (4, y hasta 8 cuando hay muchos)
     for (const o of enObras) {
       const libres = gente.filter((p) => !p.especial && !p.oficio && !p.construye && p.id !== "emperador" && p.id !== "forastero")
-        .sort((a, b) => Math.hypot(distX(a.x, o.x, PW), a.y - o.y) - Math.hypot(distX(b.x, o.x, PW), b.y - o.y)).slice(0, 4);
+        .sort((a, b) => Math.hypot(distX(a.x, o.x, PW), a.y - o.y) - Math.hypot(distX(b.x, o.x, PW), b.y - o.y)).slice(0, Math.min(8, Math.max(4, Math.ceil(N_OBR / 4))));
       for (const p of libres) p.construye = o;
     }
-    // la muralla la levantan los albañiles y hasta 8 vecinos sin oficio ni trabajo: cogen una piedra del montón, la llevan y la colocan
-    if (HOY_T) for (const p of gente.filter((q) => /^h\d+$/.test(q.id) && q.lugar === "palacio" && !q.nino && !q.oficio && (!q.trabajo || q.trabajo.oficio === "albanil")).slice(0, 10)) p.murador = true;
+    // la muralla la levantan los albañiles y los constructores: cogen una piedra del montón, la llevan y la colocan
+    if (HOY_T) for (const p of gente.filter((q) => /^h\d+$/.test(q.id) && q.lugar === "palacio" && !q.nino && !q.oficio && (!q.trabajo || q.trabajo.oficio === "albanil")).slice(0, Math.min(18, Math.max(10, N_OBR)))) p.murador = true;
     // la cuadrilla del palacio: 4 canteros que de 9 a 20 h no paran (piedra del montón → al hombro → a la muralla), para que siempre se vea obra
     if (HOY_T && hora == null) [["#8a5a2b", "#e0b48c", "#b5532a"], ["#1a1410", "#a8744f", "#3d6b4a"], ["#c9a94a", "#f0d2b8", "#2f4f7f"], ["#3b2a1e", "#c49a74", "#6a2c70"]].forEach(([h, p, c], k) => { const P0 = LUGARES.palacio, x = P0.x - 12 + k * 8, y = P0.y + 40; gente.push({ id: `cantero${k}`, cantero: k + 1, nombre: ["Bruno", "Tello", "Greta", "Iria"][k], rol: "Cuadrilla de la muralla", pal: { h, p, c, a: "#ffd23f" }, gorro: "minero", x, y, casa: [x, y], radio: 10, lugar: "palacio", especial: true, lento: 1.15, frases: ["¡Otra piedra!", "Esta pesa, ¿eh?", "Derecha, derecha… ¡ahí!", "¿Hoy cuántos tramos llevamos?", "De aquí no pasa ni un bicho"] }); });
     function cantea(p) { // true = ya está movido
@@ -1936,6 +1939,10 @@
       const pide = estado.aspecto || {}; // lo que el creador pide para alguien (careta…), por su @ sin arroba
       for (const h of estado.habitantes || []) { const P2 = h && (pide[String(h.usuario || h.nombre || "").replace(/^@/, "").toLowerCase()] || {}), A2 = h && { careta: h.careta || P2.careta, mujer: h.mujer || P2.mujer }; if (!A2 || (!A2.careta && !A2.mujer)) continue; const q = gente.find((g) => g.apuntado && g.nombre === h.nombre); if (q) Object.assign(q, A2); }
       for (const p of gente) { const tr = p.apuntado && porNombre.get(p.nombre); if (!tr) continue; p.trabajo = tr; p.rol = TRABAJO[tr.oficio].n; if (!p.gorro) p.gorro = TRABAJO[tr.oficio].gorro; } }
+    for (const p of gente) if (p.apuntado && !p.oficio && (!p.trabajo || p.trabajo.oficio === "albanil")) { p.obrero = true; p.rol = "Constructor"; if (p.gorro && !p.trabajo) continue;
+      // nadie sin trabajo. El casco, solo mientras está en su turno (norma del creador, 22-12-2026); fuera de él, su aspecto de siempre
+      const suyo = p.sombrero2, enObra = () => (p.trabajo ? enTurno(p.trabajo.turno, horaAhora()) : franja() === "trabajo") && !faseAtaque();
+      Object.defineProperty(p, "gorro", { get: () => (enObra() ? "minero" : undefined), configurable: true, enumerable: true }); Object.defineProperty(p, "sombrero2", { get: () => suyo && !enObra(), configurable: true, enumerable: true }); }
     for (const p of gente) if (p.apuntado) { p.palViva = p.pal; const h = (estado.habitantes || []).find((q) => q && q.nombre === p.nombre); if (h?.renacido) renace(p, h.renacido); }
     const NIGRO = gente.find((p) => p.apuntado && p.oficio === "nigromante") || null;
     const VECINO = estado.vecino?.nombre ? gente.find((p) => p.apuntado && p.nombre === estado.vecino.nombre) || null : null; if (VECINO) { VECINO.vecino = true; const f = estado.vecino.frase; VECINO.frases = f ? [f, f, f, "¡Hoy soy el vecino del día!"] : ["¡Hoy soy el vecino del día!", "¿Habéis visto mi estrella?"]; VECINO.charla = 2; }

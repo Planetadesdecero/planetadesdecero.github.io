@@ -42,7 +42,7 @@
     const rg = PlanetaMotor.RANGOS[p.rango || 0] || PlanetaMotor.RANGOS[0];
     const chip = (txt, cx, cy, col, fondoC) => { g.font = F(800, 44); const w = g.measureText(txt).width + 64; g.fillStyle = fondoC; g.beginPath(); g.roundRect(cx - w / 2, cy - 46, w, 72, 36); g.fill(); g.fillStyle = col; g.fillText(txt, cx, cy + 4); };
     y += 100; chip(`${rg[1]} ${rg[0]}`, W / 2, y, "#120c20", "#ffd23f");
-    y += 95; chip(p.oficio ? `🛠️ ${p.rol}` : "🧑‍🚀 Habitante", W / 2, y, "#ffffff", "rgba(255,255,255,.14)");
+    y += 95; chip(p.oficio ? `🛠️ ${p.rol}` : p.obrero ? "🧱 Constructor" : "🧑‍🚀 Habitante", W / 2, y, "#ffffff", "rgba(255,255,255,.14)");
     const casa = casaDe(p), lugar = p.oficio ? motor.LUGARES[p.lugar]?.nombre : casa ? "Barrio del Palacio" : motor.LUGARES[p.lugar]?.nombre;
     g.font = F(700, 40); g.fillStyle = "#cfc8ff";
     y += 100; g.fillText(`📍 Vive en: ${lugar || "el planeta"}`, W / 2, y);
