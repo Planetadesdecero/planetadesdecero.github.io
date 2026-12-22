@@ -82,6 +82,13 @@
       ficha.style.top = `${Math.max(8, my / dpr - 16 * cam.z / dpr - ficha.offsetHeight - 6)}px`;
     };
 
+    // la ficha de una cosa (vitrina, museo, cofre, casa, edificio), clavada en su sitio del mapa
+    let cosaF = null;
+    const mostrarCosa = () => { const c = cosaF; let dx = c.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; const mx = cv.width / 2 + dx * cam.z, my = cv.height / 2 + (c.y - cam.y) * cam.z;
+      if (mx < 0 || my < 0 || mx > cv.width || my > cv.height) { cosaF = null; ficha.hidden = true; return; }
+      ficha.innerHTML = `<b>${esc(c.titulo)}</b>${c.linea ? `<span>${esc(c.linea)}</span>` : ""}${c.texto ? `<small>${esc(c.texto)}</small>` : ""}`; ficha.hidden = false;
+      ficha.style.left = `${Math.min(cv.getBoundingClientRect().width - ficha.offsetWidth - 8, Math.max(8, mx / dpr - ficha.offsetWidth / 2))}px`; ficha.style.top = `${Math.max(8, my / dpr - ficha.offsetHeight - 8)}px`; };
+
     // arrastrar, pellizcar y rueda
     const punteros = new Map(); let arr = null, pellizco = null, movido = 0, raton = null;
     cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); punteros.set(e.pointerId, [e.clientX, e.clientY]); movido = 0; seguir = null;
@@ -102,7 +109,8 @@
         // un toque: abre la ficha de quien esté ahí; si no hay nadie, la cierra. El sitio sale del propio toque: con el dedo
         // quieto no hay «pointermove» y antes no pasaba nada (22-12: «darle con el dedo fuera para que se esconda»)
         const dedo = e.pointerType !== "mouse";
-        if (e.type === "pointerup" && movido < (dedo ? 12 : 6)) { const r = cv.getBoundingClientRect(); fijado = motor.quien((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr); if (fijado) seguir = fijado; }
+        if (e.type === "pointerup" && movido < (dedo ? 12 : 6)) { const r = cv.getBoundingClientRect(); fijado = motor.quien((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr); if (fijado) seguir = fijado;
+          cosaF = fijado ? null : motor.cosa(cam.x + ((e.clientX - r.left) * dpr - cv.width / 2) / cam.z, cam.y + ((e.clientY - r.top) * dpr - cv.height / 2) / cam.z); }
         if (dedo) raton = null; // el dedo no se queda «encima» como el ratón
         arr = null;
       }
@@ -243,7 +251,7 @@
       if (seguir) { let dx = seguir.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; cam.x += dx * Math.min(1, dt * 4); cam.y += (seguir.y - cam.y) * Math.min(1, dt * 4); }
       motor.dibujar(g, cam, cv.width, cv.height);
       const p = fijado || (raton && motor.quien(raton[0], raton[1]));
-      if (p && p._sx != null) mostrarFicha(p, p._sx, p._sy); else ficha.hidden = true;
+      if (p && p._sx != null) mostrarFicha(p, p._sx, p._sy); else if (cosaF && !fijado) mostrarCosa(); else ficha.hidden = true;
       cv.style.cursor = raton && motor.quien(raton[0], raton[1]) ? "pointer" : "grab";
       if ((mini_t += dt) > 0.15) { mini_t = 0; pintarMini(); }
       if (!mapa.hidden && (mapa_t += dt) > 0.1) { mapa_t = 0; pintarMapa(); }
