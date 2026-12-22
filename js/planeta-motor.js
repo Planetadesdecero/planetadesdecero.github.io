@@ -474,11 +474,36 @@
       }
       case "palacio": {
         if (TESORO > 0) { // 💰 el Tesoro Imperial: un cofre abierto y un montón de monedas que crece con los «me gusta»
-          const n = Math.min(60, 4 + Math.round(Math.sqrt(TESORO) * 5)), bx = 66, by = 12;
-          sombra(bx - 9, by, 20, 4); caja(bx - 8, by, 12, 6, 3, "#8a5a2b", "#6a4020"); r(bx - 8, by - 4, 12, 1, "#d4af37"); r(bx - 3, by - 5, 2, 3, "#ffd23f"); r(bx - 7, by - 9, 12, 2, "#ffd23f"); r(bx - 6, by - 10, 9, 1, "#fff0a0");
-          for (let k = 0; k < n; k++) { const a = hash3(k, 3, 150, 1), b = hash3(k, 4, 150, 1), fila = Math.floor(b * b * Math.min(7, 2 + n / 9)), ancho = 10 - fila * 1.2, cx = bx + 9 + Math.round((a - 0.5) * 2 * ancho), cy = by - fila;
-            r(cx, cy - 1, 2, 1, "#ffd23f"); r(cx, cy, 2, 1, "#b8860b"); if (k % 5 === 0) r(cx, cy - 1, 1, 1, "#fff6c0"); }
-          luz(bx + 6, by - 4, 14, "#ffd23f");
+          const bx = 70, by = 14, N = Math.sqrt(TESORO), W2 = 11, H2 = 9; // W2 = medio ancho del cofre, H2 = alto de la caja
+          const M1 = "#9a5f2e", M2 = "#7d4822", M3 = "#5c3216", BORDE = "#1c0f0a", HI = "#8d93a3", HO = "#4b4f5e", ORO = ["#7a4a08", "#c98a14", "#ffc933", "#fff3a8"];
+          const moneda = (a, b, q) => { r(a, b, 3, 2, ORO[1]); r(a, b, 2, 1, q ? ORO[3] : ORO[2]); r(a + 1, b + 1, 1, 1, ORO[2]); r(a, b + 2, 3, 1, ORO[0]); }; // de canto, con su grosor
+          sombra(bx - W2, by, W2 * 2 + 2, 6); g.fillStyle = "rgba(10,6,24,.35)"; g.fillRect(x + bx - W2 - 2, y + by, W2 * 2 + 5, 2);
+          // la tapa, abierta hacia atrás: canto curvo, forro granate y sus dos flejes
+          for (let k = 0; k < 9; k++) { const m = k > 6 ? (k - 6) * 2 : 0, w = (W2 - m) * 2, yy = by - H2 - 2 - k; r(bx - W2 + m - 1, yy, w + 2, 1, BORDE); r(bx - W2 + m, yy, w, 1, k > 6 ? M1 : k === 0 ? M3 : M2); if (k > 0 && k < 7) { r(bx - W2 + 2, yy, w - 4, 1, k > 4 ? "#4a0f1c" : "#7a1a2c"); if (k === 5) r(bx - W2 + 3, yy, w - 6, 1, "#8f2438"); } }
+          r(bx - W2 + 3, by - H2 - 11, W2 * 2 - 6, 1, BORDE);
+          for (const a of [-7, 5]) { r(bx + a, by - H2 - 10, 2, 9, HO); r(bx + a, by - H2 - 10, 1, 9, HI); }
+          // el oro que asoma por la boca: sube con las monedas
+          const alto = Math.min(6, 1 + Math.floor(N / 3));
+          for (let f = alto; f >= 0; f--) { const an = W2 - 1 - Math.round(f * 1.5); for (let a = -an; a < an - 1; a += 2) moneda(bx + a + (f % 2), by - H2 - 1 - f, hash3(a + 20, f, 151, 1) < 0.3); }
+          // la caja: cuatro tablas con veta, luz a la izquierda y sombra a la derecha
+          r(bx - W2 - 1, by - H2, W2 * 2 + 2, H2 + 1, BORDE);
+          for (let b = 0; b < H2; b++) { const junta = b % 3 === 2; r(bx - W2, by - H2 + b, W2 * 2, 1, junta ? M3 : b % 3 === 0 ? M1 : M2);
+            if (!junta) for (let a = 0; a < W2 * 2; a++) { const q = hash3(a >> 1, b, 152, 1); if (q < 0.16) r(bx - W2 + a, by - H2 + b, 1, 1, M3); else if (q > 0.9) r(bx - W2 + a, by - H2 + b, 1, 1, "#b87a42"); } }
+          g.fillStyle = "rgba(20,8,20,.28)"; g.fillRect(x + bx + 6, y + by - H2, W2 - 6, H2);
+          // herrajes: borde, dos flejes con remaches y cantoneras
+          r(bx - W2, by - H2, W2 * 2, 1, HI); r(bx - W2, by - H2 + 1, W2 * 2, 1, HO);
+          for (const a of [-7, 5]) { r(bx + a, by - H2, 2, H2, HO); r(bx + a, by - H2, 1, H2, HI); r(bx + a, by - 6, 1, 1, "#e6e9f2"); r(bx + a, by - 2, 1, 1, "#e6e9f2"); }
+          for (const a of [-W2, W2 - 2]) { r(bx + a, by - 2, 2, 2, HO); r(bx + a, by - 2, 1, 1, HI); }
+          // la cerradura
+          r(bx - 2, by - H2, 5, 5, BORDE); r(bx - 1, by - H2, 3, 4, ORO[1]); r(bx - 1, by - H2, 3, 1, ORO[3]); r(bx - 1, by - H2 + 1, 1, 3, ORO[2]); r(bx, by - H2 + 2, 1, 2, BORDE);
+          // las derramadas a la derecha: un montón que crece, de atrás a delante
+          const filas = Math.min(5, 1 + Math.floor(N / 5)), base = Math.min(9, 3 + Math.floor(N / 3));
+          g.fillStyle = "rgba(10,6,24,.3)"; g.fillRect(x + bx + W2, y + by + 2, base * 2 + 5, 2);
+          for (let f = filas - 1; f >= 0; f--) { const an = base - f * 2; for (let a = 0; a < an; a++) moneda(bx + W2 + f * 2 + a * 2 + (hash3(a, f, 153, 1) < 0.5 ? 1 : 0), by - f * 2, hash3(a, f, 154, 1) < 0.3); }
+          for (let k = 0; k < Math.min(9, 2 + Math.floor(N / 2)); k++) moneda(bx - W2 + Math.round(hash3(k, 5, 155, 1) * (W2 * 2 + 14)), by + 2 + Math.round(hash3(k, 6, 155, 1) * 3), k % 3 === 0); // sueltas por el suelo
+          if (TESORO >= 20) { r(bx - 5, by - H2 - alto - 1, 3, 3, BORDE); r(bx - 5, by - H2 - alto - 1, 2, 2, "#e0304a"); r(bx - 5, by - H2 - alto - 1, 1, 1, "#ffb0bc"); } // un rubí
+          if (TESORO >= 60) { r(bx + 4, by - H2 - alto - 1, 3, 3, BORDE); r(bx + 4, by - H2 - alto - 1, 2, 2, "#2f9be0"); r(bx + 4, by - H2 - alto - 1, 1, 1, "#c8f0ff"); } // un zafiro
+          luz(bx, by - H2 - 3, 16, "#ffc933");
         }
         // escalinata y plataforma
         sombra(-44, 8, 92, 10);
@@ -637,7 +662,7 @@
   const FUEGO = (a, b) => [a - 6, b - 8, a + 6, b + 1], OBJ_ = (a, b, w = 7, h = 18) => [a - w, b - h, a + w, b + 1];
   function solidosDe(id) {
     switch (id) {
-      case "palacio": return [[-50, -62, 52, 8], [-49, -22, -43, 8], [45, -22, 55, 8]];
+      case "palacio": return [[-50, -62, 52, 8], [-49, -22, -43, 8], [45, -22, 55, 8], ...(TESORO > 0 ? [[59, 2, 92, 17]] : [])]; // y el cofre del Tesoro
       case "dia": return [...[[-36, -14], [-12, -24], [14, -20], [38, -12], [-42, 12], [42, 14], [-20, 30], [22, 30]].map(([a, b]) => TIENDA(a, b)), [-10, -16, 10, 1], [-62, -8, -50, 1], [52, -10, 64, -1], FUEGO(0, 24), [59, -48, 70, 1]];
       case "puerto": return [CAJA(-26, 6, 52, 3, 8)];
       case "oasis": return [[-10, -1, 10, 8], OBJ_(-14, -2, 6, 22), OBJ_(16, 2, 6, 22)];
