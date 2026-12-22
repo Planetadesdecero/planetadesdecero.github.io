@@ -1423,7 +1423,7 @@
     function invasion() {
       const I = estado.invasion; if (!I) return null;
       const n = I.vecinos ?? (estado.habitantes || []).filter((h) => h && h.nombre).length, base = { n, meta: I.meta, fuerza: Math.min(1, n / I.meta), k: 31 };
-      if (hora != null) { const f = (I.video || []).find((q) => reloj >= q.a && reloj < q.b); return f ? { ...base, fase: f.fase, naves: 9, u: (f.u0 ?? 0) + ((f.u1 ?? 1) - (f.u0 ?? 0)) * (reloj - f.a) / (f.b - f.a) } : null; }
+      if (hora != null) { const f = (I.video || []).find((q) => reloj >= q.a && reloj < q.b); return f ? { ...base, fase: f.fase, avance: f.avance, naves: 9, u: (f.u0 ?? 0) + ((f.u1 ?? 1) - (f.u0 ?? 0)) * (reloj - f.a) / (f.b - f.a) } : null; }
       const ms = Date.now(); if (ms - cacheInv.t < 250 && ms >= cacheInv.t) return cacheInv.v;
       const t0 = Date.parse(I.desde), t1 = Date.parse(I.fin), t2 = Date.parse(I.batalla), t3 = t2 + 24 * 60e3, t4 = t1 + 864e5, gana = n >= I.meta; let v = null;
       const naves = Math.min(9, 2 + Math.floor((ms - t0) / 864e5)); // cada día aterriza una más
@@ -1702,9 +1702,9 @@
       gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), usuario: h ? String(h.usuario || "").replace(/^@/, "").toLowerCase() : null, red: h?.red || (h ? "instagram" : null), youtube: h?.youtube || null, rango: h?.rango || 0, rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas || tareasCasa, gorro: OF?.gorro, ...(OF?.frases ? { frases: OF.frases } : {}), pal, x: casa[0], y: casa[1], casa, cama: suya ? [suya.x - 1, suya.y + 1] : null, dentro: suya?.tipo === "cabana", radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && (h?.rango || 0) < 3 && rr() < 0.2 });
     }
     // lo que rompen los bichos: las 2 construcciones más cercanas a la plaza atacada; y quién cae herido y quién cura
-    let caidas = null; // en la invasión: tantas como falte para la meta (hasta 14), repartidas por la ciudad
+    let caidas = null; // en la invasión: 5 como mucho (el creador, 22-12: «que no sea para tanto, pero que pinte que sí»); los avances en vídeo enseñan 14
     const rotasDe = (lugar) => { const V = invasion();
-      if (V && (V.fase === "batalla" || V.fase === "reparar")) { const n = Math.ceil((1 - V.fuerza) * 14); if (caidas?.n !== n) { const P0 = LUGARES.palacio; caidas = { n, l: obras.filter((o) => !/muro|cimientos/.test(o.tipo) && Math.hypot(distX(o.x, P0.x, PW), o.y - P0.y) < 330).map((o, i) => [hash3(i, 31, 12, semilla), o]).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]) }; } return caidas.l; }
+      if (V && (V.fase === "batalla" || V.fase === "reparar")) { const n = Math.ceil((1 - V.fuerza) * (V.avance ? 14 : 5)); if (caidas?.n !== n) { const P0 = LUGARES.palacio; caidas = { n, l: obras.filter((o) => !/muro|cimientos/.test(o.tipo) && Math.hypot(distX(o.x, P0.x, PW), o.y - P0.y) < 330).map((o, i) => [hash3(i, 31, 12, semilla), o]).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]) }; } return caidas.l; }
       const L = LUGARES[lugar]; return obras.filter((o) => o.auto).sort((a, b) => Math.hypot(distX(a.x, L.x, PW), a.y - L.y) - Math.hypot(distX(b.x, L.x, PW), b.y - L.y)).slice(0, 2); };
     // los aliens entrenan de 9 a 21: los 3 primeros disparan a muñecos del Emperador y el resto desfila delante de las naves
     const BLANCO = (k) => [30 - k * 4, 78 + k * 19], TIRADOR = (k) => [-44 + k * 4, 78 + k * 19];
