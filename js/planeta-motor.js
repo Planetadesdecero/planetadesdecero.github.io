@@ -1170,6 +1170,7 @@
     curandero: { lugar: "oasis", tareas: [["recoge hierbas", "🌿"], ["prepara un ungüento", "🧴"], ["cura a un trotador", "🩹"]] },
     herrero: { lugar: "dia", tareas: [["forja una espada", "🔨"], ["aviva la fragua", "🔥"]] },
     lenador: { lugar: "noche", tareas: [["afila el hacha", "🪓"], ["apila troncos", "🪵"], ["elige un árbol", "🌲"], ["planta un arbolito", "🌱"]], frases: ["Por cada árbol, planto otro", "¡Árbol vaaa!", "Buena madera, esta"] },
+    esteticista: { lugar: "palacio", radio: 50, tareas: [["prepara una mascarilla de barro", "🧖"], ["pinta uñas de colores", "💅"], ["corta el pelo", "✂️"], ["mezcla cremas del oasis", "🧴"]], frases: ["¡Siguiente!", "Esa capa pide un cambio", "El Emperador viene los martes", "Un poco de brillo y listo"] },
     domador: { lugar: "oasis", tareas: [["amansa a un trotador", "🪢"], ["da de comer a un animal", "🥕"], ["enseña un truco", "🎪"], ["cepilla a un trotador", "🧽"]], frases: ["Con calma, bonito…", "No muerde. Creo.", "¡Buen chico!"] },
     cazador: { lugar: "pantano", tareas: [["sigue un rastro", "🏹"], ["espera escondido", "🌾"]] },
     cientifico: { lugar: "cristal", tareas: [["analiza un cristal", "🔬"], ["apunta datos", "📋"], ["mezcla líquidos", "🧪"]] },
