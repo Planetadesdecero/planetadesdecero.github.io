@@ -1,4 +1,4 @@
-// «Busca tu habitante» (solo en la web pública del planeta): escribe tu @ y sale tu carnet de habitante, una imagen
+// «Busca a tu personaje» (solo en la web pública del planeta): escribe tu @ y sale tu carnet de habitante, una imagen
 // vertical para historias con tu personaje en pixel art, tu rango, tu oficio, dónde vives y desde qué día. Se puede
 // compartir (en el móvil abre el menú de compartir: historias de Instagram, WhatsApp…) o descargar.
 // Enlace directo: planetadesdecero.github.io/?yo=<usuario>
@@ -102,7 +102,7 @@
     document.body.appendChild(f); return f;
   }
   function pedir(valor = "", aviso = "") {
-    const f = ventana(`<h2>🔎 Busca tu habitante</h2><p>Escribe tu usuario de Instagram o YouTube y te sale tu carnet para compartirlo.</p>
+    const f = ventana(`<h2>🔎 Busca a tu personaje</h2><p>Escribe tu usuario de Instagram o YouTube y te sale tu carnet para compartirlo.</p>
       <form class="cn-fila"><input name="u" placeholder="@tu_usuario" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(valor)}"><button class="cn-bt">Buscar</button></form>
       ${aviso}`);
     const i = f.querySelector("input"); i.focus();
@@ -138,7 +138,7 @@
 
   // botón en la cabecera y enlace directo ?yo=usuario
   const cab = document.querySelector(".cab"), ig = cab?.querySelector("a");
-  if (cab) { const b = document.createElement("button"); b.className = "bt-busca"; b.textContent = "🔎 Busca tu habitante"; b.addEventListener("click", () => pedir()); cab.insertBefore(b, ig); }
+  if (cab) { const b = document.createElement("button"); b.className = "bt-busca"; b.textContent = "🔎 Busca a tu personaje"; b.addEventListener("click", () => pedir()); cab.insertBefore(b, ig); }
   const yo = new URLSearchParams(location.search).get("yo"); if (yo) buscar(yo);
   window.Carnet = { buscar, carnet: async (u) => { await cargar(); const p = motor.gente.find((x) => x.apuntado && limpio(x.nombre) === limpio(u)); return p && carnet(p); } };
 })();

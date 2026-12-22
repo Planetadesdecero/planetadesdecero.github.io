@@ -312,12 +312,14 @@
   // Edificios de cada lugar, con volumen: cara delantera, tejado claro arriba, lado derecho en sombra y sombra en el suelo.
   // De campamento a imperio: con los habitantes apuntados, las tiendas de los dos campamentos pasan a casas de madera (10),
   // pueblo de piedra con plaza empedrada (30), villa con torre del reloj (75) y ciudad amurallada (150). crear() lo fija.
-  let NIVEL_PUEBLO = 0; const nivelPueblo = (n) => (n >= 300 ? 5 : n >= 150 ? 4 : n >= 75 ? 3 : n >= 30 ? 2 : n >= 10 ? 1 : 0);
+  let NIVEL_PUEBLO = 0; const nivelPueblo = (n) => (n >= 700 ? 5 : n >= 300 ? 4 : n >= 120 ? 3 : n >= 30 ? 2 : n >= 10 ? 1 : 0); // (22-12-2026: espaciadas, que con 48 al día se gastaban en una semana)
+  // entre época y época el palacio también crece: un escalón cada 15 vecinos (30 desde la época 3, 60 en la última), hasta 6 por época
+  let PISOS = 0; const pisosPalacio = (n) => { const E = nivelPueblo(n), [desde, cada] = [[0, 99], [10, 5], [30, 15], [120, 30], [300, 65], [700, 100]][E]; return Math.min(6, Math.floor((n - desde) / cada)); };
   // Las eras (22-12, el creador: «la idea es que acabe siendo un imperio futurista»): 2 pueblo de piedra (30), 3 industria (75),
   // 4 ciudad de neón (150), 5 imperio espacial (300). Cambian casas, calles, muralla, palacio y transporte; lo votado se queda.
   const NEONES = ["#5af0ff", "#ff5ad8", "#9b7bff", "#ffd23f", "#5affa8"];
   let TESORO = 0; // monedas del Tesoro Imperial (likes): el montón junto al palacio (crear() lo fija)
-  let ALIEN_FASE = 1; // la base alien crece un paso cada día real desde su llegada (crear() la fija)
+  let ALIEN_FASE = 1, ALIEN_OBRA = 0; // la base alien crece un paso cada día real desde su llegada (crear() la fija)
   const faseAlien = (estado, hora) => { const d0 = Date.parse((estado.aliens_desde || "2026-12-22") + "T00:00:00"); return Math.max(1, Math.floor((Date.now() - d0) / 864e5) + 1); };
   // un tramo de muralla de H px de alto: cara de sillares con contrafuertes, saeteras y zócalo, pasillo de ronda arriba y almenas por los
   // dos lados. Lo usan los tramos hechos (en el mapa) y el que se está levantando (alt = lo que lleva; entero = ya con almenas).
@@ -473,19 +475,20 @@
         esfera(g, x - 44, y + 12, 24, 7, "#9aa4b8", 121, { mitad: false }); esfera(g, x - 46, y + 6, 10, 8, "#7ae8c8", 122, { mitad: true }); r(-50, 4, 3, 2, "#ffffff");
         for (let i = 0; i < 6; i++) { r(-64 + i * 8, 13, 2, 2, i % 2 ? "#ffd23f" : "#5fe8ff"); luz(-63 + i * 8, 14, 5, i % 2 ? "#ffd23f" : "#5fe8ff"); }
         for (const [a, b] of [[22, 26], [40, 18]]) { esfera(g, x + a, y + b, 7, 6, "#c8d0e0", 123 + a, { mitad: true }); r(a - 1, b - 3, 3, 3, "#1a2030"); r(a, b - 2, 1, 1, "#5fe8ff"); } // cápsulas
-        if (F >= 2) { esfera(g, x + 8, y - 26, 20, 15, "#b8f0d8", 125, { mitad: true }); for (let k = -2; k <= 2; k++) r(8 + k * 7, -38 + Math.abs(k) * 3, 1, 11 - Math.abs(k) * 2, "#e8fff4"); r(5, -32, 6, 6, "#1a3a3a"); r(6, -31, 4, 5, "#5fe8c8"); luz(8, -30, 14, "#5fe8c8"); }
-        else and(-4, -26, 24, 16);
-        if (F >= 3) { cilindro(g, x + 62, y - 44, 2, 44, "#9aa4b8"); esfera(g, x + 62, y - 44, 9, 5, "#d8e0ec", 126, { mitad: true }); r(61, -50, 3, 3, "#ff4a5a"); luz(62, -49, 10, "#ff4a5a"); }
-        else if (F === 2) and(56, 0, 12, 30);
-        if (F >= 4) { esfera(g, x - 22, y - 40, 13, 10, "#b8f0d8", 127, { mitad: true }); r(-9, -42, 16, 4, "#9aa4b8"); r(-9, -42, 16, 1, "#d8e0ec"); r(-28, -46, 4, 4, "#5fe8c8"); luz(-22, -44, 10, "#5fe8c8"); }
-        else if (F === 3) and(-34, -40, 22, 14);
-        if (F >= 5) { caja(62, 36, 18, 10, 4, "#5a6478"); esfera(g, x + 71, y + 22, 5, 5, "#5fe8ff", 128); luz(71, 22, 20, "#5fe8ff"); for (let i = 0; i < 4; i++) r(63 + i * 4, 30, 2, 1, "#ffd23f"); }
-        else if (F === 4) and(62, 36, 18, 14);
-        if (F >= 6) { prisma(g, x - 74, y - 20, 8, 46, "#7affd8"); prisma(g, x - 66, y - 18, 5, 28, "#7affd8"); luz(-72, -50, 18, "#7affd8"); }
-        else if (F === 5) and(-80, -20, 16, 40);
-        if (F >= 7) for (const [a, b] of [[-90, 40], [86, -10], [-10, 64]]) { cilindro(g, x + a, y + b - 10, 2, 10, "#9aa4b8"); r(a - 1, b - 12, 4, 2, "#5fe87a"); luz(a, b - 11, 8, "#5fe87a"); } // balizas
-        if (F >= 8) { esfera(g, x + 4, y + 66, 22, 7, "#3a4256", 129, { mitad: false }); for (let k = 0; k < 10; k++) { const a = (k / 10) * 6.283; r(4 + Math.cos(a) * 20, 66 + Math.sin(a) * 6, 2, 1, "#5fe8ff"); } r(-2, 64, 12, 1, "#ffd23f"); r(3, 61, 1, 7, "#ffd23f"); }
-        else if (F === 7) and(-14, 70, 34, 6);
+        // cada pieza se levanta a lo largo del día (ALIEN_OBRA, 0–1): crece de abajo arriba dentro de su andamio, no de golpe a medianoche
+        const PZ = {
+          2: [-38, -26, () => { esfera(g, x + 8, y - 26, 20, 15, "#b8f0d8", 125, { mitad: true }); for (let k = -2; k <= 2; k++) r(8 + k * 7, -38 + Math.abs(k) * 3, 1, 11 - Math.abs(k) * 2, "#e8fff4"); r(5, -32, 6, 6, "#1a3a3a"); r(6, -31, 4, 5, "#5fe8c8"); luz(8, -30, 14, "#5fe8c8"); }],
+          3: [-46, 0, () => { cilindro(g, x + 62, y - 44, 2, 44, "#9aa4b8"); esfera(g, x + 62, y - 44, 9, 5, "#d8e0ec", 126, { mitad: true }); r(61, -50, 3, 3, "#ff4a5a"); luz(62, -49, 10, "#ff4a5a"); }],
+          4: [-50, -30, () => { esfera(g, x - 22, y - 40, 13, 10, "#b8f0d8", 127, { mitad: true }); r(-9, -42, 16, 4, "#9aa4b8"); r(-9, -42, 16, 1, "#d8e0ec"); r(-28, -46, 4, 4, "#5fe8c8"); luz(-22, -44, 10, "#5fe8c8"); }],
+          5: [14, 37, () => { caja(62, 36, 18, 10, 4, "#5a6478"); esfera(g, x + 71, y + 22, 5, 5, "#5fe8ff", 128); luz(71, 22, 20, "#5fe8ff"); for (let i = 0; i < 4; i++) r(63 + i * 4, 30, 2, 1, "#ffd23f"); }],
+          6: [-72, -18, () => { prisma(g, x - 74, y - 20, 8, 46, "#7affd8"); prisma(g, x - 66, y - 18, 5, 28, "#7affd8"); luz(-72, -50, 18, "#7affd8"); }],
+          7: [28, 66, () => { for (const [a, b] of [[-90, 40], [86, -10], [-10, 64]]) { cilindro(g, x + a, y + b - 10, 2, 10, "#9aa4b8"); r(a - 1, b - 12, 4, 2, "#5fe87a"); luz(a, b - 11, 8, "#5fe87a"); } }],
+          8: [56, 74, () => { esfera(g, x + 4, y + 66, 22, 7, "#3a4256", 129, { mitad: false }); for (let k = 0; k < 10; k++) { const a = (k / 10) * 6.283; r(4 + Math.cos(a) * 20, 66 + Math.sin(a) * 6, 2, 1, "#5fe8ff"); } r(-2, 64, 12, 1, "#ffd23f"); r(3, 61, 1, 7, "#ffd23f"); }],
+        };
+        for (let k = 2; k <= 8 && k <= F; k++) PZ[k][2]();
+        if (PZ[F + 1]) { const [b0, b1, pinta] = PZ[F + 1], h = Math.round((b1 - b0) * ALIEN_OBRA);
+          ({ 2: () => and(-4, -26, 24, 16), 3: () => and(56, 0, 12, 30), 4: () => and(-34, -40, 22, 14), 5: () => and(62, 36, 18, 14), 6: () => and(-80, -20, 16, 40), 8: () => and(-14, 70, 34, 6) })[F + 1]?.();
+          if (h > 0) { g.save(); g.beginPath(); g.rect(x - 130, y + b1 - h, 260, h + 1); g.clip(); pinta(); g.restore(); } }
         break;
       }
       // ── fábricas: entrada por la izquierda (llega la cinta), salida por su cinta de la derecha al montón ──
@@ -573,6 +576,7 @@
         caja(-44, 8, 88, 6, 4, "#4a3f6a", "#6a5a8f");
         for (let i = 0; i < 3; i++) caja(-10 + i * 1, 14 + i * 2, 20 - i * 2, 2, 1, "#5a4a8a");
         // el palacio crece por detrás con las eras; por delante, la fachada de cada era (abajo). Mitad día, mitad noche
+        const ALZA = NIVEL_PUEBLO >= 5 ? Math.min(2, PISOS) * 4 : NIVEL_PUEBLO >= 2 ? PISOS * 4 : 0; y -= ALZA; // las torres y el torreón, más altos (la fachada tapa por dónde han crecido)
         { const E = NIVEL_PUEBLO, cri = (dx, dy, w, h, c, a, b, paso = 3) => { for (let j = 0; j * 4 < h - 4; j++) for (let i = 0; i * paso < w - 3; i++) { const v = hash3(dx + i, j, 160, 1); r(dx + 2 + i * paso, dy - h + 2 + j * 4, paso - 1, 2, v < 0.25 ? c : v < 0.7 ? a : b); } };
           if (E === 2 || E === 3) { // pueblo: torreón partido en dos y cuatro torres de piedra; en la industria, con chapa, chimeneas, reloj y focos
             for (const [a, w, h, c, tj, v] of [[-46, 11, 50, "#d9cdb0", "#d4af37", "#7ad7ff"], [-33, 10, 66, "#efe6cf", "#d4af37", "#7ad7ff"], [23, 10, 66, "#3d2f6b", "#8a5ac0", "#c06bff"], [35, 11, 50, "#33285a", "#6a3fa0", "#c06bff"]]) {
@@ -596,6 +600,8 @@
             const aro = (a, b, rx, ry, c) => { for (let k = 0; k < rx * 8; k++) { const q = k / (rx * 8) * 6.283, yy = Math.sin(q) * ry; if (yy < 0 && Math.abs(Math.cos(q)) < 0.3) continue; r(Math.round(a + Math.cos(q) * rx), Math.round(b + yy), 1, 1, c); } };
             for (const [a, h, w, n2] of [[-46, 60, 14, "#5af0ff"], [46, 60, 14, "#ff9ae8"], [-29, 92, 16, "#5af0ff"], [29, 92, 16, "#ff9ae8"]]) { const b = aguja(a, h, w, n2); aro(a, b + 8, w * 0.7, 3, n2); }
             const b = aguja(0, 112, 30, "#aef8ff"); aro(0, b + 34, 26, 7, "#ffd23f"); aro(0, b + 35, 26, 7, "#fff3a8"); aro(0, b + 16, 18, 5, "#5af0ff"); luz(0, -90, 60, "#5af0ff"); luz(0, b + 30, 50, "#ffd23f"); } }
+        if (ALZA) { const [f0, c1, c2] = NIVEL_PUEBLO >= 5 ? [-6, "#dbe4f4", "#c3cfe6"] : NIVEL_PUEBLO === 4 ? [-10, "#1c4a72", "#43206a"] : [-18, "#efe6cf", "#3a2f60"]; r(-17, f0, 17, ALZA, c1); r(0, f0, 17, ALZA, c2); for (let k = 2; k < ALZA; k += 6) { r(-17, f0 + k, 17, 1, tonos(c1)[1]); r(0, f0 + k, 17, 1, tonos(c2)[1]); } } // el muro nuevo por debajo
+        y += ALZA;
         if (NIVEL_PUEBLO >= 2) { // (23-12, el creador: «se ve el palacio inicial todo el rato») en cada era la fachada también es nueva
           const E = NIVEL_PUEBLO, sillar = (dx, w, h, c) => { for (let j = 3; j < h; j += 4) for (let i = (j >> 2) % 2 ? 0 : 3; i < w - 3; i += 7) r(dx + i, 2 - j, 5, 1, c); };
           if (E === 2) { // castillo: lienzo de sillares, bastiones redondos, torres gemelas y rastrillo
@@ -659,6 +665,14 @@
         r(-3, 2, 6, 24, "#9a1c30"); r(-3, 2, 1, 24, "#d4af37"); r(2, 2, 1, 24, "#d4af37"); for (let k = 4; k < 26; k += 4) r(-2, k, 4, 1, "#b8283f");
         [[-30, 18], [30, 18]].forEach(([a, b]) => { cilindro(g, x + a - 4, y + b - 3, 8, 4, "#8a7a6a"); esfera(g, x + a, y + b - 7, 5, 5, "#3f8f4a", 4); r(a - 1, b - 11, 2, 1, "#8fdc7a"); });
         farol(-14, 24); farol(14, 24);
+        if (NIVEL_PUEBLO >= 1) { // lo que se va añadiendo en cada escalón (PISOS): parterres, guirnaldas, pebeteros, estatuas y vidriera
+          const cl = [["#ffd23f", "#5fc8ff"], ["#ff6fa8", "#c06bff"]];
+          if (PISOS >= 1) for (const [a, q] of [[-49, 0], [38, 1]]) { r(a, 16, 12, 5, "#4a3a2a"); r(a, 16, 12, 1, "#7a6a5a"); for (let k = 0; k < 10; k++) { const h = 1 + ((k * 7) % 3); r(a + 1 + k, 18 - h, 1, h, "#3f8f4a"); r(a + 1 + k, 17 - h, 1, 1, k % 3 ? cl[q][k % 2] : "#ffffff"); } }
+          if (PISOS >= 2) for (const d of [-1, 1]) for (let k = 0; k <= 26; k++) { const yy = -34 + Math.round(Math.sin((k / 26) * Math.PI) * 6); r(d * (18 + k), yy, 1, 1, "#2a2038"); if (k % 4 === 2) { r(d * (18 + k) - 1, yy + 1, 3, 2, ["#ff4a5a", "#ffd23f", "#5fc8ff"][(k >> 2) % 3]); r(d * (18 + k), yy + 3, 1, 1, ["#c42a3f", "#c9a23a", "#3a88c8"][(k >> 2) % 3]); } }
+          if (PISOS >= 3) for (const a of [-22, 19]) { r(a, 10, 4, 8, "#8a8a9a"); r(a, 10, 1, 8, "#c8c8d8"); r(a - 1, 9, 6, 2, "#c9a23a"); r(a, 5, 4, 4, "#ff7a2a"); r(a + 1, 3, 2, 4, "#ffd23f"); r(a + 1, 6, 2, 2, "#fff3c0"); luz(a + 2, 5, 16, "#ff9a3a"); }
+          if (PISOS >= 4) for (const [a, m] of [[-42, "#d4af37"], [38, "#b8a8e8"]]) { r(a, 4, 6, 5, "#6a5a8f"); r(a, 4, 6, 1, "#9a8ac0"); r(a + 1, -5, 4, 9, m); r(a + 1, -5, 1, 9, "#ffffff"); r(a + 2, -8, 2, 3, m); r(a + (a < 0 ? 5 : 0), -9, 1, 13, "#e8e8f0"); r(a + 1, 1, 4, 1, "#5a4a2a"); }
+          if (PISOS >= 5) { for (let k = 0; k < 24; k++) { const q = (k / 24) * 6.283; r(Math.round(Math.cos(q) * 7), -50 + Math.round(Math.sin(q) * 7), 1, 1, "#d4af37"); } for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (i * i + j * j < 30) r(i, -50 + j, 1, 1, i * j === 0 ? "#fff3c0" : ["#ff5f7a", "#5fc8ff", "#ffd23f", "#9b6bff"][(i > 0 ? 1 : 0) + (j > 0 ? 2 : 0)]); luz(0, -50, 24, "#ffe08a"); } // rosetón
+        }
         if (NIVEL_PUEBLO < 2) {luz(-22, -58, 14, "#ffd23f"); luz(22, -60, 22, "#9b6bff"); luz(0, -30, 12, "#ff4a5a"); }
         for (let i = -3; i <= 3; i++) r(i * 10 - 4, 26, 8, 1, "#5a4a8a");
         break;
@@ -783,12 +797,12 @@
       case "faro": return [[-8, -54, 8, 1]];
       case "nave_varada": return [[-33, -16, 44, 9]];
       case "aliens": { const F = ALIEN_FASE, R = [[-68, 4, -20, 19], [15, 20, 29, 27], [33, 12, 47, 19]]; // la nave estrellada y las cápsulas; lo demás según lo que ya han levantado
-        if (F >= 2) R.push([-12, -33, 28, -24]); else R.push([-4, -30, 20, -25]);
-        if (F >= 3) R.push([59, -3, 66, 1]);
-        if (F >= 4) R.push([-35, -47, -9, -38]);
-        if (F >= 5) R.push([60, 25, 84, 37]); else if (F === 4) R.push([62, 30, 80, 37]);
-        if (F >= 6) R.push([-82, -27, -61, -18]);
-        if (F >= 7) for (const [a, b] of [[-90, 40], [86, -10], [-10, 64]]) R.push([a - 2, b - 3, a + 3, b + 1]);
+        if (F >= 1) R.push([-12, -33, 28, -24]);
+        if (F >= 2) R.push([59, -3, 66, 1]);
+        if (F >= 3) R.push([-35, -47, -9, -38]);
+        if (F >= 4) R.push([60, 25, 84, 37]);
+        if (F >= 5) R.push([-82, -27, -61, -18]);
+        if (F >= 6) for (const [a, b] of [[-90, 40], [86, -10], [-10, 64]]) R.push([a - 2, b - 3, a + 3, b + 1]);
         return R; }
       case "invernadero": return [[-16, -15, 16, 3]];
       case "forja": return [CAJA(-12, 0, 24, 13, 5), [13, -4, 22, 2]];
@@ -1388,7 +1402,7 @@
   }
 
   function crear({ estado = {}, semilla = 20261220, hora = null } = {}) {
-    const fijar = () => { ALIEN_FASE = faseAlien(estado, hora); TESORO = Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); NIVEL_PUEBLO = nivelPueblo((estado.habitantes || []).filter((h) => h && h.nombre).length); }; fijar(); // de cada planeta: puede haber varios a la vez (el vídeo de las eras)
+    const fijar = () => { ALIEN_FASE = faseAlien(estado, hora); { const h = new Date(); ALIEN_OBRA = Math.floor((h.getHours() + h.getMinutes() / 60) / 2) / 12; } TESORO = Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); { const nV = (estado.habitantes || []).filter((h) => h && h.nombre).length; NIVEL_PUEBLO = nivelPueblo(nV); PISOS = pisosPalacio(nV); } }; fijar(); // de cada planeta: puede haber varios a la vez (el vídeo de las eras)
     // ── la vida lenta: el planeta sigue la hora de verdad (hora fija en los vídeos, para que salgan siempre igual) ──
     // Duermen de 0 a 7, desayunan, trabajan, comen juntos a las 14, vuelven al trabajo y a las 21 hay fiesta en la plaza.
     // Lo votado se construye poco a poco durante las 20 h siguientes al turno, la leña se amontona durante el día y las
