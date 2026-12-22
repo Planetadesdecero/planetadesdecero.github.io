@@ -69,7 +69,7 @@
    "usuario": "adayenkk_23",
    "dia": 2,
    "oficio": "mercenario",
-   "rol": "Mercenario"
+   "rol": "Mercenaria"
   },
   {
    "nombre": "@grande_xd_5",
@@ -690,6 +690,11 @@
   "el_cabreee": {
    "oficio": "comerciante",
    "rol": "Comerciante (guiño, guiño)"
+  },
+  "adayenkk_23": {
+   "mujer": true,
+   "oficio": "mercenario",
+   "rol": "Mercenaria"
   }
  }
 }
