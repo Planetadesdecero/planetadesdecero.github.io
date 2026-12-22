@@ -19,7 +19,10 @@
   {
    "nombre": "@unaiva",
    "usuario": "unaiva",
-   "dia": 2
+   "dia": 2,
+   "oficio": "nigromante",
+   "rol": "Nigromante",
+   "rango": 2
   },
   {
    "nombre": "@aprendecondatazos",
@@ -157,6 +160,10 @@
   "grande_xd_5": {
    "oficio": "herrero",
    "rol": "Herrero"
+  },
+  "unaiva": {
+   "oficio": "nigromante",
+   "rol": "Nigromante"
   }
  }
 }
