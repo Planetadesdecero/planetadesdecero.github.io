@@ -1179,6 +1179,7 @@
     herrero: { lugar: "dia", tareas: [["forja una espada", "🔨"], ["aviva la fragua", "🔥"]] },
     lenador: { lugar: "noche", tareas: [["afila el hacha", "🪓"], ["apila troncos", "🪵"], ["elige un árbol", "🌲"], ["planta un arbolito", "🌱"]], frases: ["Por cada árbol, planto otro", "¡Árbol vaaa!", "Buena madera, esta"] },
     esteticista: { lugar: "palacio", radio: 50, tareas: [["prepara una mascarilla de barro", "🧖"], ["pinta uñas de colores", "💅"], ["corta el pelo", "✂️"], ["mezcla cremas del oasis", "🧴"]], frases: ["¡Siguiente!", "Esa capa pide un cambio", "El Emperador viene los martes", "Un poco de brillo y listo"] },
+    futbolista: { lugar: "palacio", radio: 60, gorro: "futbolista", tareas: [["da toques al balón", "⚽"], ["ensaya un penalti", "🥅"], ["corre para calentar", "👟"], ["firma un balón", "✍️"]], frases: ["¿Quién se apunta a un partido?", "¡Goool!", "Hoy, doble entreno", "El Emperador va de portero"] },
     domador: { lugar: "oasis", tareas: [["amansa a un trotador", "🪢"], ["da de comer a un animal", "🥕"], ["enseña un truco", "🎪"], ["cepilla a un trotador", "🧽"]], frases: ["Con calma, bonito…", "No muerde. Creo.", "¡Buen chico!"] },
     cazador: { lugar: "pantano", tareas: [["sigue un rastro", "🏹"], ["espera escondido", "🌾"]] },
     cientifico: { lugar: "cristal", tareas: [["analiza un cristal", "🔬"], ["apunta datos", "📋"], ["mezcla líquidos", "🧪"]] },
@@ -1369,6 +1370,19 @@
       nave0: [pixelSprite(20, 8, (R) => { R(2, 3, 15, 4, "#d9d9e3"); R(4, 2, 10, 1, "#e8e8f0"); R(15, 4, 3, 2, "#c9c9d3"); R(18, 5, 1, 1, "#9a9aa8"); R(8, 0, 5, 3, "#5fc8ff"); R(9, 0, 2, 1, "!#e0ffff"); R(0, 4, 2, 2, "!#ff7a3a"); R(5, 7, 8, 1, "#8a8a98"); R(3, 5, 12, 1, "#ff4a5a"); })],
       nave1: [pixelSprite(26, 10, (R) => { R(3, 3, 19, 6, "#c9a94a"); R(5, 1, 12, 2, "#e8d48a"); R(22, 4, 3, 4, "#b8983a"); R(7, 4, 2, 2, "!#7ad7ff"); R(11, 4, 2, 2, "!#7ad7ff"); R(15, 4, 2, 2, "!#7ad7ff"); R(0, 4, 3, 4, "!#ffb23f"); R(6, 9, 12, 1, "#8a6a2a"); R(19, 2, 2, 1, "#e8d48a"); })],
       ovni: [pixelSprite(22, 9, (R) => { R(1, 4, 20, 3, "#b8bcc8"); R(3, 3, 16, 1, "#d8dce8"); R(4, 7, 14, 1, "#8a8e9a"); R(7, 0, 8, 3, "#7ae8c8"); R(8, 0, 3, 1, "!#e0fff6"); R(9, 2, 4, 1, "#5ac8a8"); })],
+      // el transbordador imperial: para los días en que llega mucha gente
+      transbordador: [pixelSprite(64, 26, (R) => {
+        R(20, 3, 24, 4, "#8f84c8"); R(22, 2, 20, 1, "#b8aee8"); R(24, 0, 16, 2, "#c9a23a"); R(26, 0, 12, 1, "#ffe08a"); // puente de mando con remate dorado
+        for (let i = 0; i < 6; i++) R(23 + i * 3, 4, 2, 2, i % 3 ? "!#7ad7ff" : "!#e0fff6");
+        R(8, 7, 48, 2, "#e8e8f4"); R(4, 9, 56, 4, "#cfd0e2"); R(2, 13, 60, 4, "#a9abc6"); R(5, 17, 54, 3, "#7f81a2"); R(12, 20, 40, 2, "#5c5e80"); // casco redondeado, de luz a sombra
+        R(2, 12, 60, 1, "#c9a23a"); R(2, 17, 57, 1, "#8a6a2a"); // cenefas doradas
+        for (let i = 0; i < 11; i++) { R(6 + i * 5, 9, 1, 3, "#b4b5cc"); R(6 + i * 5, 13, 1, 4, "#9092b0"); R(6 + i * 5, 18, 1, 2, "#6a6c8e"); } // planchas
+        for (let i = 0; i < 27; i++) R(5 + i * 2 + ((i * 7) % 2), 10 + ((i * 5) % 9), 1, 1, i % 3 ? "#8d8fae" : "#f2f2fb"); // remaches y arañazos
+        for (let i = 0; i < 14; i++) { R(5 + i * 4, 13, 2, 3, "#3a3658"); R(5 + i * 4, 14, 2, 2, i % 4 === 2 ? "!#ffb23f" : "!#ffe9a0"); } // ventanas encendidas
+        R(28, 8, 8, 4, "#b8324a"); R(29, 8, 6, 3, "#e04a5e"); R(31, 9, 2, 2, "!#ffd23f"); // escudo imperial
+        R(0, 10, 3, 6, "#6a6c8c"); R(61, 10, 3, 6, "#6a6c8c"); R(0, 9, 3, 1, "#c9a23a"); R(61, 9, 3, 1, "#c9a23a"); // motores a los lados
+        for (const x of [0, 61]) { R(x, 16, 3, 2, "!#7affd8"); R(x + 1, 18, 1, 2, "!#e0fff6"); }
+        R(22, 22, 20, 1, "#3a3658"); R(24, 22, 16, 1, "!#7affd8"); }) ], // compuerta
     });
     return SPR_F;
   }
@@ -1946,7 +1960,7 @@
     const POR_LUGAR = {}; for (const p of gente) POR_LUGAR[p.lugar] = (POR_LUGAR[p.lugar] || 0) + 1;
     { const porNombre = new Map((estado.habitantes || []).filter((h) => h && h.trabajo && TRABAJO[h.trabajo.oficio]).map((h) => [h.nombre, h.trabajo]));
       const pide = estado.aspecto || {}; // lo que el creador pide para alguien (careta…), por su @ sin arroba
-      for (const h of estado.habitantes || []) { const P2 = h && (pide[String(h.usuario || h.nombre || "").replace(/^@/, "").toLowerCase()] || {}), A2 = h && { careta: h.careta || P2.careta, mujer: h.mujer || P2.mujer }; if (!A2 || (!A2.careta && !A2.mujer)) continue; const q = gente.find((g) => g.apuntado && g.nombre === h.nombre); if (q) Object.assign(q, A2); }
+      for (const h of estado.habitantes || []) { const P2 = h && (pide[String(h.usuario || h.nombre || "").replace(/^@/, "").toLowerCase()] || {}), A2 = h && { careta: h.careta || P2.careta, mujer: h.mujer || P2.mujer, equipo: P2.equipo }; if (!A2 || (!A2.careta && !A2.mujer && !A2.equipo)) continue; const q = gente.find((g) => g.apuntado && g.nombre === h.nombre); if (q) Object.assign(q, A2); }
       for (const p of gente) { const tr = p.apuntado && porNombre.get(p.nombre); if (!tr) continue; p.trabajo = tr; p.rol = TRABAJO[tr.oficio].n; if (!p.gorro) p.gorro = TRABAJO[tr.oficio].gorro; } }
     for (const p of gente) if (p.apuntado && !p.oficio && (!p.trabajo || p.trabajo.oficio === "albanil")) { p.obrero = true; p.rol = "Constructor"; if (p.gorro && !p.trabajo) continue;
       // nadie sin trabajo. El casco, solo mientras está en su turno (norma del creador, 22-12-2026); fuera de él, su aspecto de siempre
@@ -2274,6 +2288,10 @@
         R(1, 1, 6, 4, "#efe9d8"); R(2, 0, 4, 1, "#efe9d8"); R(2, 5, 4, 1, "#d8d0ba"); R(dir > 0 ? 1 : 6, 1, 1, 4, "#c4bca6"); // calavera
         R(2, 2, 1, 2, "#0c0814"); R(5, 2, 1, 2, "#0c0814"); R(2, 2, 1, 1, "#7affa8"); R(5, 2, 1, 1, "#7affa8"); R(dir > 0 ? 4 : 3, 4, 1, 1, "#0c0814"); R(3, 5, 1, 1, "#5a5040"); R(4, 5, 1, 1, "#efe9d8");
         const bx = dir > 0 ? 8 : -1; R(bx, 1, 1, 11, "#6a5a48"); R(bx - 1, -3, 3, 3, "#efe9d8"); R(bx - 1, -2, 1, 1, "#7affa8"); R(bx + 1, -2, 1, 1, "#7affa8"); R(bx, 0, 1, 1, "#d8d0ba"); }
+      if (p.gorro === "futbolista") { // equipación (colores de estado.aspecto[@].equipo: [camiseta, segundo color, "rayas"?]; nunca escudos ni marcas) y balón
+        const [e1, e2, tipo] = p.equipo || ["#7a3fd0", "#ffd23f"]; R(1, 6, 6, 3, e1); R(0, 7, 1, 1, e1); R(7, 7, 1, 1, e1); if (tipo === "rayas") { R(2, 6, 1, 3, e2); R(5, 6, 1, 3, e2); } else R(3, 7, 2, 1, e2);
+        R(3, 6, 2, 1, e2); R(2, 9, 4, 1, e2); R(2, 10, 1, 1, e1); R(paso ? 4 : 5, 10, 1, 1, e1); // cuello, pantalón y medias
+        const bx = dir > 0 ? 8 : -2; R(bx, 9, 2, 3, "#ffffff"); R(bx - (dir > 0 ? 0 : 1), 10, 3, 1, "#ffffff"); R(bx, 10, 1, 1, "#1b1b1b"); R(bx + 1, 11, 1, 1, "#b8bcc8"); }
       if (p.gorro === "flores") { R(0, 0, 8, 1, "#3f9f4f"); R(0, -1, 2, 1, "#ff6fa8"); R(3, -1, 2, 1, "#ffd23f"); R(6, -1, 2, 1, "#ff6fa8"); R(1, -1, 1, 1, "#ffffff"); R(4, -1, 1, 1, "#ffffff"); R(7, -1, 1, 1, "#ffffff"); }
       if (p.gorro === "cocinero") { R(1, -3, 6, 3, "#ffffff"); R(2, -4, 4, 1, "#ffffff"); }
       if (p.careta === "cerdo") { // careta de cerdo (pedida por el creador para un amigo): cara rosa, orejas, morro con agujeros y ojillos
@@ -3129,11 +3147,11 @@
       if (LLEGADA) {
         const A = LLEGADA, tb = A.a + 1.3, tf = A.fin + 0.8, k = t < tb ? sm(Math.min(1, (t - A.a) / 1.3)) : t < tf ? 1 : 1 - sm(Math.min(1, (t - tf) / 1.4));
         if (t > A.a && k > 0.001) {
-          const [x, y] = pant(A.x, A.y), S = SF.ovni[0], zs = z * 2.4, yy = y - (14 + (1 - k) * 160) * z + Math.sin(t * 2) * z;
-          ctx.fillStyle = `rgba(10,6,24,${0.3 * k})`; ctx.fillRect(x - 18 * z * k, y + 1, 36 * z * k, 3 * z);
-          if (t > tb - 0.2 && t < tf + 0.3) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.22 + 0.06 * Math.sin(t * 8); ctx.fillStyle = "#7affd8"; ctx.beginPath(); ctx.moveTo(x - 6 * z, yy + 4 * z); ctx.lineTo(x + 6 * z, yy + 4 * z); ctx.lineTo(x + 16 * z, y + 2 * z); ctx.lineTo(x - 16 * z, y + 2 * z); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+          const [x, y] = pant(A.x, A.y), G = A.grande, S = (G ? SF.transbordador : SF.ovni)[0], zs = z * (G ? 2 : 2.4), yy = y - ((G ? 34 : 14) + (1 - k) * 190) * z + Math.sin(t * 2) * z, an = G ? 3 : 1;
+          ctx.fillStyle = `rgba(10,6,24,${0.3 * k})`; ctx.fillRect(x - 18 * an * z * k, y + 1, 36 * an * z * k, 3 * (G ? 2 : 1) * z);
+          if (t > tb - 0.2 && t < tf + 0.3) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.22 + 0.06 * Math.sin(t * 8); ctx.fillStyle = "#7affd8"; ctx.beginPath(); const b0 = G ? 16 : 6, b1 = G ? 34 : 16, by = G ? yy : yy + 4 * z; ctx.moveTo(x - b0 * z, by); ctx.lineTo(x + b0 * z, by); ctx.lineTo(x + b1 * z, y + 2 * z); ctx.lineTo(x - b1 * z, y + 2 * z); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
           ctx.drawImage(S.cv, Math.round(x - S.ax * zs), Math.round(yy - S.ay * zs), Math.round(S.cv.width * zs), Math.round(S.cv.height * zs));
-          for (let q = 0; q < 5; q++) { ctx.fillStyle = Math.floor(t * 5) % 5 === q ? "#ffd23f" : "#5a5e6a"; ctx.fillRect(Math.round(x + (-8 + q * 4) * zs / 1), Math.round(yy - 2 * zs + 0 * zs), Math.ceil(zs), Math.ceil(zs)); }
+          if (!G) for (let q = 0; q < 5; q++) { ctx.fillStyle = Math.floor(t * 5) % 5 === q ? "#ffd23f" : "#5a5e6a"; ctx.fillRect(Math.round(x + (-8 + q * 4) * zs / 1), Math.round(yy - 2 * zs + 0 * zs), Math.ceil(zs), Math.ceil(zs)); }
         }
       }
       if (z >= 0.25) batalla(ctx, pant, W, H, z, Math.max(0.6, zp), t);
@@ -3218,14 +3236,15 @@
       llegada(a, usuarios) {
         const P = LUGARES.palacio; let sx = P.x, sy = P.y + 46;
         for (let r2 = 0, ok = false; r2 < 60 && !ok; r2 += 3) for (let g = 0; g < 12 && !ok; g++) { const x = P.x + Math.cos(g / 12 * 6.283) * r2, y = P.y + 46 + Math.sin(g / 12 * 6.283) * r2 * 0.6; if (andable(x, y) && andable(x, y + 4)) { sx = x; sy = y; ok = true; } }
-        const los = usuarios.map((u) => gente.find((p) => p.apuntado && (p.usuario === String(u).toLowerCase() || p.nombre === "@" + u || p.nombre === u))).filter(Boolean).slice(0, 12);
+        const los = usuarios.map((u) => gente.find((p) => p.apuntado && (p.usuario === String(u).toLowerCase() || p.nombre === "@" + u || p.nombre === u))).filter(Boolean).slice(0, 80);
+        const grande = los.length > 12, cada = grande ? 3.6 / los.length : 0.32; // con mucha gente: el transbordador, y bajan todos en el mismo rato
         los.forEach((p, i) => {
-          p.sale = a + 1.5 + i * 0.32; p.oculto = true; p.primeroEnLlegar = i === 0;
+          p.sale = a + 1.5 + i * cada; p.oculto = true; p.primeroEnLlegar = i === 0;
           let fuera = [sx, sy + 8];
-          for (let g = 0; g < 16; g++) { const ang = (i * 0.618 + g / 16) * 6.283, d = 14 + (i % 3) * 5, x = sx + Math.cos(ang) * d, y = sy + Math.abs(Math.sin(ang)) * d * 0.7 + 4; if (andable(x, y) && caminoLibre(sx, sy + 2, x, y)) { fuera = [x, y]; break; } }
+          for (let g = 0; g < 16; g++) { const ang = (i * 0.618 + g / 16) * 6.283, d = grande ? 14 + Math.sqrt(i / los.length) * 50 : 14 + (i % 3) * 5, x = sx + Math.cos(ang) * d, y = sy + Math.abs(Math.sin(ang)) * d * 0.7 + 4; if (andable(x, y) && caminoLibre(sx, sy + 2, x, y)) { fuera = [x, y]; break; } }
           p.fuera = fuera;
         });
-        LLEGADA = { x: sx, y: sy, a, fin: los.length ? los.at(-1).sale + 1 : a + 2 };
+        LLEGADA = { x: sx, y: sy, a, grande, fin: los.length ? los.at(-1).sale + 1 : a + 2 };
         return LLEGADA;
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
