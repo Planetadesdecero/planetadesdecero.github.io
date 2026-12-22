@@ -164,6 +164,34 @@
   "unaiva": {
    "oficio": "nigromante",
    "rol": "Nigromante"
+  },
+  "santiago_sikosiao": {
+   "oficio": "ingeniero",
+   "rol": "Magnate de los cohetes"
+  },
+  "sanpina42": {
+   "oficio": "ingeniero",
+   "rol": "Ingeniero aeroespacial"
+  },
+  "nick.261105": {
+   "oficio": "ingeniero",
+   "rol": "Ingeniero en robótica"
+  },
+  "kolovskiiiii": {
+   "oficio": "ingeniero",
+   "rol": "Ingeniero de robots"
+  },
+  "star_x_jav": {
+   "oficio": "imperial",
+   "rol": "Comandante imperial"
+  },
+  "jorgegonzales-e2z": {
+   "oficio": "curandero",
+   "rol": "Doctor"
+  },
+  "nico_shadow1": {
+   "oficio": "guardia",
+   "rol": "Ángel guardián"
   }
  }
 }
