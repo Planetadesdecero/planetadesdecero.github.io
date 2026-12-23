@@ -125,6 +125,10 @@
     .cn-sug i { font-style: normal; font-size: 20px; flex: none; width: 26px; text-align: center; }
     .cn-sug span { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; } .cn-sug b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cn-sug small { color: var(--tenue, #a79fd0); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cn-sug em { font-style: normal; color: var(--oro, #ffd23f); font-weight: 800; font-size: 13px; flex: none; }
+    .cn-lleg { text-align: left; margin-top: 10px; display: grid; gap: 4px; } .cn-lleg h3 { position: sticky; top: -18px; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; margin: 10px -4px 2px; padding: 8px 6px; font-size: 16px; color: var(--oro, #ffd23f); background: #160d30; border-bottom: 2px solid var(--filo, #3a2f60); } .cn-lleg h3 small { color: var(--lila, #cfc8ff); font-weight: 600; font-size: 13px; }
+    .cn-lleg button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 5px 12px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .06); color: #fff; font: inherit; text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 48px; }
+    .cn-lleg i { font-style: normal; flex: none; min-width: 34px; text-align: center; font-weight: 900; color: var(--oro, #ffd23f); } .cn-lleg span { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; } .cn-lleg b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cn-lleg small { color: var(--lila, #cfc8ff); font-size: 13px; }
+    .cn-lleg .m1, .cn-lleg .m2, .cn-lleg .m3 { min-height: 58px; } .cn-lleg .m1 i, .cn-lleg .m2 i, .cn-lleg .m3 i { font-size: 28px; } .cn-lleg .m1 { background: rgba(255, 210, 63, .2); box-shadow: inset 0 0 0 2px rgba(255, 210, 63, .6); } .cn-lleg .m2 { background: rgba(200, 212, 235, .16); box-shadow: inset 0 0 0 2px rgba(200, 212, 235, .45); } .cn-lleg .m3 { background: rgba(214, 140, 80, .17); box-shadow: inset 0 0 0 2px rgba(214, 140, 80, .5); }
     .cn-nota { font-size: 13px; color: var(--tenue, #a79fd0) !important; margin: 10px 0 0 !important; }
     .cn-no { margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(210, 48, 74, .16); border: 2px solid rgba(210, 48, 74, .5); text-align: left; } .cn-no p { margin: 4px 0 10px; }
     .cn-img { width: 100%; border-radius: 14px; margin: 8px 0 12px; display: block; box-shadow: 0 5px 0 rgba(0, 0, 0, .5); }
@@ -265,6 +269,19 @@
     i.focus(); i.setSelectionRange?.(i.value.length, i.value.length);
     App.api().then((d) => { datos ||= d; if (!aviso) pintar(); }).catch(() => {});
   }
+  // ── 🏅 el orden de llegada: quién fue el n.º 1, el 2… y qué día vino cada uno (idea del creador, 23-12-2026) ──
+  function llegadas() {
+    const H = datos?.habitantes || []; if (!H.length) return App.api().then((d) => { datos ||= d; if (datos.habitantes?.length) llegadas(); }).catch(() => {});
+    const f = ventana(`<h2>🏅 Por orden de llegada</h2><p>Los <b>${App.num(H.length)}</b> vecinos del planeta, del primero al último. Toca a cualquiera para ver su carnet.</p>
+      <label class="cn-campo"><span aria-hidden="true">🔎</span><input placeholder="Busca un nombre o un número" aria-label="Busca un nombre o un número" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></label><div class="cn-lleg"></div>`, { clase: "arriba" });
+    const i = f.querySelector("input"), caja = f.querySelector(".cn-lleg"), POR = new Map(); H.forEach((h) => POR.set(h.dia || 1, (POR.get(h.dia || 1) || 0) + 1));
+    const pintar = () => { const q = limpio(i.value), num = /^\d+$/.test(q) ? Number(q) : 0; let dia = null, out = "";
+      H.forEach((h, k) => { const n = k + 1; if (q && n !== num && !limpio(h.nombre).includes(q) && !limpio(h.usuario).includes(q)) return;
+        if ((h.dia || 1) !== dia) { dia = h.dia || 1; out += `<h3>🚀 Día ${dia}<small>${POR.get(dia) === 1 ? "llegó 1" : `llegaron ${POR.get(dia)}`}</small></h3>`; }
+        out += `<button type="button" data-u="${esc(h.usuario || h.nombre)}" class="${n < 4 ? `m${n}` : ""}"><i>${["🥇", "🥈", "🥉"][k] || n}</i><span><b>${esc(h.nombre)}</b><small>${n < 4 ? `N.º ${n} · ` : ""}${esc(h.rol || "Constructor")}</small></span></button>`; });
+      caja.innerHTML = out || `<p>Nadie con ese nombre. Si aún no vives aquí, comenta <b>ME APUNTO</b>.</p>`; };
+    i.addEventListener("input", pintar); caja.addEventListener("click", (e) => { const b = e.target.closest("[data-u]"); if (b) buscar(b.dataset.u); }); pintar();
+  }
   const dePersona = (q) => motor.gente.find((x) => x.apuntado && limpio(x.usuario) === q) || motor.gente.find((x) => x.apuntado && limpio(x.nombre) === q); // por su @ (aunque lleve otro nombre) o por su nombre
   async function buscar(u) {
     const q = limpio(u); if (!q) return pedir();
@@ -300,6 +317,7 @@
 
   // ── la cabecera, el muelle y los enlaces directos ──
   document.getElementById("mu-busca")?.addEventListener("click", () => pedir());
+  if (window.PLANETA_LLEGADAS) { let mira = 0; const pon = setInterval(() => { const b = document.querySelector(".pl-ver-lista"); if (++mira > 120) clearInterval(pon); if (!b) return; clearInterval(pon); const n = document.createElement("button"); n.type = "button"; n.className = b.className.replace("pl-ver-lista", "").trim(); n.textContent = "🏅 Los primeros"; n.addEventListener("click", llegadas); b.after(n); }, 250); } // el botón, al lado de «Habitantes»
   document.getElementById("mu-entra")?.addEventListener("click", () => entrar(false));
   document.getElementById("ep")?.addEventListener("click", episodio);
   document.getElementById("voto")?.addEventListener("click", votar);
@@ -316,5 +334,5 @@
   if (falta().s > 86400 - 110) visto = true; // está llegando la nave: que nada la tape (la bienvenida saldrá en la próxima visita)
   if (yo) buscar(yo);
   else if (!visto && !/seguir=|ir=/.test(location.hash)) setTimeout(() => { if (!cerrarAhora) entrar(true); }, 1400); // primero se ve el planeta; luego, qué es
-  window.Carnet = { buscar, pedir, entrar, carnet: async (u) => { await cargar(); const p = dePersona(limpio(u)); return p && carnet(p); } };
+  window.Carnet = { buscar, pedir, llegadas, entrar, carnet: async (u) => { await cargar(); const p = dePersona(limpio(u)); return p && carnet(p); } };
 })();
