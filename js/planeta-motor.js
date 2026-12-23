@@ -560,6 +560,7 @@
       }
       case "cuartel": pintaCuartel(g, x, y, M, luz); break;
       case "cueva": pintaCueva(g, x, y, M, luz); break;
+      case "campo_super": pintaCampoSuper(g, x, y, M, luz); break;
       case "aliens": { // la base alien de las Tierras Lejanas: crece un poco cada día
         const F = ALIEN_FASE, and = (dx, dy, w, h) => { for (let i = 0; i <= w; i += 5) r(dx + i, dy - h, 1, h, "#b8ac8a"); r(dx, dy - h, w + 1, 1, "#efe6c8"); r(dx, dy - (h >> 1), w + 1, 1, "#9a8e6c"); }; // andamio de huesos
         const pon = (k, dx, dy, m = 0) => { const S = spriteColmena(k); g.fillStyle = "rgba(6,4,14,.36)"; for (let i = 0; i < 4; i++) g.fillRect(x + dx - (S.cv.width >> 1) + 3 + i, y + dy - 1 + i, S.cv.width - 2 - i * 2, 1); g.drawImage(S.cv, x + dx - S.ax, y + dy - S.ay); if (m) luz(...m); };
@@ -900,6 +901,7 @@
       case "mercado": return [[-50, -20, -18, 4], [-16, -29, 18, -5], [18, -20, 52, 4]];
       case "torre_magia": return [[-24, -44, 24, 4]];
       case "cueva": return [[-50, -34, -14, 4], [14, -34, 50, 4], [-46, -40, 46, -6]];
+      case "campo_super": return CAMPO_S.solidos();
       case "faro": return [[-22, -44, 23, 6]];
       case "nave_varada": return [[-50, -20, 42, 11]];
       case "cuartel": { const { A, B, cy, puerta } = CUARTEL, R = []; for (let k = 0; k < 140; k++) { const a = k / 140 * 6.283, c = Math.cos(a), q = Math.sin(a), X = Math.sign(c) * Math.abs(c) ** 0.625 * (A + 2), Y = cy + Math.sign(q) * Math.abs(q) ** 0.625 * (B + 2); if (Y > cy && Math.abs(X) < puerta + 3) continue; R.push([X - 1, Y - 3, X + 1, Y + 1]); }
@@ -1053,7 +1055,7 @@
     const OBRAS_Y = [...OBRAS].sort((a, b) => a.y - b.y); // las de atrás primero
     // el museo con sus vitrinas y la fila de monumentos no son obras: su sitio también va limpio (22-12: «hay un árbol por debajo»)
     const PAL_T = LUGARES_T.find((L) => L.id === "palacio"), enMuseo = (tx, ty) => { const dx = ((tx * T - PAL_T.tx * T + PW * 1.5) % PW) - PW / 2, dy = ty * T - PAL_T.ty * T; return (dx > MUSEO_DX - 60 && dx < MUSEO_DX + 60 && dy > -58 && dy < 78) || (dx < -48 && dx > -120 - PASO_MON * 6 && dy > -8 && dy < 82); };
-    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { if (o.tipo === "cueva") return distX(tx * T, o.x, PW) < 74 && ty * T - o.y > -74 && ty * T - o.y < 34; if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < CUARTEL.A + 22 && ty * T - o.y > -2 * CUARTEL.B - 52 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
+    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { if (o.tipo === "cueva") return distX(tx * T, o.x, PW) < 74 && ty * T - o.y > -74 && ty * T - o.y < 34; if (o.tipo === "campo_super") return distX(tx * T, o.x, PW) < CAMPO_S.A + 20 && ty * T - o.y > -2 * CAMPO_S.B - 52 && ty * T - o.y < 30; if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < CUARTEL.A + 22 && ty * T - o.y > -2 * CUARTEL.B - 52 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
     const cache = new Map(), orden = [];
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
     // el color de una baldosa de tierra, fundido con los biomas de alrededor (2 baldosas): las lindes son degradados, no cortes
@@ -1143,7 +1145,7 @@
       for (const o of OBRAS_Y) for (const off of [-PW, 0, PW]) {
         if (o.viva) continue; // se está levantando: la pinta obraViva, según lo que lleva
         const x = o.x + off, y = o.y;
-        const mx = o.tipo === "cuartel" ? CUARTEL.A + 30 : 120; if (x + mx < X0 || x - mx > X0 + CH || y + 80 < Y0 || y - (o.tipo === "cuartel" ? 2 * CUARTEL.B + 52 : 90) > Y0 + CH) continue;
+        const mx = o.tipo === "cuartel" ? CUARTEL.A + 30 : 120; if (x + mx < X0 || x - mx > X0 + CH || y + 80 < Y0 || y - (o.tipo === "cuartel" ? 2 * CUARTEL.B + 52 : o.tipo === "campo_super" ? 130 : 90) > Y0 + CH) continue;
         edificios(g, lucesObj, { id: o.tipo, o }, x, y); yield;
       }
       for (const l of lucesObj) if (l.x >= X0 && l.x < X0 + CH && l.y >= Y0 && l.y < Y0 + CH) luces.push(l);
@@ -1340,6 +1342,10 @@
       frases: ["¡Vecinos y vecinas!", "El Emperador tiene corona. Yo, corbata", "Lo estudiaremos en comisión", "¡Más pan y menos bichos!", "Mi primer decreto: siesta para todos"] },
     musico: { lugar: "noche", tareas: [["toca el laúd", "🎶"], ["canta junto al fuego", "🎤"]] },
   };
+  // ── 🏛️ Funcionarios del Imperio (idea del creador, 23-12-2026): una categoría por encima de los oficios de armas del Emperador ──
+  // La tabla de familias y ramas está en js/planeta-familias.js (se carga antes que este archivo). Es solo una agrupación: nadie cambia
+  // de oficio, papel, aspecto ni rango. Sin ese archivo el planeta funciona igual, pero sin ramas (ni campo de superhombres).
+  const FAMILIAS_ = (typeof window !== "undefined" && window.PlanetaFamilias) || null, RAMAS_IMPERIO = FAMILIAS_ ? FAMILIAS_.RAMAS_IMPERIO : {}, ramaImperial = FAMILIAS_ ? FAMILIAS_.ramaImperial : () => null;
   // 🛠️ trabajos que reparte el turno (turno/herramientas/planeta.mjs, asignarTrabajos): dónde, con qué gorro y qué hacen
   const TRABAJO = {
     granjero: { n: "Granjero", i: "🌾", obra: "granja", dx: 10, dy: 14, gorro: "paja", tareas: [["planta semillas", "🌱"], ["riega el huerto", "💧"], ["recoge zanahorias", "🥕"]] },
@@ -1458,6 +1464,69 @@
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"), v = (x, y) => c[y] && c[y][x]; // contorno, menos en lo que es luz
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = c[y][x]; if (k) { ctx.fillStyle = k[0] === "!" ? k.slice(1) : k; ctx.fillRect(x, y, 1, 1); } else if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => { const q = v(x + i, y + j); return q && q[0] !== "!"; })) { ctx.fillStyle = "#160810"; ctx.fillRect(x, y, 1, 1); } }
     return (SPR_E[cl] = { cv, ax: 42 + OX, ay: 66 + OY });
+  }
+  // ── 🦸 campo de entrenamiento de superhombres (idea del creador, 23-12-2026: «un campo de entrenamiento pero solo de superhombres») ──
+  // Nada que ver con el cuartel: plataforma de chapa de ocho lados con bordillo de luces, pista de vuelo con aros que flotan, rampa de
+  // despegue, pesas imposibles (dos planetas en una barra), robots-diana, rocas, perchero de capas y marcador. (0, 0) = la puerta, al sur.
+  const CAMPO_S = { A: 104, B: 40, cy: -40, puerta: 12, pista: [0, -38, 66, 22], aros: [-132, -90, -48], robots: [[85, -53], [85, -24]], col: ["#5fe8ff", "#ff6ad8", "#ffd23f"] };
+  CAMPO_S.dentro = (a, b, m = 0) => { const u = Math.abs(a), v = Math.abs(b - CAMPO_S.cy), A = CAMPO_S.A + m, B = CAMPO_S.B + m; return u <= A && v <= B && (u - (A - 24)) / 24 + (v - (B - 16)) / 16 <= 1; };
+  CAMPO_S.valla = (a, b) => !CAMPO_S.dentro(a, b) && CAMPO_S.dentro(a, b, 3) && !(b > CAMPO_S.cy && Math.abs(a) < CAMPO_S.puerta);
+  CAMPO_S.enPista = (u) => { const [cx, cy, rx, ry] = CAMPO_S.pista, q = u * 6.2832; return [cx + Math.cos(q) * rx, cy + Math.sin(q) * ry]; }; // u de 0 a 1; por arriba se va hacia la derecha
+  CAMPO_S.postes = () => { const { A, B, cy, puerta } = CAMPO_S; return [[-A + 23, cy - B - 1], [A - 23, cy - B - 1], [-A - 1, cy - B + 16], [A + 1, cy - B + 16], [-A - 1, cy + B - 16], [A + 1, cy + B - 16], [-A + 23, cy + B + 1], [A - 23, cy + B + 1], [-puerta - 2, cy + B + 1], [puerta + 2, cy + B + 1]]; };
+  CAMPO_S.solidos = () => { const { A, B, cy, puerta } = CAMPO_S, R = [[-A + 24, cy - B - 3, A - 24, cy - B + 1], [-A + 24, cy + B - 1, -puerta - 1, cy + B + 3], [puerta + 1, cy + B - 1, A - 24, cy + B + 3], [-A - 3, cy - B + 16, -A + 1, cy + B - 16], [A - 1, cy - B + 16, A + 3, cy + B - 16]];
+    for (let k = 0; k <= 8; k++) for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const X = sx * (A - 24 + k * 3 + 1), Y = cy + sy * (B - k * 2 + 1); R.push([X - 2, Y - 3, X + 2, Y + 1]); } // las cuatro esquinas, en escalera
+    return [...R, [-101, cy - 13, -78, cy - 1], [-101, cy + 19, -75, cy + 25], ...CAMPO_S.robots.map(([a, b]) => [a - 5, b - 5, a + 6, b + 1]), [47, cy - 32, 75, cy - 23], [-71, cy - 30, -45, cy - 24], [-33, cy - B - 9, 33, cy - B - 3]]; };
+  function pintaCampoSuper(g, x, y, M, luz) {
+    const { A, B, cy, puerta, dentro, valla } = CAMPO_S, r = M.r, h = (i, j, k) => hash3(i + 700, j + 700, k, 13), px = (i, j, c) => { g.fillStyle = c; g.fillRect(x + i, y + j, 1, 1); }, N = "#10142a";
+    // 1) alrededor, el suelo chamuscado de tanto despegue: se deshace en el terreno
+    for (let j = cy - B - 13; j <= 15; j++) for (let i = -A - 14; i <= A + 14; i++) { if (dentro(i, j, 3) || !dentro(i, j, 12)) continue; let d = 1; while (d < 9 && !dentro(i, j, 3 + d)) d++; if (h(i, j, 600) * 9 > d + 0.5) px(i, j, h(i, j, 601) < 0.5 ? `rgba(38,44,74,${0.66 - d * 0.06})` : `rgba(104,116,156,${0.5 - d * 0.05})`); }
+    for (let j = 3; j < 16; j++) for (let i = -puerta; i < puerta; i++) if (h(i, j, 604) < 1.15 - j / 15) px(i, j, M.tn("#4a5680", (h(i >> 2, j >> 1, 605) - 0.5) * 0.3 - (Math.abs(i) > puerta - 2 ? 0.2 : 0))); // la entrada
+    // 2) el suelo: planchas de chapa azul noche con juntas, remaches y brillo hacia el centro
+    for (let j = cy - B; j <= cy + B; j++) for (let i = -A; i <= A; i++) { if (!dentro(i, j)) continue; const v = j - cy + 80, f = v >> 3, o = i + 300 + (f & 1) * 7, jun = v % 8 === 0 || o % 14 === 0, cla = v % 8 === 1 || o % 14 === 1, e = Math.hypot(i / A, (j - cy) / B);
+      px(i, j, (v % 8 === 4 && (o % 14 === 3 || o % 14 === 11)) ? "#8a98c4" : M.tn("#3a4670", (jun ? -0.34 : cla ? 0.16 : (h(Math.floor(o / 14), f, 602) - 0.5) * 0.2) + 0.12 - e * 0.26 + (h(i, j, 603) - 0.5) * 0.07 + (j < cy - B + 9 ? -0.12 : 0))); }
+    for (let k = 0; k < 26; k++) { const a = Math.round((h(k, 1, 606) - 0.5) * A * 1.7), b = Math.round(cy + (h(k, 2, 606) - 0.5) * B * 1.6); if (!dentro(a, b, -6)) continue; for (let q = 0; q < 7; q++) px(a + q - (q >> 1), b + (q >> 1), "rgba(12,14,34,.42)"); px(a + 1, b - 1, "rgba(200,220,255,.3)"); } // arañazos de aterrizajes
+    // 3) pintado en el suelo: la pista de vuelo a trazos, la estrella del centro y las bases de los aros
+    const [tx, ty, rx, ry] = CAMPO_S.pista; for (let k = 0; k < 560; k++) { if (k % 14 > 8) continue; const q = k / 560 * 6.2832; px(Math.round(tx + Math.cos(q) * rx), Math.round(ty + Math.sin(q) * ry), k % 14 < 2 ? "#c8f8ff" : "#3fb0d4"); }
+    for (let k = 0; k < 300; k++) { const q = k / 300 * 6.2832; px(Math.round(tx + Math.cos(q) * 25), Math.round(ty + Math.sin(q) * 12.5), h(k, 3, 607) < 0.85 ? "#e8f0ff" : "#8a98c4"); px(Math.round(tx + Math.cos(q) * 22), Math.round(ty + Math.sin(q) * 11), "#6a7cb0"); }
+    { const V = []; for (let k = 0; k < 10; k++) { const q = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? 7.5 : 19; V.push([Math.cos(q) * d, Math.sin(q) * d * 0.5]); } const en = (a, b) => { let c = false; for (let k = 0, n = 9; k < 10; n = k++) if ((V[k][1] > b) !== (V[n][1] > b) && a < (V[n][0] - V[k][0]) * (b - V[k][1]) / (V[n][1] - V[k][1]) + V[k][0]) c = !c; return c; };
+      for (let j = -10; j <= 10; j++) for (let i = -19; i <= 19; i++) if (en(i + 0.5, j + 0.5)) px(tx + i, ty + j, !en(i + 0.5, j - 0.5) ? "#fff3a8" : !en(i + 0.5, j + 1.5) ? "#b8860b" : M.tn("#ffd23f", (i < 0 ? 0.14 : -0.12) + (h(i, j, 608) - 0.5) * 0.1)); }
+    CAMPO_S.aros.forEach((gr, k) => { const [a, b] = CAMPO_S.enPista(gr / 360).map(Math.round), c = CAMPO_S.col[k]; for (let j = -3; j <= 3; j++) for (let i = -6; i <= 6; i++) { const d = Math.hypot(i / 6, j / 3); if (d <= 1) px(a + i, b + j, d > 0.82 ? N : d > 0.55 ? c : d > 0.3 ? "#1c2444" : "#ffffff"); } luz(a, b, 12, c); });
+    // 4) el bordillo: chapa baja con su cara, su canto claro y una tira de luces
+    const H = 5; for (let j = cy - B - 4; j <= cy + B + 4; j++) for (let i = -A - 4; i <= A + 4; i++) if (valla(i, j)) px(i + 2, j + 2, "rgba(6,8,24,.34)");
+    for (let j = cy - B - 4; j <= cy + B + 4; j++) for (let i = -A - 4; i <= A + 4; i++) { if (!valla(i, j)) continue; const cara = !valla(i, j + 1), o = i + 400;
+      if (cara) for (let k = 0; k < H; k++) px(i, j - k, k === 0 ? N : k === 2 ? (o % 6 < 3 ? "#5fe8ff" : "#1f6f9a") : M.tn("#56648e", (k > 2 ? 0.16 : -0.16) + (o % 12 === 0 ? -0.3 : 0) + (i < 0 ? 0.05 : -0.06)));
+      px(i, j - H, !valla(i, j - 1) ? N : M.tn("#aab8dc", (cara ? 0.34 : 0.06) + (o % 12 === 0 ? -0.26 : (h(i, j, 609) - 0.5) * 0.1) + (!valla(i - 1, j) ? 0.2 : !valla(i + 1, j) ? -0.3 : 0))); }
+    for (let i = -puerta; i < puerta; i++) for (let j = 0; j < 3; j++) px(i, cy + B + j, ((i + j + 40) >> 2) % 2 ? "#ffd23f" : "#1a1a24"); // la raya de la puerta
+    // postes con su luz en la punta (los de la puerta, rosa)
+    const poste = (a, b, c) => { M.suelo(a - 1, b + 1, 4, 5); r(a - 2, b - 13, 5, 15, N); r(a - 1, b - 12, 3, 13, "#8a98c0"); r(a - 1, b - 12, 1, 13, "#e4ecff"); r(a + 1, b - 12, 1, 13, "#4a5680"); r(a - 1, b - 7, 3, 1, N); r(a - 1, b - 2, 3, 1, "#5a6890"); r(a - 2, b - 17, 5, 5, N); r(a - 1, b - 16, 3, 3, c); r(a - 1, b - 16, 1, 1, "#ffffff"); luz(a, b - 15, 13, c); };
+    const PO = CAMPO_S.postes(); PO.slice(0, 4).forEach(([a, b]) => poste(a, b, "#5fe8ff"));
+    // 5) el marcador, detrás del bordillo del fondo: dos patas, pantalla con marco y altavoces (lo que pone, en campoSuper)
+    { const b = cy - B - 3; for (const a of [-27, 25]) { M.suelo(a, b + 1, 3, 5); r(a - 1, b - 14, 5, 15, N); r(a, b - 14, 3, 14, "#7482aa"); r(a, b - 14, 1, 14, "#d0dcf8"); r(a + 2, b - 14, 1, 14, "#3e4a70"); for (let k = 0; k < 14; k += 4) r(a, b - 1 - k, 3, 1, "#2a3454"); }
+      r(-34, b - 36, 68, 24, N); r(-33, b - 35, 66, 22, "#6a78a4"); r(-33, b - 35, 66, 1, "#e4ecff"); r(-33, b - 35, 1, 22, "#b4c2e6"); r(32, b - 34, 1, 21, "#38446a"); r(-33, b - 14, 66, 1, "#38446a"); r(-31, b - 33, 62, 18, N); r(-30, b - 32, 60, 16, "#081226");
+      for (let j = 0; j < 16; j += 2) r(-30, b - 32 + j, 60, 1, "#0c1a34"); for (const a of [-33, 30]) { r(a, b - 39, 4, 4, N); r(a + 1, b - 38, 2, 2, "#ff6ad8"); luz(a + 2, b - 37, 9, "#ff6ad8"); } r(-6, b - 12, 12, 3, N); r(-5, b - 11, 10, 1, "#5fe8ff"); luz(0, b - 24, 30, "#5fe8ff"); }
+    // 6) perchero de capas de repuesto (al fondo, a la izquierda)
+    { const a = -70, b = cy - 24; M.suelo(a, b + 1, 24, 4); for (const q of [a, a + 23]) { r(q - 1, b - 15, 3, 16, N); r(q, b - 14, 1, 14, "#c4d0ee"); r(q - 2, b - 1, 5, 2, N); } r(a - 1, b - 16, 26, 3, N); r(a, b - 15, 24, 1, "#e4ecff");
+      [["#d8283c", "#ff6a7a", "#8c1424"], ["#2f6fe0", "#7aa8ff", "#1a3f90"], ["#12a093", "#5fe0d0", "#0b625c"], ["#f0a81e", "#ffe08a", "#a86c0a"], ["#8a4fd8", "#c098ff", "#522a90"]].forEach(([c, c1, c2], k) => { const q = a + 2 + k * 4 + (k > 2 ? 1 : 0); r(q - 1, b - 14, 5, 11 + (k % 2), N); r(q, b - 13, 3, 9 + (k % 2), c); r(q, b - 13, 1, 8 + (k % 2), c1); r(q + 2, b - 12, 1, 8 + (k % 2), c2); r(q + 1, b - 14, 1, 1, "#e4ecff"); }); }
+    // 7) las rocas de levantar (al fondo, a la derecha), con sus toneladas apuntadas en tiza
+    const roca = (a, b, R, k) => { M.suelo(a - R + 1, b + 1, R * 2 - 2, 4); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i / R, j / (R * 0.82)) + (h(i >> 1, j >> 1, 610 + k) - 0.5) * 0.16; if (d > 1.05) continue; px(a + i, b - Math.round(R * 0.8) + j, d > 0.88 ? N : M.tn(["#8c8698", "#9a8f8a", "#7f8aa0"][k % 3], (-i * 0.6 - j) / R * 0.3 + (h(i, j, 613 + k) - 0.5) * 0.16 + ((i + j * 2 + k) % 7 === 0 ? -0.2 : 0))); } };
+    roca(60, cy - 29, 5, 0); roca(53, cy - 24, 6, 1); roca(67, cy - 24, 7, 2); for (const [a, b] of [[65, cy - 31], [67, cy - 31], [69, cy - 31], [66, cy - 29], [68, cy - 29]]) px(a, b, "rgba(255,250,235,.8)");
+    // 8) rampa de despegue (a la izquierda): sube hacia la pista, con flechas amarillas y celosía por debajo
+    { const a0 = -100, b0 = cy - 2, al = (i) => Math.round(2 + i * 0.56); M.suelo(a0 + 1, b0 + 1, 22, 6); r(a0 + 22, b0 - 21, 1, 22, N);
+      for (let i = 0; i < 22; i++) { const hh = al(i); for (let k = 0; k <= hh; k++) px(a0 + i, b0 - k, k === 0 || i === 0 || i === 21 || k === hh ? N : (i % 6 === 3 || (i + k) % 6 === 0) ? "#8492ba" : "#252e4c");
+        for (let d = 1; d <= 7; d++) px(a0 + i, b0 - hh - d, d === 7 ? N : M.tn("#b4c0e2", (d < 3 ? -0.2 : d > 5 ? 0.22 : 0.02) - (i % 7 === 6 ? 0.26 : 0) + (h(i, d, 616) - 0.5) * 0.08)); }
+      for (const c of [3, 9, 15]) for (let d = 2; d <= 6; d++) { px(a0 + c + 2 - Math.abs(d - 4), b0 - al(c + 1) - d, "#7a5a00"); } luz(a0 + 20, b0 - 18, 10, "#ffd23f"); }
+    // 9) las pesas imposibles: una barra con un planeta en cada punta, en su soporte
+    { const a = -88, b = cy + 24; M.suelo(a - 11, b + 1, 24, 5); for (const q of [a - 4, a + 3]) { r(q - 1, b - 10, 4, 11, N); r(q, b - 9, 2, 9, "#8492ba"); r(q, b - 9, 1, 9, "#dfe8ff"); r(q - 1, b - 12, 1, 3, N); r(q + 2, b - 12, 1, 3, N); r(q - 2, b - 1, 6, 2, N); r(q - 1, b - 1, 4, 1, "#5a6890"); }
+      r(a - 12, b - 12, 25, 3, N); r(a - 11, b - 11, 23, 1, "#e4ecff");
+      const planeta = (cx, cy2, c, anillo) => { for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const d = Math.hypot(i, j); if (d > 6.3) continue; px(cx + i, cy2 + j, d > 5.3 ? N : M.tn(c, (-i - j * 1.2) / 6 * 0.32 + ((j + 12) % 4 === 0 ? -0.2 : 0) + (h(i, j, 617) - 0.5) * 0.1)); } r(cx - 9, cy2 + 1, 19, 3, N); r(cx - 8, cy2 + 2, 17, 1, anillo); r(cx - 8, cy2 + 2, 5, 1, "#ffffff"); for (let i = -4; i <= 4; i++) px(cx + i, cy2 + 1 - (Math.abs(i) < 3 ? 1 : 0), M.tn(c, 0.1 - i * 0.05)); };
+      planeta(a - 10, b - 11, "#d8763a", "#f4dcae"); planeta(a + 11, b - 11, "#3aa8c8", "#c8f0ff"); }
+    // 10) robots-diana (a la derecha): abollados de tanto rayo, con la diana en el pecho
+    CAMPO_S.robots.forEach(([a, b], k) => { M.suelo(a - 4, b + 1, 10, 5); for (const q of [-4, 3]) { r(a + q - 1, b - 4, 4, 5, N); r(a + q, b - 3, 2, 3, "#5a6890"); r(a + q, b - 3, 1, 3, "#aab8dc"); } r(a - 6, b - 16, 13, 13, N);
+      for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) px(a - 5 + i, b - 15 + j, M.tn(["#7c88ac", "#8a8c9c", "#6f8aa4"][k], (i < 2 ? 0.3 : i > 8 ? -0.3 : 0) + (j === 0 ? 0.3 : j === 10 ? -0.3 : 0) + (h(i >> 1, j >> 1, 620 + k) < 0.14 ? -0.34 : 0) + (h(i, j, 623 + k) - 0.5) * 0.08));
+      for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j); if (d < 3.6) px(a - 1 + i, b - 10 + j, d > 2.7 ? N : d > 1.6 ? "#f4f0e4" : d > 0.6 ? "#d8283c" : "#ffd23f"); }
+      for (const q of [-8, 6]) { r(a + q, b - 15, 3, 9, N); r(a + q + (q < 0 ? 1 : 0), b - 14, 2, 7, q < 0 ? "#aab8dc" : "#4a5680"); } r(a - 5, b - 24, 11, 9, N); r(a - 4, b - 23, 9, 7, "#9aa6c8"); r(a - 4, b - 23, 9, 1, "#e4ecff"); r(a - 4, b - 23, 1, 7, "#c8d4f0"); r(a + 4, b - 22, 1, 6, "#5a6890"); r(a - 4, b - 21, 7, 3, "#141a2c"); r(a - 3, b - 20, 2, 1, "#ff5a6a"); r(a, b - 20, 2, 1, "#ff5a6a");
+      r(a, b - 28, 1, 4, "#c4d0ee"); r(a - 1, b - 30, 3, 3, N); r(a, b - 29, 1, 1, "#ffd23f"); if (k === 1) { r(a + 2, b - 14, 3, 1, "#2a1a1a"); r(a + 3, b - 13, 1, 2, "#2a1a1a"); } });
+    PO.slice(4).forEach(([a, b], k) => poste(a, b, k >= 4 ? "#ff6ad8" : "#5fe8ff"));
   }
   // la cueva de las incursiones: peñasco con vetas, boca oscura con estalactitas, cristales, raíles y antorchas
   function pintaCueva(g, x, y, M, luz) {
@@ -1941,7 +2010,7 @@
     const otroSitio = (h) => Boolean(h?.vive && h.vive !== "palacio" && h.vive !== "aliens" && LUGARES[h.vive]);
     // cada casa se queda donde está para siempre: el turno la apunta en h.casa = [pueblo, dx, dy, fila] (fijarCasas, más abajo) y aquí se
     // reparten primero las apuntadas. Antes, al llegar gente, se corrían las parcelas y cambiaban de sitio (23-12-2026). Lo mismo el cuartel y la cueva.
-    const FIJOS = estado.fijos || {}; for (const [t, m] of [["cuartel", [CUARTEL.A + 18, 2 * CUARTEL.B + 22, 30]], ["cueva", [70, 76, 34]]]) if (FIJOS[t]) { const x = envolver(LUGARES.palacio.x + FIJOS[t][0], PW), y = LUGARES.palacio.y + FIJOS[t][1], q = { cx: x, x0: -m[0], x1: m[0], y0: y - m[1], y1: y + m[2] }; if (choca(q)) delete FIJOS[t]; else ocupado.push(q); }
+    const FIJOS = estado.fijos || {}; for (const [t, m] of [["cuartel", [CUARTEL.A + 18, 2 * CUARTEL.B + 22, 30]], ["cueva", [70, 76, 34]], ["campo_super", [CAMPO_S.A + 20, CAMPO_S.B * 2 + 48, 28]]]) if (FIJOS[t]) { const x = envolver(LUGARES.palacio.x + FIJOS[t][0], PW), y = LUGARES.palacio.y + FIJOS[t][1], q = { cx: x, x0: -m[0], x1: m[0], y0: y - m[1], y1: y + m[2] }; if (choca(q)) delete FIJOS[t]; else ocupado.push(q); }
     const tipoCasa = (h) => { const lleva = (Number(estado.dia) || 1) - (Number(h.dia) || Number(estado.dia) || 1); return lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana"; };
     function parcela(id, tipo) { // la siguiente parcela libre del barrio de esa ciudad (las que caen en agua o encima de algo se saltan)
       const L = LUGARES[id], Q = LIBRES[id]; while (Q.length) { const [dx, dy, fila] = Q.shift(), x = L.x + dx, y = L.y + PLANO[id].av + dy; if (!cabe("cabana", x, y) || !cabe(tipo, x, y)) continue;
@@ -2010,6 +2079,11 @@
         for (let d = 260; d < 760 && !ya; d += 14) for (let k = 0; k < 40 && !ya; k++) { const a = k / 40 * 6.283 + 0.6, x = Math.round(envolver(P0.x + Math.cos(a) * d, PW)), y = Math.round(P0.y + 40 + Math.sin(a) * d * 0.7), q = { cx: x, x0: -70, x1: 70, y0: y - 76, y1: y + 34 }; if (y > P0.y + 10 && y < P0.y + 210) continue;
           let ok = !choca(q); for (let u = -64; u <= 64 && ok; u += 8) for (let w = -64; w <= 30 && ok; w += 8) if (!firme(envolver(x + u, PW), y + w)) ok = false; if (ok && ANILLO.some((w) => distX(w.x, x, PW) < 84 && w.y > y - 84 && w.y < y + 60)) ok = false; if (ok) ya = { x, y, q }; }
         if (ya) { if (ya.q) ocupado.push(ya.q); obras.push({ tipo: "cueva", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
+    { // 🦸 el campo de superhombres (si hay alguien con poderes): fuera de la muralla, en tierra firme, sin pisar el cuartel, la cueva ni la avenida
+      if ((estado.habitantes || []).some((h) => h && h.nombre && ramaImperial(h) === "super")) { const P0 = LUGARES.palacio, SA = CAMPO_S.A, SB = CAMPO_S.B * 2; let ya = null; if (FIJOS.campo_super) ya = { x: envolver(P0.x + FIJOS.campo_super[0], PW), y: P0.y + FIJOS.campo_super[1] };
+        for (let d = 170; d < 700 && !ya; d += 12) for (let k = 0; k < 40 && !ya; k++) { const a = k / 40 * 6.283 + 2.2, x = Math.round(envolver(P0.x + Math.cos(a) * d, PW)), y = Math.round(P0.y + 40 + Math.sin(a) * d * 0.7), r = { cx: x, x0: -SA - 20, x1: SA + 20, y0: y - SB - 48, y1: y + 28 }; if (y > P0.y + 10 && y < P0.y + 210) continue;
+          let ok = !choca(r); for (let u = -SA - 14; u <= SA + 14 && ok; u += 8) for (let w = -SB - 40; w <= 24 && ok; w += 8) if (!firme(envolver(x + u, PW), y + w)) ok = false; if (ok && ANILLO.some((w) => distX(w.x, x, PW) < SA + 34 && w.y > y - SB - 56 && w.y < y + 50)) ok = false; if (ok) ya = { x, y, r }; }
+        if (ya) { if (ya.r) ocupado.push(ya.r); obras.push({ tipo: "campo_super", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
     const CAMINOS = { lista: [], faroles: [], tiles: new Uint8Array(MW * MH), paso: new Uint8Array(MW * MH) }; // se llena más abajo, cuando ya se sabe por dónde no se pasa
     CAMINOS.claros = ANILLO.slice(HECHOS, HECHOS + HOY_T);
     const pint = typeof document !== "undefined" ? pintor(mapa, semilla, obras, CAMINOS) : null;
@@ -2273,6 +2347,8 @@
     // los guardias también entrenan (idea del creador, 23-12-2026), por turnos: la mitad por la mañana y la otra mitad por la tarde; así siempre queda alguien de ronda
     const RECLUTAS = gente.filter((p) => p.apuntado && p.oficio === "guardia"); RECLUTAS.forEach((p, i) => { p.recluta = i % 2 ? "tarde" : "manana"; if (/^guardia$/i.test(p.rol || "")) { p.gorro = null; p.sombrero2 = false; p.casco = p.lanza = true; p._spr = null; }
       else { p.disfraz = /[aá]ngel/i.test(p.rol) ? "angel" : /androide|robot/i.test(p.rol) ? "androide" : /polic[ií]a/i.test(p.rol) ? "policia" : null; p.gorro = null; p._spr = null; } }); // quien pide algo concreto lo es de verdad, no un guardia con casco de obra
+    // 🏛️ Funcionarios del Imperio: cada uno con su rama. Los de poderes (rama «super») no forman en el cuartel: entrenan en su campo (más abajo)
+    for (const p of gente) if (p.apuntado) p.rama = ramaImperial(p); for (const L of [SOLDADOS, RECLUTAS]) for (let i = L.length - 1; i >= 0; i--) if (L[i].rama === "super") { L[i].armadura = null; L[i].recluta = null; L[i]._spr = null; L.splice(i, 1); } RECLUTAS.forEach((p, i) => { p.recluta = i % 2 ? "tarde" : "manana"; });
     const FORMAN = SOLDADOS.length + Math.ceil(RECLUTAS.length / 2), puestoDe = (p) => (p.recluta ? SOLDADOS.length + (RECLUTAS.indexOf(p) >> 1) : SOLDADOS.indexOf(p));
     TROPA.forEach((p) => { if (/duende|goblin|trasgo/i.test(p.rol || "")) { p.duende = /mutante/i.test(p.rol) ? "mutante" : "duende"; p.capa = null; p.escala = 1.28; p.frases = ["Grrr… ¡digo, buenos días!", "Este ojo ve por la noche. Este, por el día. Este, lo que cenaste", "¡Protejo el imperio! Y también muerdo", "No me cabe el yelmo por las orejas", "¿Eso era un alien o un aperitivo?"]; } });
     const CUA = obras.find((o) => o.tipo === "cuartel"), CAMPO = TROPA.length && CUA ? { x: CUA.x, y: CUA.y + CUARTEL.cy, an: CUARTEL.A, al: CUARTEL.B, filas: Math.min(5, Math.max(3, Math.ceil(FORMAN / 5))) } : null;
@@ -2301,7 +2377,56 @@
       const estandarte = (a, b, col, claro, osc) => { R(a - 1, b - 35, 4, 36, "#160f22"); R(a, b - 34, 2, 34, "#9a6a3a"); R(a, b - 34, 1, 34, "#dca868"); R(a - 1, b - 38, 4, 3, "#ffd23f"); R(a, b - 40, 2, 2, "#fff3a8"); for (let k = 0; k < 15; k++) { const o = Math.round(Math.sin(t * 3.2 - k * 0.55 + a) * 1.3 * (k / 15) * 2) / 2, l = 17 - (k > 10 ? Math.abs(12.5 - k) * -1.4 + 3.5 : 0); R(a + 2 + k, b - 34 + o, 1.05, l + 1.6, "#160f22"); R(a + 2 + k, b - 33 + o, 1.05, l - 0.4, Math.sin(t * 3.2 - k * 0.55 + a) > 0.45 ? claro : Math.sin(t * 3.2 - k * 0.55 + a) < -0.45 ? osc : col); if (k > 3 && k < 10) R(a + 2 + k, b - 28 + o, 1.05, k === 4 || k === 9 ? 3 : 5, "#ffd23f"); } };
       estandarte(-an + 14, -al + 12, "#b01f35", "#d84058", "#7a1426"); estandarte(-40, -al + 5, "#2f5fc8", "#5a8af0", "#1c3a86"); estandarte(38, -al + 5, "#2f5fc8", "#5a8af0", "#1c3a86"); estandarte(an - 26, -al + 12, "#b01f35", "#d84058", "#7a1426");
       for (const [a, b] of [[-an + 4, 6], [an - 5, -14], [-54, al - 3], [44, al - 3], [-18, al + 26 - 53 + 27 - 27], [14, al + 26 - 53 + 27 - 27]].slice(0, 4)) { R(a - 1, b - 14, 4, 12, "#160f22"); R(a, b - 13, 2, 10, "#8a5a2b"); R(a - 2, b - 16, 6, 3, "#160f22"); R(a - 1, b - 15, 4, 2, "#6a7088"); if (!noche) continue; const f = Math.sin(t * 9 + a) * 0.8; ctx.globalCompositeOperation = "lighter"; const rr = 34 * z, G = ctx.createRadialGradient(x + a * z, y + (b - 16) * z, 0, x + a * z, y + (b - 16) * z, rr); G.addColorStop(0, "rgba(255,160,60,.4)"); G.addColorStop(1, "rgba(255,120,30,0)"); ctx.fillStyle = G; ctx.fillRect(x + a * z - rr, y + (b - 16) * z - rr, rr * 2, rr * 2); ctx.globalCompositeOperation = "source-over"; R(a - 1, b - 20 - f, 4, 5 + f, "#ff7a2a"); R(a, b - 22 - f, 2, 6 + f, "#ffb23f"); R(a, b - 18 - f, 2, 3, "#fff3c0"); }
-      if (z >= 1.3) cartel(ctx, x, y - (al + 34) * z, `⚔️ Cuartel imperial · ${TROPA.length + RECLUTAS.length}`, z, null);
+      if (z >= 1.3) cartel(ctx, x, y - (al + 34) * z, `⚔️ Cuartel imperial · ${SOLDADOS.length + (JEFE ? 1 : 0) + RECLUTAS.length}`, z, null);
+    }
+    // ── 🦸 el campo de superhombres (idea del creador, 23-12-2026): quien tiene poderes entrena aparte, no en el cuartel ──
+    // De 8:30 a 11:30 y de 16:30 a 19:30, todos a la vez y por el reloj: vuelo por los aros (quien no vuela, corre por debajo), levantar
+    // rocas, puntería con rayos contra los robots y aterrizaje con pose. Con uno solo, entrena en el centro; con muchos, hasta cinco filas.
+    const SUPERS = gente.filter((p) => p.apuntado && p.rama === "super"), CSO = obras.find((o) => o.tipo === "campo_super"), CAMPOS = SUPERS.length && CSO ? { x: CSO.x, y: CSO.y, filas: SUPERS.length <= 4 ? 1 : SUPERS.length <= 10 ? 2 : SUPERS.length <= 18 ? 3 : SUPERS.length <= 32 ? 4 : 5 } : null;
+    SUPERS.forEach((p) => { p.vuelaEn = p.gorro === "superheroe" || p.disfraz === "angel" || p.disfraz === "androide"; p.rayoCol = p.duende ? "#8aff5a" : p.disfraz === "angel" ? "#ffe98a" : p.disfraz === "androide" ? "#ff5a6a" : "#7af0ff"; });
+    let entT = -1, entV = false; const HORAS_S = [[8.5, 11.5], [16.5, 19.5]], entrenoS = () => { if (entT !== reloj) { entT = reloj; const h = horaAhora(); entV = Boolean(CAMPOS) && !LLEGADA && HORAS_S.some(([a, b]) => h >= a && h < b) && !faseAtaque() && !(clima().tipo === "lluvia" && !clima().pedido); } return entV; }; // una vez por paso, no por vecino
+    const EJERCICIO_S = () => { const t = reloj % 60; return t < 18 ? ["vuelo", t] : t < 33 ? ["rocas", t - 18] : t < 48 ? ["rayos", t - 33] : ["pose", t - 48]; };
+    function superEntrena(p) { // true = ya está movido
+      if (!entrenoS()) { if (p.entrenoS) { p.entrenoS = false; p.vuelaS = false; p.rayoS = 0; p.rocaS = 0; p.estado = "tarea"; p.espera = 1; p.tarea = "recupera el aliento"; p.icono = "😮‍💨"; } return false; }
+      const N = SUPERS.length, k = SUPERS.indexOf(p), n = CAMPOS.filas, cols = Math.ceil(N / n), col = Math.floor(k / n), fila = k % n, enCol = Math.min(n, N - col * n), sep = Math.min(16, 88 / Math.max(1, cols - 1));
+      let x = (col - (cols - 1) / 2) * sep, y = CAMPO_S.cy + 4 + (fila - (enCol - 1) / 2) * 12;
+      if (!p.entrenoS) { // por los caminos hasta la puerta y a su sitio; luego ya no sale del campo
+        const X = envolver(CAMPOS.x + x, PW), Y = CAMPOS.y + y;
+        if (Math.hypot(distX(p.x, X, PW), p.y - Y) > 3 && reloj > 0.5) { if (p.estado !== "anda" || p.va !== "entrenoS") { p.job = null; p.carga = null; p.ruta = recorrido(p.x, p.y, X, Y) || [[X, Y]]; [p.tx, p.ty] = p.ruta.shift(); p.estado = "anda"; p.va = "entrenoS"; p.tarea = "va al campo de entrenamiento"; p.icono = "🦸"; } return false; }
+        p.entrenoS = true; p.ruta = null; p.va = null; if (reloj <= 0.5) { p.x = X; p.y = Y; } }
+      const [E, t] = EJERCICIO_S(); p.estado = "tarea"; p.dir = 1; p.charla = Math.max(p.charla, 6); p.rayoS = 0; p.rocaS = 0; p.vuelaS = p.vuelaEn; p.job = null; p.carga = null;
+      if (E === "vuelo") { const u = (k / N + t * 0.0716) % 1, q = u * 6.2832; [x, y] = CAMPO_S.enPista(u); p.dir = Math.sin(q) <= 0 ? 1 : -1; p.estado = "anda"; p.tarea = p.vuelaEn ? "vuela por los aros" : "corre bajo los aros (lo de volar, otro día)"; p.icono = p.vuelaEn ? "💫" : "🏃"; }
+      else if (E === "rocas") { const c = (t + k * 0.37) % 5; p.rocaS = Math.max(0.001, c < 1.6 ? c / 1.6 : c < 3.6 ? 1 : c < 4.2 ? 1 - (c - 3.6) / 0.6 : 0); p.tarea = p.duende ? "alza una roca como una casa" : "alza una roca enorme"; p.icono = "🪨"; }
+      else if (E === "rayos") { const c = (t * 0.7 + k * 0.618) % 1; p.rayoS = c < 0.22 ? 1 - c / 0.22 * 0.6 : 0; p.robotS = enCol > 1 ? Math.round(fila / (enCol - 1) * 2) : 1; p.tarea = p.duende ? "afina la puntería (escupe rayos)" : "afina la puntería con rayos"; p.icono = "⚡"; }
+      else { const sube = t < 2.4 + (k % 3) * 0.3; if (sube && p.vuelaEn) p.estado = "anda"; p.tarea = sube ? "coge altura para el aterrizaje" : "clava el aterrizaje y posa"; p.icono = sube ? "🚀" : "🦸"; const v = Math.floor(reloj / 60);
+        if (!sube && p.aterrS !== v) { p.aterrS = v; p.golpeS = reloj; if (k === v % N) { p.dice = ["¡Diez puntos!", "¿Ha quedado bien la capa?", "Así se aterriza", "¡Otra vez, que no me han grabado!", "Rodilla al suelo y mirada al frente"][v % 5]; p.hasta = reloj + 3; } } }
+      { const ux = haciaX(envolver(CAMPOS.x + x, PW), p.x, PW), uy = CAMPOS.y + y - p.y, D = Math.hypot(ux, uy), m = D > 0 ? Math.min(1, 36 * DTP / D) : 0; p.x = envolver(p.x + ux * m, PW); p.y += uy * m; } return true; // sin saltos al cambiar de ejercicio
+    }
+    const veCampoS = (pant, W, H, z) => { if (!CAMPOS) return null; const [x, y] = pant(CAMPOS.x, CAMPOS.y); return x < -130 * z || x > W + 130 * z || y < -30 * z || y > H + 140 * z ? null : [x, y]; };
+    const aroS = (ctx, x, y, z, t, mitad) => { CAMPO_S.aros.forEach((gr, k) => { const [a, b] = CAMPO_S.enPista(gr / 360), cx = x + a * z, cy = y + (b - 12 + Math.sin(t * 2 + k * 2) * 0.8) * z, c = CAMPO_S.col[k], e = Math.max(1, Math.round(z * 1.2));
+      for (let j = 0; j < 26; j++) { const q = (j + 0.5) / 26 * Math.PI - Math.PI / 2, ex = Math.cos(q) * 3.2 * mitad, ey = Math.sin(q) * 9.5; ctx.fillStyle = "#10142a"; ctx.fillRect(Math.round(cx + ex * z - e * 0.5) - 1, Math.round(cy + ey * z - e * 0.5) - 1, e + 2, e + 2); }
+      for (let j = 0; j < 26; j++) { const q = (j + 0.5) / 26 * Math.PI - Math.PI / 2, ex = Math.cos(q) * 3.2 * mitad, ey = Math.sin(q) * 9.5; ctx.fillStyle = (j + Math.floor(t * 9)) % 13 === 0 ? "#ffffff" : c; ctx.fillRect(Math.round(cx + ex * z - e * 0.5), Math.round(cy + ey * z - e * 0.5), e, e); }
+      if (mitad < 0) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 3 + k); const q = 13 * z; ctx.drawImage(halo(c), cx - q, cy - q, q * 2, q * 2); ctx.globalAlpha = 0.16; ctx.fillStyle = c; ctx.fillRect(Math.round(cx - z), Math.round(cy + 9 * z), Math.ceil(2 * z), Math.ceil((12 - 9.5 + 1) * z)); ctx.restore(); } }); };
+    function campoSuper(ctx, pant, W, H, z, t) { // debajo de la gente: luces de la rampa, medio aro, lo que pone el marcador, el golpe de los aterrizajes y el rótulo
+      const P = veCampoS(pant, W, H, z); if (!P) return; const [x, y] = P, R = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); }, hay = entrenoS(), [E, te] = hay ? EJERCICIO_S() : ["", 0], cy = CAMPO_S.cy, N = SUPERS.length;
+      { const on = Math.floor(t * 4) % 4, al = (i) => Math.round(2 + i * 0.56); [3, 9, 15].forEach((c, k) => { for (let d = 2; d <= 6; d++) R(-100 + c + 2 - Math.abs(d - 4), cy - 2 - al(c + 1) - d, 1, 1, k === on ? "#fff3a8" : "#d8a81e"); }); }
+      aroS(ctx, x, y, z, t, -1);
+      for (const p of SUPERS) if (p.golpeS != null && reloj - p.golpeS < 0.7 && reloj >= p.golpeS) { const u = (reloj - p.golpeS) / 0.7, [sx, sy] = pant(p.x, p.y); ctx.fillStyle = `rgba(200,240,255,${0.8 * (1 - u)})`; for (let j = 0; j < 16; j++) { const q = j / 16 * 6.2832; ctx.fillRect(Math.round(sx + Math.cos(q) * (3 + u * 9) * z), Math.round(sy + Math.sin(q) * (1.5 + u * 4.5) * z), Math.ceil(z), Math.ceil(z)); } }
+      if (z >= 1.3 && !SIN) { const b = cy - CAMPO_S.B - 3, fs = Math.max(5, 5.4 * z), v = Math.floor(reloj / 60), hh = horaAhora(), sig = HORAS_S.find(([a]) => a > hh) || HORAS_S[0];
+        const uno = hay ? { vuelo: "VUELO POR LOS AROS", rocas: "FUERZA", rayos: "PUNTERÍA", pose: "ATERRIZAJE" }[E] : "PRÓXIMO ENTRENO", dos = !hay ? `${Math.floor(sig[0])}:${sig[0] % 1 ? "30" : "00"}` : E === "vuelo" ? `${Math.floor(te * 0.0716 * 3 * N) + v % 7} AROS` : E === "rocas" ? `${(Math.floor(te * 66) + 9) * N} T` : E === "rayos" ? `${Math.floor(te * 0.7 * N)} DIANAS` : te < 3 ? "…" : `NOTA ${["9,8", "10", "9,5", "10", "8,9"][v % 5]}`;
+        ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `bold ${fs}px ui-monospace,Menlo,Consolas,monospace`; ctx.fillStyle = "#5fe8ff"; ctx.fillText(uno, x, y + (b - 28) * z, 56 * z); ctx.font = `bold ${fs * 1.5}px ui-monospace,Menlo,Consolas,monospace`; ctx.fillStyle = hay ? "#ffd23f" : "#ff9ae4"; ctx.fillText(dos, x, y + (b - 20.5) * z, 56 * z); ctx.restore();
+        if (hay) { const d = E === "vuelo" ? 18 : E === "pose" ? 12 : 15; R(-30, b - 17.4, 60 * (1 - te / d), 1.2, "#5fe8ff"); } }
+      else { const b = cy - CAMPO_S.B - 3; R(-22, b - 29, 44, 2, "#5fe8ff"); R(-14, b - 23, 28, 4, hay ? "#ffd23f" : "#ff9ae4"); }
+      if (z >= 1.3) cartel(ctx, x, y - (CAMPO_S.B * 2 + 46) * z, `🦸 Campo de superhombres · ${N}`, z, null, "#5fe8ff");
+    }
+    function campoSuperEncima(ctx, pant, W, H, z, t, zp) { // encima de la gente: el otro medio aro (pasan por dentro), las rocas en alto y los rayos
+      const P = veCampoS(pant, W, H, z); if (!P) return; const [x, y] = P; aroS(ctx, x, y, z, t, 1); if (!entrenoS()) return;
+      for (const p of SUPERS) { if (!p.entrenoS) continue; const [sx, sy] = pant(p.x, p.y), k = p.escala || 1, zs = zp || z;
+        if (p.rocaS > 0) { const s = p.rocaS, R = (p.duende ? 6.5 : 4) * zs, tiembla = s >= 1 ? Math.sin(t * 31 + p.x) * 0.35 * zs : 0, cx = sx + (1 - s) * 6 * zs + tiembla, cy = sy - (2.5 + s * (13.5 * k + (p.duende ? 3 : 0))) * zs - R * 0.55, n = Math.max(4, Math.round(R));
+          for (let j = -n; j <= n; j++) { const w = Math.sqrt(Math.max(0, 1 - (j / n) ** 2)) * R, yy = Math.round(cy + j / n * R * 0.8), hgt = Math.ceil(R * 0.8 / n) + 1; ctx.fillStyle = "#10142a"; ctx.fillRect(Math.round(cx - w - 1), yy - 1, Math.round(w * 2 + 2), hgt + 1); }
+          for (let j = -n; j <= n; j++) { const w = Math.sqrt(Math.max(0, 1 - (j / n) ** 2)) * R - zs * 0.5, yy = Math.round(cy + j / n * R * 0.8), hgt = Math.ceil(R * 0.8 / n); if (w <= 0) continue; ctx.fillStyle = j < -n * 0.3 ? "#b4aec4" : j > n * 0.45 ? "#5c566c" : "#8c8698"; ctx.fillRect(Math.round(cx - w), yy, Math.round(w * 2), hgt); ctx.fillStyle = j > n * 0.45 ? "#463f56" : "#6a6478"; ctx.fillRect(Math.round(cx + w * 0.45), yy, Math.round(w * 0.55), hgt); if (j < 0) { ctx.fillStyle = "#d8d2e6"; ctx.fillRect(Math.round(cx - w * 0.7), yy, Math.round(w * 0.5), hgt); } } }
+        if (p.rayoS > 0) { const [a, b] = CAMPO_S.robots[p.robotS ?? 1], x0 = sx + 4 * zs * k, y0 = sy - (p.duende ? 6 : 8.5) * zs * k, x1 = x + (a - 5) * z, y1 = y + (b - 10) * z; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.globalAlpha = 0.75 * p.rayoS; ctx.strokeStyle = p.rayoCol; ctx.lineWidth = Math.max(2, 1.9 * z); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.globalAlpha = p.rayoS; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(1, 0.7 * z); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+          const q = 9 * z; ctx.globalAlpha = p.rayoS; ctx.drawImage(halo(p.rayoCol), x1 - q, y1 - q, q * 2, q * 2); ctx.drawImage(halo(p.rayoCol), x0 - q * 0.6, y0 - q * 0.6, q * 1.2, q * 1.2); ctx.restore(); } }
     }
     // ── 🕳️ incursiones a la cueva (idea del creador, 23-12-2026): de 13:30 a 16:00, cinco vecinos de armas van a por equipo para el Emperador ──
     // 13:30 se reúnen en la plaza · 13:45 salen · tres entran y dos vigilan la boca · 15:45 vuelven con la pieza · 15:51 él se la pone.
@@ -2665,6 +2790,7 @@
         }
         if (p.alien && entrena(p)) continue;
         if (p.apuntado && incursiona(p)) continue;
+        if (p.rama === "super" && p.apuntado && superEntrena(p)) continue;
         if ((p.armadura || p.recluta) && instruye(p)) continue;
         if (p === PRESI && discursea(p)) continue;
         if (p.carga === "piedra" && !p.cantero && p.estado === "anda" && p.va !== "mpone") p.carga = null; // le ha llamado otra cosa
@@ -2990,7 +3116,7 @@
         ctx.fillStyle = "#8a5a2b"; ctx.fillRect(Math.round(hx - 0.5 * z), Math.round(hy), Math.round(z), Math.round(4 * z)); ctx.fillStyle = "#9aa4b8"; ctx.fillRect(Math.round(hx - 1.5 * z), Math.round(hy - 0.5 * z), Math.round(3 * z), Math.round(1.5 * z)); }
       if (p.vela && /despide/.test(p.tarea)) { const vx = sx + (p.dir || 1) * 5 * z, vy = sy - 7 * z; ctx.fillStyle = "#f4f0e4"; ctx.fillRect(Math.round(vx), Math.round(vy), Math.ceil(1.2 * z), Math.ceil(3 * z)); ctx.fillStyle = "#ffd23f"; ctx.fillRect(Math.round(vx), Math.round(vy - (1.6 + 0.4 * Math.sin(reloj * 11 + p.x)) * z), Math.ceil(1.2 * z), Math.ceil(1.6 * z)); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; const q = 5 * z; ctx.drawImage(halo("#ffb23f"), vx - q, vy - q, q * 2, q * 2); ctx.restore(); } // vela del entierro
       if (sentado) { ctx.fillStyle = "#6a4520"; ctx.fillRect(Math.round(sx - 4 * z), Math.round(sy - 3 * z), Math.round(8 * z), Math.round(2 * z)); ctx.fillStyle = "#8a5a2b"; ctx.fillRect(Math.round(sx - 4 * z), Math.round(sy - 3 * z), Math.round(8 * z), Math.round(0.6 * z)); } // un tronco para sentarse
-      if (p.gorro === "superheroe") { // de un sitio a otro va volando: despega, se tumba hacia delante y aterriza
+      if (p.gorro === "superheroe" || p.vuelaS) { // de un sitio a otro va volando: despega, se tumba hacia delante y aterriza
         const va = p.estado === "anda" && !p.carga, dt = Math.min(0.1, Math.max(0, reloj - (p.vueloT ?? reloj))); p.vueloT = reloj; p.vuelo = Math.max(0, Math.min(1, (p.vuelo || 0) + (va ? dt * 2 : -dt * 3)));
         if (p.vuelo > 0.02) { const v = p.vuelo, u = v * v * (3 - 2 * v), d = p.dir || 1, alto = (6 + Math.sin(reloj * 3 + p.x * 0.02) * 1.1) * u;
           ctx.save(); ctx.globalAlpha = 0.55 * u; ctx.fillStyle = "#dff6ff"; for (let q = 0; q < 3; q++) { const f = (reloj * 1.8 + q / 3) % 1; ctx.fillRect(Math.round(sx - d * (9 + f * 9) * z - 2 * z), Math.round(sy - (alto + 3 + q * 2.6) * z), Math.round(4 * z * (1 - f)), Math.max(1, Math.round(0.6 * z))); } ctx.restore(); // estela
@@ -3767,6 +3893,7 @@
       if (zp >= 0.9) for (const id of VIAS) if (RUTA_M[id]) { const c = RUTA_M[id].corral, [x, y] = pant(c.x, c.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) corral(ctx, c, x, y, z); }
       if (TRIB && z >= 0.6) { const [x, y] = pant(TRIB.x, TRIB.y); if (x > -60 * z && y > -20 * z && x < W + 60 * z && y < H + 60 * z) { tribuna(ctx, x, y, z, t); cosas.push([y - 9 * z, 6, -1, x - 20 * z], [y - 9 * z, 6, 1, x + 20 * z], [y, 6, 0, x]); if (z >= 1.3) cartel(ctx, x, y - 38 * z, mitin() ? "🎙️ Discurso del presidente" : "🎙️ Tribuna del presidente", z, null); } }
       if (zp >= 0.7) campoImperial(ctx, pant, W, H, z, t);
+      if (zp >= 0.7) campoSuper(ctx, pant, W, H, z, t);
       if (z >= 0.5) pintaObras(ctx, pant, W, H, z, zp);
       if (zp >= 0.9) cementerio(ctx, pant, W, H, z, false); // el suelo, debajo de la gente
       cosas.sort((a, b) => a[0] - b[0]);
@@ -3810,6 +3937,7 @@
         sprite(ctx, p, x, y, zp);
       }
       TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF); rotuloCueva(ctx, pant, W, H, z, t); pintaCeremonia(ctx, pant, W, H, zp, t);
+      if (zp >= 0.9) campoSuperEncima(ctx, pant, W, H, z, t, zp);
       if (zp >= 0.9 && TAPAN.length) for (const [p, x, y] of vis) { // quien está delante de algo que se acaba de pintar, otra vez encima
         if (!TAPAN.some((r2) => y >= r2.yb - 0.5 * zp && y - 16 * zp < r2.yb && Math.abs(x - r2.x) < r2.w / 2 + 5 * zp && y - 14 * zp < r2.yb && y > r2.yb - r2.h - 30 * zp)) continue;
         ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); sprite(ctx, p, x, y, zp); }
@@ -3913,6 +4041,8 @@
       if (en(P0.x, P0.y, -40, -60, 44, 4)) { const n = (estado.habitantes || []).filter((h) => h && h.nombre).length, sig = [30, 120, 300, 700].find((k) => k > n); return { x: P0.x, y: P0.y - 40, titulo: "🏰 Palacio del Emperador", linea: ["De los primeros colonos", "De los primeros colonos", "Era del pueblo: cuatro torres nuevas", "Era industrial: chapa, reloj y vapor", "Era de neón: rascacielos imperial", "Imperio espacial: el palacio flota"][NIVEL_PUEBLO], texto: sig ? `Crece con todos: cambia al llegar a ${sig} vecinos (somos ${n}).` : "Ha llegado a lo más alto." }; }
       if (TRIB && en(TRIB.x, TRIB.y, -26, -34, 26, 5)) return { x: TRIB.x, y: TRIB.y - 34, titulo: "🎙️ Tribuna del presidente", linea: PRESI ? `Preside ${PRESI.nombre}` : "", texto: mitin() ? "Está dando un discurso ahora mismo. El Emperador escucha… y toma nota." : "Discurso a las 12 y a las 20. Lo pidió en un comentario antes que nadie, y el puesto es suyo." };
       if (CAMPO && en(CAMPO.x, CAMPO.y, -CAMPO.an, -CAMPO.al - 10, CAMPO.an, CAMPO.al)) return { x: CAMPO.x, y: CAMPO.y - CAMPO.al, titulo: "⚔️ Cuartel imperial", linea: `${SOLDADOS.length} ${SOLDADOS.length === 1 ? "guerrero" : "guerreros"}${RECLUTAS.length ? ` y ${RECLUTAS.length} ${RECLUTAS.length === 1 ? "guardia" : "guardias"}` : ""}${JEFE ? ` a las órdenes de ${JEFE.nombre}` : ""}`, texto: instruccion() ? "Están entrenando ahora mismo. ¿Quieres unirte? Comenta «quiero ser guerrero»." : "Entrenan de 9 a 13:30, de 16:30 a 20 y de 21 a 23. ¿Quieres unirte? Comenta «quiero ser guerrero»." };
+      if (CAMPOS && en(CAMPOS.x, CAMPOS.y, -CAMPO_S.A - 4, -CAMPO_S.B * 2 - 42, CAMPO_S.A + 4, 6)) { const N = SUPERS.length, E = entrenoS() ? EJERCICIO_S()[0] : null; return { x: CAMPOS.x, y: CAMPOS.y - CAMPO_S.B * 2, titulo: "🦸 Campo de superhombres", linea: `${N === 1 ? "Entrena" : "Entrenan"} ${SUPERS.slice(0, 3).map((p) => `${p.nombre} (${p.rol})`).join(", ")}${N > 3 ? ` y ${N - 3} más` : ""}`,
+        texto: (E ? `Ahora mismo: ${{ vuelo: "vuelo por los aros", rocas: "levantar rocas", rayos: "puntería con rayos contra los robots", pose: "aterrizaje con pose" }[E]}. ` : "De 8:30 a 11:30 y de 16:30 a 19:30: vuelo por los aros, rocas, rayos contra los robots y aterrizajes con pose. ") + "Las capas del perchero son de repuesto. ¿Tienes poderes? Comenta «quiero ser superhéroe»." }; }
       if (CUEVA && en(CUEVA.x, CUEVA.y, -52, -60, 52, 10)) { const I = incursion(), n = equipoEmp(estado); return { x: CUEVA.x, y: CUEVA.y - 50, titulo: "🕳️ Cueva perdida", linea: I ? (I.fase === "ida" ? `Dentro van a por algo: ${I.van.slice(0, 3).map((p) => p.nombre).join(", ")}` : `${I.van.map((p) => p.nombre).join(", ")}`) : `El Emperador ya lleva ${n} de ${PIEZAS_EMP.length} piezas`, texto: "Cada tarde, a las 13:30, cinco vecinos de armas entran a buscar equipo para el Emperador. Vuelven sobre las 15:45." + (n ? ` Lo último: ${PIEZAS_EMP[n - 1][1]}. ${PIEZAS_EMP[n - 1][2]}` : "") }; }
       if (hayCementerio() && en(CEM.x, CEM.y, -54, -40, 54, 38)) { const C = caidos(), n = (estado.habitantes || []).filter((h) => h && h.renacido).length; return { x: CEM.x, y: CEM.y - 34, titulo: "🪦 Cementerio", linea: C?.fase === "ritual" ? `Descansa ${C.lista.map((c) => c.nombre).join(", ")} · ritual al ${Math.floor(C.u * 100)} %` : n ? `${n} ${n > 1 ? "vecinos murieron y volvieron" : "vecino murió y volvió"}` : "", texto: "Quien cae defendiendo el planeta descansa aquí hasta que el Nigromante lo revive. Pero vuelve con otro aspecto." }; }
       { const A = LUGARES.aliens; for (const o of horda()) if (en(A.x + o.x, A.y + o.y, -o.w / 2, -(RAZAS[o.k] || BASE_M[o.k]).h, o.w / 2, 2)) { const q = RAZAS[o.k] || BASE_M[o.k]; return { x: A.x + o.x, y: A.y + o.y - q.h, titulo: `${q.i} ${q.n}`, linea: o.base ? (o.hecho < 1 ? `Lo están levantando: ${Math.round(o.hecho * 100)} %` : "De la base alien") : "De la horda alien", texto: q.d }; } }
@@ -3954,6 +4084,7 @@
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
       reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, cueva: CUEVA, incursion, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      campoSuper: CAMPOS, supers: SUPERS, entrenoSuper: () => (entrenoS() ? EJERCICIO_S()[0] : null),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
       irA(t) { while (reloj < t - 1e-6) paso(Math.min(1 / 30, t - reloj)); },
@@ -4016,6 +4147,7 @@
   }
   // para el turno: apunta en el estado dónde ha quedado cada casa, el cuartel y la cueva
   function fijarCasas(estado) { const m = crear({ estado, semilla: estado.semilla }), L = m.LUGARES, dx = (x, id) => Math.round(haciaX(x, L[id].x, m.PW)); let n = 0;
-    for (const o of m.obras) { if (o.tipo === "cuartel" || o.tipo === "cueva") { estado.fijos = estado.fijos || {}; estado.fijos[o.tipo] ??= [dx(o.x, "palacio"), Math.round(o.y - L.palacio.y)]; continue; } if (!o.dueno) continue; const h = estado.habitantes.find((q) => q && q.nombre === o.dueno); if (h) { h.casa = [o.lugar, dx(o.x, o.lugar), Math.round(o.y - L[o.lugar].y), o.fila || 0, o.gratis ? 1 : 0]; n++; } } return n; }
+    for (const o of m.obras) { if (/^(cuartel|cueva|campo_super)$/.test(o.tipo)) { estado.fijos = estado.fijos || {}; estado.fijos[o.tipo] ??= [dx(o.x, "palacio"), Math.round(o.y - L.palacio.y)]; continue; } if (!o.dueno) continue; const h = estado.habitantes.find((q) => q && q.nombre === o.dueno); if (h) { h.casa = [o.lugar, dx(o.x, o.lugar), Math.round(o.y - L[o.lugar].y), o.fila || 0, o.gratis ? 1 : 0]; n++; } } return n; }
   window.PlanetaMotor = { fijarCasas, spriteEmperador, PIEZAS_EMP, equipoEmp, nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
+  window.PlanetaMotor.RAMAS_IMPERIO = RAMAS_IMPERIO; window.PlanetaMotor.ramaImperial = ramaImperial; window.PlanetaMotor.OFICIOS_IDS = [...Object.keys(OFICIOS), ...Object.keys(TRABAJO)]; // 🏛️ Funcionarios del Imperio y 🗂️ familias (la prueba mira que cada oficio tenga la suya)
 })();
