@@ -2277,7 +2277,7 @@
     // lo que rompen los bichos: las 2 construcciones más cercanas a la plaza atacada; y quién cae herido y quién cura
     let caidas = null; // en la invasión: 5 como mucho (el creador, 22-12: «que no sea para tanto, pero que pinte que sí»); los avances en vídeo enseñan 14
     const rotasDe = (lugar) => { const V = invasion();
-      if (V && (V.fase === "batalla" || V.fase === "reparar")) { const n = Math.ceil((1 - V.fuerza) * (V.avance ? 14 : 5)); if (caidas?.n !== n) { const P0 = LUGARES.palacio; caidas = { n, l: obras.filter((o) => !/muro|cimientos/.test(o.tipo) && Math.hypot(distX(o.x, P0.x, PW), o.y - P0.y) < 330).map((o, i) => [hash3(i, 31, 12, semilla), o]).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]) }; } return caidas.l; }
+      if (V && (V.fase === "batalla" || V.fase === "reparar")) { const n = Math.ceil((1 - V.fuerza) * (V.avance ? 14 : 5)); const op = V.avance ? "" : opcionInv("proteger"); if (caidas?.n !== n || caidas.op !== op) { const P0 = LUGARES.palacio; caidas = { n, op, l: obras.filter((o) => !/muro|cimientos/.test(o.tipo) && Math.hypot(distX(o.x, P0.x, PW), o.y - P0.y) < 330 && !(op === "casas" && distX(o.x, P0.x, PW) < 176 && o.y - P0.y > 76 && o.y - P0.y < 180)).map((o, i) => [hash3(i, 31, 12, semilla), o]).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]) }; } return caidas.l; }
       const L = LUGARES[lugar]; return obras.filter((o) => o.auto).sort((a, b) => Math.hypot(distX(a.x, L.x, PW), a.y - L.y) - Math.hypot(distX(b.x, L.x, PW), b.y - L.y)).slice(0, 2); };
     // ── 💀 los caídos y el nigromante (idea del creador, 22-12-2026) ──
     // En un ataque puede caer alguien: en 1 de cada 3 de los de bichos cae uno; en la invasión, 3 (1 si se gana). Queda su lápida, el
@@ -2295,7 +2295,7 @@
     let cacheCaidos = { t: -1, v: null }, cortejo = null;
     function caidos() { // → null | { lista, fase: "lucha" | "cae" | "cortejo" | "ritual" | "vueltos", min (desde el final del ataque), total, L, k }
       if (hora != null || !NIGRO) return null; const ms = Date.now(); if (cacheCaidos.r === reloj && ms - cacheCaidos.t < 250 && ms >= cacheCaidos.t) return cacheCaidos.v; let v = null; const V = invasion(), I = estado.invasion, tras = I ? (ms - Date.parse(I.batalla)) / 60e3 : -1;
-      if (tras >= 0 && tras < 26 * 60) v = { L: LUGARES.palacio, k: 31, inv: true, min: tras - 24, total: 816, cae: tras > 12 };
+      if (tras >= 0 && tras < 26 * 60) v = { L: LUGARES.palacio, k: 31, inv: true, min: tras - 24, total: 816, cae: tras > 14.5 };
       else { const A = faseAtaque(); if (A && !A.invasion) v = { L: A.L, k: A.k, total: 120, min: A.fase === "reparar" ? Math.max(0, (horaDe() - A.h0 - 0.67) * 60) : -1, cae: A.fase === "reparar" || (A.fase === "ataque" && A.u > 0.5) };
         else if (V?.fase !== "vispera" && (estado.habitantes || []).length >= UMBRAL_ATAQUE && new Date().getDay() !== 0) { const k = claveDia(new Date()) % 1000003; if (horaDe() > 10 + Math.floor(hash3(k, 1, 7, semilla) * 32) / 4 + 3.6) v = { k, min: 999, total: 120, cae: true }; } } // ya pasó el de hoy
       if (v) { v.lista = caidosDe(v.k, v.inv, v.inv && (I.vecinos ?? (estado.habitantes || []).filter((h) => h && h.nombre).length) >= I.meta); if (!v.lista.length || estado.caidos_k === v.k) v = null; /* el turno ya los ha apuntado */ }
@@ -2306,7 +2306,7 @@
     const tumbaDe = (C, i) => [envolver(CEM.x + (i - (C.lista.length - 1) / 2) * 27, PW), CEM.y - 2];
     function elCortejo(C) { // el camino, cuándo llega y quién lleva la camilla (los 2 vecinos más cercanos por caído, y hasta 6 detrás con velas)
       if (cortejo?.k === C.k) return cortejo; const [x0, y0] = caeEn(C, 0), sy = CEM.abajo ? 1 : -1, r1 = recorrido(x0, y0, CEM.via[0], CEM.via[1]) || [[x0, y0], CEM.via], pts = [[x0, y0], ...r1, [CEM.x, CEM.y + sy * 48], [CEM.x, CEM.y + 20]], largo = largoDe(pts);
-      const libres = gente.filter((p) => /^h\d+$/.test(p.id) && p !== NIGRO && p !== REPARTE && !C.lista.some((c) => c.nombre === p.nombre)).sort((a, b) => Math.hypot(distX(a.x, x0, PW), a.y - y0) - Math.hypot(distX(b.x, x0, PW), b.y - y0)), n = C.lista.length;
+      const libres = gente.filter((p) => /^h\d+$/.test(p.id) && p !== NIGRO && p !== REPARTE && p !== PRESI && !C.lista.some((c) => c.nombre === p.nombre)).sort((a, b) => Math.hypot(distX(a.x, x0, PW), a.y - y0) - Math.hypot(distX(b.x, x0, PW), b.y - y0)), n = C.lista.length;
       return (cortejo = { k: C.k, pts, largo, sale: 1.5, llega: 1.5 + (largo + n * 34 + 26) / (8.5 * 60), van: libres.slice(0, n * 2 + 6) });
     }
     const enCortejo = (C, atras) => { const c = elCortejo(C), s2 = Math.max(0, Math.min(c.largo, (C.min - c.sale) * 60 * 8.5 - atras)); return [...enLinea(c.pts, s2), s2 > 0 && s2 < c.largo]; };
@@ -2649,7 +2649,7 @@
       const pide = estado.aspecto || {}; // lo que el creador pide para alguien (careta…), por su @ sin arroba
       for (const h of estado.habitantes || []) { const P2 = h && (pide[String(h.usuario || h.nombre || "").replace(/^@/, "").toLowerCase()] || {}), A2 = h && { careta: h.careta || P2.careta, mujer: h.mujer || P2.mujer, equipo: P2.equipo }; if (!A2 || (!A2.careta && !A2.mujer && !A2.equipo)) continue; const q = gente.find((g) => g.apuntado && g.nombre === h.nombre); if (q) Object.assign(q, A2); }
       for (const p of gente) { const tr = p.apuntado && porNombre.get(p.nombre); if (!tr) continue; p.trabajo = tr; p.rol = TRABAJO[tr.oficio].n; if (!p.gorro) p.gorro = TRABAJO[tr.oficio].gorro; } }
-    for (const p of gente) if (p.apuntado && !p.oficio && (!p.trabajo || p.trabajo.oficio === "albanil")) { p.obrero = true; p.rol = "Constructor"; if (p.gorro && !p.trabajo) continue;
+    for (const p of gente) if (p.apuntado && !p.oficio && (!p.trabajo || p.trabajo.oficio === "albanil")) { p.obrero = true; p.rol = (estado.habitantes || []).find((q) => q && q.nombre === p.nombre && q.oficio === "obrero")?.rol || "Constructor"; /* con su título si lo tiene: «Constructor Maestro» */ if (p.gorro && !p.trabajo) continue;
       // nadie sin trabajo. El casco, solo mientras está en su turno (norma del creador, 22-12-2026); fuera de él, su aspecto de siempre
       const suyo = p.sombrero2, enObra = () => (p.trabajo ? enTurno(p.trabajo.turno, horaAhora()) : franja() === "trabajo") && !faseAtaque();
       Object.defineProperty(p, "gorro", { get: () => (enObra() ? "minero" : undefined), configurable: true, enumerable: true }); Object.defineProperty(p, "sombrero2", { get: () => suyo && !enObra(), configurable: true, enumerable: true }); }
@@ -2744,6 +2744,7 @@
       for (let i = DICHOS.length - 1; i >= 0; i--) { const [t, q, txt] = DICHOS[i]; if (reloj >= t) { q.dice = txt; q.hasta = reloj + 2.7; DICHOS.splice(i, 1); } }
       if ((segEq += dt) > (ceremonia() ? 0.05 : 1)) { segEq = 0; equipa(); }
       DTP = dt; const CAE = caidos(); mueveMercaderes(dt);
+      const BI = batallaInv(); if (BI) repartoInv(); else if (REPARTO) finInv(); // 🎬 la noche de la invasión cada uno tiene su papel
       for (const p of gente) {
         if (p.sale != null) { // llega en la nave: escondido dentro hasta su momento; luego baja y se aleja unos pasos
           if (reloj < p.sale) { p.oculto = true; continue; }
@@ -2774,6 +2775,8 @@
           if (p.aparta) { const dx = haciaX(p.aparta[0], p.x, PW), dy = p.aparta[1] - p.y, d = Math.hypot(dx, dy) || 1, v = Math.min(d, 18 * dt); p.x = envolver(p.x + dx / d * v, PW); p.y += dy / d * v; } } } // se aparta para dejar pasar
         if (p.cola && compra(p)) continue;
         if (p.cantero && cantea(p)) { p.fase += dt; continue; }
+        if (BI && BI.m > -1 && p.charla - dt <= 0 && !p.inv && !p.alien && !p.raza && !p.mercader && p !== EMP && p !== PRESI && p !== NIGRO) { { const L = BI.m < 21.6 ? CHARLA_I : BI.gana ? CHARLA_FIN_I[0] : CHARLA_FIN_I[1]; p.dice = L[(p.r() * L.length) | 0]; } p.hasta = reloj + 3; p.charla = 14 + p.r() * 26; } // esa noche nadie habla de otra cosa
+        if (BI && (p.inv || p === EMP || p === PRESI || p === NIGRO || REPARTO.caen.has(p.nombre)) && peleaInv(p, BI)) continue;
         if (CAE && (p.apuntado || p.vela || cortejo) && !p.especial && muertos(p, CAE)) { p.fase += dt; continue; }
         if (REPARTE === p && panLista()) { const H = hornada(), R = rondaPan(); // con la cesta, de puerta en puerta
           if (H && R && H[0] < R.dura) { const q = R.paradas.find((x) => H[0] < x.t1 + (x.o ? PARADA : 0)) || R.paradas.at(-1), anda = H[0] < q.t1, [x, y, d] = enLinea(q.pts, anda ? (H[0] - q.t0) * VEL_PAN : 1e9);
@@ -2791,8 +2794,8 @@
         }
         if (p.alien && entrena(p)) continue;
         if (p.apuntado && incursiona(p)) continue;
-        if (p.rama === "super" && p.apuntado && superEntrena(p)) continue;
-        if ((p.armadura || p.recluta) && instruye(p)) continue;
+        if (p.rama === "super" && p.apuntado && !p.vela && superEntrena(p)) continue;
+        if ((p.armadura || p.recluta) && !p.vela && instruye(p)) continue; // quien lleva o despide a un caído no se va a la instrucción
         if (p === PRESI && discursea(p)) continue;
         if (p.carga === "piedra" && !p.cantero && p.estado === "anda" && p.va !== "mpone") p.carga = null; // le ha llamado otra cosa
         if (p.estado === "anda") {
@@ -3346,17 +3349,119 @@
       let n = Math.min(L.length, Math.floor(26 + Math.max(0, Math.min(1, (ms - t0) / (t1 - t0))) * (Math.max(26, L.length) - 26))); if (V?.fase === "batalla" && hora == null) n = 8; else if (I && ms > t1 && hora == null) n = 14; // atacando, o lo que quedó
       const l = L.slice(0, n); if (ms < t1 || V?.fase === "cuenta") l.push(...L.base.filter((o) => { o.hecho = V?.fase === "cuenta" && hora != null ? 1 : Math.min(1, Math.max(0, ((ms - t0) / (t1 - t0) - o.u) / (o.k === "colmillo" ? 0.004 : 0.09) + (o.u < 0.03 ? 0.45 : 0))); return o.hecho > 0; })); else l.push(...L.base); if (L.reina && (V?.fase === "cuenta" || V?.fase === "vispera")) l.push(L.reina); cacheHorda = { t: ms, v: l }; return l;
     }
-    // ⚔️ la noche del 31, la horda también viene andando: cada uno por su camino, sin atravesar casas, y la Reina la última.
-    // Con la meta cumplida van cayendo; si no, se retiran por donde vinieron cuando acaba el ataque.
-    let HUESTE_ = null;
+    // ── 🎬 la invasión por escenas (23-12-2026) ── ESCENAS_INV (al final del archivo) reparte los 24 minutos en seis escenas con
+    // nombre y hora. En tres de ellas el público elige: estado.evento_vivo = { defensa, proteger, remate }. Sin dato, la opción por
+    // defecto («decide el Emperador»). El dato puede llegar o cambiar en marcha (motor.eventoVivo): nadie salta, todo se recoloca andando.
+    const minInv = () => { const V = invasion(); return V?.fase === "batalla" ? V.u * 24 : null; };
+    const dichoInv = (id) => String(estado.evento_vivo?.[id] ?? "").trim().toLowerCase();
+    const opcionInv = (id) => { const E = ESCENAS_INV.find((q) => q.id === id), v = dichoInv(id); return E.opciones.includes(v) ? v : E.defecto; };
+    function escenaInv(m = minInv()) { // → null | { i, id, nombre, emo, hora, m, u, opcion, votada, vota: la votación abierta para la escena siguiente }
+      if (m == null) return null; let i = ESCENAS_INV.findIndex((q) => m < q.b); if (i < 0) i = ESCENAS_INV.length - 1; const E = ESCENAS_INV[i], S = ESCENAS_INV[i + 1];
+      return { i, id: E.id, nombre: E.nombre, emo: E.emo, hora: E.hora, m, u: (m - E.a) / (E.b - E.a), opcion: E.opciones ? opcionInv(E.id) : null, votada: Boolean(E.opciones) && E.opciones.includes(dichoInv(E.id)),
+        vota: S?.opciones && m >= S.a - S.vota ? { id: S.id, pregunta: S.pregunta, opciones: S.opciones, queda: (S.a - m) * 60 } : null };
+    }
+    const SUAVE_I = {}; // lo que aparece y desaparece poco a poco (puertas, cúpulas), también si el dato cambia a mitad de escena
+    const suaveInv = (k, obj, seg = 4) => { const q = SUAVE_I[k] || (SUAVE_I[k] = { v: obj, t: reloj }); const d = Math.min(1, Math.abs(reloj - q.t)) / seg; q.t = reloj; q.v += Math.max(-d, Math.min(d, obj - q.v)); return q.v; };
+    const sv3 = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+    // las nueve naves: llegan en fila desde el sur, se ponen sobre la ciudad y caen (o huyen) según el guion
+    const PUESTOS_NAVE = [[0, -128], [-104, -88], [108, -84], [-150, 6], [152, 2], [-88, 96], [90, 100], [-8, 138], [-190, -70]];
+    const CAE_NAVE = { 1: [1, 6.4], 4: [1, 10.6], 7: [1, 14.2], 0: [0, 0], 3: [0, 1], 6: [0, 2], 8: [0, 3], 2: [0, 4], 5: [0, 5] }; // [la derriban los vecinos, cuándo] o [el Emperador, en qué orden]
+    function naveInv(i, m, gana, t) {
+      const [dx, dy] = PUESTOS_NAVE[i], P0 = LUGARES.palacio, ll = Math.max(0, Math.min(1, (m - i * 0.09) / 2.2)), s = 1 - (1 - ll) ** 3, [vec, q] = CAE_NAVE[i];
+      const muere = vec ? (gana || i === 4 ? q : 99) : (gana ? 19.35 + q * 0.3 : q < 4 ? 19.35 + q * 0.42 : 99), huye = Math.max(0, (m - 21.7) / 1.7);
+      return { i, x: P0.x + dx + Math.sin(t * 0.9 + i * 2) * 9, y: P0.y + dy + (1 - s) * (620 + i * 40) + Math.sin(t * 1.7 + i) * 4 + huye * huye * 760, muere, rayo: !vec && muere < 99, viva: m < muere, dentro: ll >= 1 && huye <= 0 };
+    }
+    // el Emperador en la escena del remate: se agacha, despega, carga el cetro, descarga y vuelve a la alfombra
+    function vueloEmp(m) { const a = m - 17; return { alza: a < 0.45 ? 0 : m < 21.75 ? 82 * sv3((a - 0.45) / 0.8) : 82 * (1 - sv3((m - 21.75) / 0.6)), carga: Math.max(0, Math.min(1, (a - 1.3) / 0.95)), golpe: m >= 19.3 && m < 21.3, reina: (m - 20.95) / 0.3 }; }
+    // ⚔️ la horda viene andando por oleadas, cada raza a lo suyo: rastreros y cazadores abren, zancudos y brutos van a por las casas,
+    // y las mentes escoltan a la Reina. Cada uno por su camino, sin atravesar casas. Si se defiende la muralla, la primera oleada
+    // se queda en las puertas. Con la meta cumplida caen todos; si no, cae la mitad y el resto se retira con la Reina.
+    const OLEADAS = [["rastrero", 16, 1.9, 1.3, 56, 122, 4.6, 7.4], ["cazador", 7, 3.0, 1.3, 72, 140, 5.4, 9], ["zancudo", 8, 7.0, 2.2, 112, 235, 9.6, 13.4], ["bruto", 5, 7.6, 2.8, 96, 205, 11.5, 16.4], ["mente", 5, 12.0, 2.4, 100, 172, 15.2, 17.6]];
+    let HUESTE_ = null, cacheHueste = { t: -1, m: -1, v: [] };
+    function huesteInv() { // los caminos, una sola vez
+      if (HUESTE_) return HUESTE_; HUESTE_ = []; HUESTE_.puertas = []; const P0 = LUGARES.palacio, puestos = [];
+      const entradas = [[-430, 150], [430, 150], [-300, 420], [300, 420], [0, 450], [-420, 20], [420, 20]].map(([dx, dy]) => { for (let q = 0; q < 160; q += 8) for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, x = envolver(P0.x + dx + Math.cos(a) * q, PW), y = P0.y + dy + Math.sin(a) * q; if (andable(x, y)) return [x, y]; } return null; }).filter(Boolean);
+      const hueco = (w, h, min, max, i, sur) => { for (let k = 0; k < 110; k++) { const a = sur ? 1.57 + (hash3(k, i, 451, semilla) - 0.5) * 0.9 : -0.25 + hash3(k, i, 451, semilla) * 3.64, d = min + hash3(k, i, 452, semilla) * (max - min), x = Math.cos(a) * d, y = 34 + Math.sin(a) * d * 0.8; let ok = !(Math.abs(x) < 78 && y < 0) && !(Math.abs(x - MUSEO_DX) < 84 && y < 0) && !(Math.abs(x) < 16 && y < 40); for (let p2 = -w / 2; p2 <= w / 2 && ok; p2 += 6) for (const q2 of [-h, 0, 3]) if (!andable(envolver(P0.x + x + p2, PW), P0.y + y + q2)) ok = false; if (!ok || puestos.some((q) => Math.abs(q[0] - x) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - y) < 12)) continue; puestos.push([x, y, w]); return [envolver(P0.x + x, PW), P0.y + y]; } return null; };
+      const dentro = (x, y) => (haciaX(x, P0.x, PW) / 168) ** 2 + ((y - P0.y - 40) / 120) ** 2 < 1; // lo que guarda la muralla
+      const trono = () => { for (const [x, y] of [[0, 69], [0, 66], [0, 62], [-40, 69], [40, 69], [-80, 69], [80, 69], [0, 56]]) { let ok = true; for (let p2 = -24; p2 <= 24 && ok; p2 += 6) for (const q2 of [-3, 0, 3]) if (!andable(envolver(P0.x + x + p2, PW), P0.y + y + q2)) ok = false; if (ok) { puestos.push([x, y, 50]); puestos.push([x, y - 14, 50]); puestos.push([x, y - 28, 44]); return [envolver(P0.x + x, PW), P0.y + y]; } } return null; }; // la Reina se planta en la avenida, cara a cara con el Emperador
+      const una = (k, i, ola, min, max, sale, dura, muere) => { const q = RAZAS[k], a = (k === "reina" && trono()) || hueco(q.w, k === "reina" ? 18 : 6, min, max, i, k === "reina"), de = a && [...entradas].sort((m, n) => Math.hypot(distX(m[0], a[0], PW), m[1] - a[1]) - Math.hypot(distX(n[0], a[0], PW), n[1] - a[1]))[k === "reina" ? 0 : i % 2]; if (!a || !de) return;
+        const pts = recorrido(de[0], de[1], a[0], a[1]); if (!pts) return; const ruta = [de, ...pts], L = largoDe(ruta), o = { k, w: q.w, v: i % 3, fa: hash3(i, 7, 414, 1), ruta, L, ola, sale, dura, muere, flojo: hash3(i, 8, 454, 1) < 0.45, Lm: L, fila: 0 };
+        if (ola === 0) { for (let s = 0; s < L; s += 4) { const [x, y] = enLinea(ruta, s); if (dentro(x, y)) { o.Lm = Math.max(0, s - 4); break; } }
+          if (o.Lm < L) { const [x, y] = enLinea(ruta, o.Lm), [x2, y2] = enLinea(ruta, Math.min(L, o.Lm + 8)); let g = HUESTE_.puertas.find((p) => Math.hypot(distX(p.x, x, PW), p.y - y) < 46); if (!g) { const dx = haciaX(x2, x, PW), dy = y2 - y, d = Math.hypot(dx, dy) || 1; HUESTE_.puertas.push(g = { x, y, vx: dx / d, vy: dy / d, n: 0 }); } o.fila = g.n++; o.puerta = g; } }
+        HUESTE_.push(o); };
+      una("reina", 0, 2, 118, 190, 12.3, 2.5, 21.15); let i = 1; for (const [k, n, sale, dura, min, max, m0, m1] of OLEADAS) for (let j = 0; j < n; j++, i++) una(k, i, OLEADAS.findIndex((q) => q[0] === k) < 2 ? 0 : 1, min, max, sale + j * (k === "rastrero" ? 0.05 : 0.11), dura * (0.85 + hash3(i, 9, 455, 1) * 0.3), m0 + hash3(i, 8, 456, 1) * (m1 - m0));
+      HUESTE_.reina = HUESTE_.find((o) => o.k === "reina") || null; HUESTE_.sitios = puestos;
+      return HUESTE_;
+    }
     function hueste() {
-      const V = invasion(); if (V?.fase !== "batalla") return []; const b = V.u, gana = V.fuerza >= 1, P0 = LUGARES.palacio;
-      if (!HUESTE_) { HUESTE_ = []; const puestos = [], entradas = [[-430, 150], [430, 150], [-300, 420], [300, 420], [-420, 20], [420, 20]].map(([dx, dy]) => { for (let q = 0; q < 160; q += 8) for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, x = envolver(P0.x + dx + Math.cos(a) * q, PW), y = P0.y + dy + Math.sin(a) * q; if (andable(x, y)) return [x, y]; } return null; }).filter(Boolean);
-        const hueco = (w, h, min, max, i) => { for (let k = 0; k < 90; k++) { const a = hash3(k, i, 451, semilla) * 6.283, d = min + hash3(k, i, 452, semilla) * (max - min), x = Math.cos(a) * d, y = 30 + Math.sin(a) * d * 0.8; let ok = !(Math.abs(x) < 78 && y < 0) && !(Math.abs(x - MUSEO_DX) < 84 && y < 0) && !(Math.abs(Math.abs(x) - 92) < 40 && y < -40); for (let p2 = -w / 2; p2 <= w / 2 && ok; p2 += 6) for (const q2 of [-h, 0, 3]) if (!andable(envolver(P0.x + x + p2, PW), P0.y + y + q2)) ok = false; if (!ok || puestos.some((q) => Math.abs(q[0] - x) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - y) < 12)) continue; puestos.push([x, y, w]); return [envolver(P0.x + x, PW), P0.y + y]; } return null; };
-        const una = (k, i, min, max, sale, dura) => { const q = RAZAS[k], a = hueco(q.w, k === "reina" ? 18 : 6, min, max, i), de = a && [...entradas].sort((m, n) => Math.hypot(distX(m[0], a[0], PW), m[1] - a[1]) - Math.hypot(distX(n[0], a[0], PW), n[1] - a[1]))[i % 2]; if (!a || !de) return; const x0 = envolver(de[0] + (hash3(i, 3, 453, 1) - 0.5) * 40, PW), pts = recorrido(de[0], de[1], a[0], a[1]); if (!pts) return; const ruta = [de, ...pts]; HUESTE_.push({ k, w: q.w, v: i % 3, fa: hash3(i, 7, 414, 1), ruta, L: largoDe(ruta), sale, dura, muere: 0.4 + hash3(i, 8, 454, 1) * 0.4, x0 }); };
-        una("reina", 0, 70, 260, 0.3, 0.2); for (let i = 1; i <= 46; i++) una(MEZCLA_M[i % 12], i, 78, 330, 0.02 + i * 0.004, 0.16 + hash3(i, 9, 455, 1) * 0.06); }
-      const out = []; for (const o of HUESTE_) { const u1 = (b - o.sale) / o.dura; if (u1 <= 0) continue; const huye = gana ? 0 : Math.max(0, (b - 0.88) / 0.12); if (huye >= 1) continue; const f = gana && b > o.muere ? (b - o.muere) / 0.02 : 0; if (f >= 1) continue; const s2 = Math.max(0, Math.min(1, u1)) * (1 - huye) * o.L, [x, y, d] = enLinea(o.ruta, s2); out.push({ ...o, x, y, dir: (huye ? -1 : 1) * (d || 1), anda: u1 < 1 || huye > 0, cae: f }); }
-      return out;
+      const V = invasion(); if (V?.fase !== "batalla") return []; const m = V.u * 24, gana = V.fuerza >= 1; if (cacheHueste.t === reloj && cacheHueste.m === m) return cacheHueste.v;
+      const H = huesteInv(), muro = suaveInv("muro", opcionInv("defensa") === "muralla" && m < 7.5 ? 1 : 0, 9), huye = gana ? 0 : Math.max(0, (m - 21.6) / 2), out = [];
+      for (const o of H) { const u1 = (m - o.sale) / o.dura; if (u1 <= 0 || huye >= 1) continue; const muere = o.k === "reina" ? (gana ? o.muere : 99) : gana ? Math.min(o.muere, 21.4) : o.flojo ? o.muere : 99, cae = (m - muere) / 0.09; if (cae >= 1) continue;
+        let s = Math.max(0, Math.min(1, u1)) * o.L, para = false, tocado = 0;
+        if (o.Lm < o.L && muro > 0) { const cola = Math.max(0, o.Lm - (o.fila >> 1) * 13), tope = cola + (o.L - cola) * (1 - muro); if (s >= tope) { s = tope; para = muro >= 1; tocado = muro; } }
+        s *= 1 - huye; const [x0, y, d] = enLinea(o.ruta, s), lado = tocado && o.puerta ? (o.fila % 2 ? 5 : -5) * tocado : 0, x = lado ? envolver(x0 - o.puerta.vy * lado, PW) : x0;
+        out.push({ ...o, x, y: lado ? y + o.puerta.vx * lado : y, dir: (huye ? -1 : 1) * (d || 1), anda: huye > 0 || (!para && s < o.L - 0.5), cae: Math.max(0, cae), enPuerta: para }); }
+      cacheHueste = { t: reloj, m, v: out }; return out;
+    }
+    // 🎭 el reparto: guerreros, guardias, magos, superhéroes y duendes tienen su sitio en cada escena. Se decide una vez, al sonar la
+    // alarma, entre los que viven cerca del palacio; el resto sigue como en cualquier ataque (unos defienden y otros se esconden).
+    let REPARTO = null; const SITIOS_I = new Map(), TOPE_I = { guerrero: 36, guardia: 24, mago: 10, heroe: 8, duende: 3 };
+    function repartoInv() {
+      if (REPARTO) return REPARTO; const P0 = LUGARES.palacio, R = { guerrero: [], guardia: [], mago: [], heroe: [], duende: [] }, caen = new Map(NIGRO ? PlanetaCaidos(estado.habitantes || [], Number(estado.dia) || 1, 31, semilla, true, invasion()?.fuerza >= 1).map((c, i) => [c.nombre, i]) : []); let n = 0;
+      for (const p of gente) { if (!p.apuntado || p === NIGRO || p === PRESI || p === REPARTE || p.caido || caen.has(p.nombre) || Math.hypot(distX(p.x, P0.x, PW), p.y - P0.y) > 900) continue;
+        const g = p.duende ? "duende" : ["imperial", "mercenario", "cazador"].includes(p.oficio) ? "guerrero" : ["guardia", "policia"].includes(p.oficio) ? "guardia" : p.oficio === "mago" ? "mago" : p.oficio === "superheroe" ? "heroe" : null;
+        if (!g || R[g].length >= TOPE_I[g]) continue; p.inv = { g, i: R[g].length, n: n++ }; R[g].push(p); }
+      R.caen = caen; return (REPARTO = R);
+    }
+    function sitioInv(dx, dy, ocupados = null, paso = 1) { // el hueco libre más cercano a un punto (respecto al palacio): ni dentro de nada ni encima de otro
+      const P0 = LUGARES.palacio; for (let k = 0; k < 150; k++) { const r = Math.floor(Math.sqrt(k)) * paso, a = k * 2.4, x = envolver(P0.x + dx + (k ? Math.round(Math.cos(a) * r * 9) : 0), PW), y = P0.y + dy + (k ? Math.round(Math.sin(a) * r * 6) : 0);
+        if (!andable(x, y) || !andable(envolver(x - 4, PW), y) || !andable(envolver(x + 4, PW), y) || !andable(x, y - 3) || estorbo(x, y, null)) continue; if (ocupados && ocupados.some((q) => Math.abs(distX(q[0], x, PW)) < q[2] && Math.abs(q[1] - y) < q[3])) continue; if (ocupados) ocupados.push([x, y, 9, 6]); return [x, y]; }
+      return [envolver(P0.x + dx, PW), P0.y + dy];
+    }
+    function centrosInv(g, esc, op) { // dónde forma cada grupo (respecto al palacio) en cada escena y con cada opción
+      const H = huesteInv(), P0 = LUGARES.palacio, puertas = (d) => H.puertas.length ? H.puertas.map((p) => [haciaX(p.x, P0.x, PW) + p.vx * d, p.y - P0.y + p.vy * d]) : [[0, 60]], RQ = H.reina ? [haciaX(H.reina.ruta.at(-1)[0], P0.x, PW), H.reina.ruta.at(-1)[1] - P0.y] : [0, 150];
+      if (g === "mago") return [[-40, 30], [40, 30]];
+      if (g === "guerrero" || g === "duende") return esc === "defensa" ? (op === "muralla" ? puertas(17) : [[-46, 54], [46, 54]]) : esc === "proteger" ? (op === "casas" ? [[-76, 116], [76, 116]] : op === "cuartel" ? [[-150, 62]] : [[0, 38]]) : esc === "reina" ? [[RQ[0] - 52, RQ[1] - 22], [RQ[0] + 52, RQ[1] - 22]] : esc === "remate" ? (op === "escudo" ? [[0, 44]] : [[0, 92], [-62, 116], [62, 116]]) : [[0, 48]];
+      return esc === "defensa" ? (op === "muralla" ? puertas(31) : [[-96, 62], [96, 62]]) : esc === "proteger" ? (op === "casas" ? [[-150, 64], [150, 64]] : op === "cuartel" ? [[-200, 62]] : [[-62, 46], [62, 46]]) : esc === "remate" && op === "escudo" ? [[-62, 54], [62, 54]] : [[-72, 60], [72, 60]];
+    }
+    function sitiosInv(clave, esc, op) { // todos los sitios de una escena, de una vez
+      if (SITIOS_I.has(clave)) return SITIOS_I.get(clave); const R = repartoInv(), H = huesteInv(), P0 = LUGARES.palacio, oc = H.sitios.map(([x, y, w]) => [envolver(P0.x + x, PW), P0.y + y, w / 2 + 8, 11]), S = {};
+      for (const g of ["mago", "guerrero", "guardia", "duende"]) { const cs = centrosInv(g, esc, op), n = R[g].length, cols = Math.max(3, Math.ceil(Math.sqrt(n / cs.length) * 1.7)); S[g] = R[g].map((_, j) => { const c = cs[j % cs.length], k = Math.floor(j / cs.length); return sitioInv(c[0] + ((k % cols) - (cols - 1) / 2) * 10, c[1] + Math.floor(k / cols) * 7, oc); }); }
+      if ((esc === "proteger" || esc === "reina") && R.duende.length) { const br = H.filter((o) => o.k === "bruto"); if (br.length) S.duende = R.duende.map((_, j) => { const b = br[j % br.length].ruta.at(-1); return sitioInv(haciaX(b[0], P0.x, PW) - 30, b[1] - P0.y + 2, oc); }); } // el duende, a por el bruto
+      SITIOS_I.set(clave, S); return S;
+    }
+    const GRITOS_I = { guerrero: ["¡Por el Emperador!", "¡No pasaréis!", "¡Escudos arriba!", "¡Firmes!", "¡A mí la guardia!"], guardia: ["¡Atrás!", "¡Aquí no entra nadie!", "¡Alto en nombre del planeta!", "¡Cubrid ese hueco!"], mago: ["¡Aguanta, conjuro, aguanta!", "Esto no venía en el libro", "¡Más luz!", "¡No me desconcentréis!"], heroe: ["¡Esa nave es mía!", "¡Arriba!", "¡Con la capa no se juega!", "¡Yo me encargo!"], duende: ["¡Aperitivo!", "¡GRRRAAA!", "¡Este es mío!", "Sabe a pollo"] };
+    const TAREA_I = { guerrero: ["forma con los guerreros", "🛡️"], guardia: ["guarda su puesto", "⚔️"], mago: ["sostiene el conjuro", "🔮"], heroe: ["vuela contra las naves", "🦸"], duende: ["muerde a un bruto", "🦷"] };
+    const CHARLA_I = ["¡Fuera de mi planeta!", "¡Somos más que ellos!", "¡Mirad al Emperador!", "¿Alguien ha visto al presidente?", "¡Por el planeta!", "Yo solo había salido a por pan", "¡Ese es enorme!", "¡Cuidado con la cola!", "¡Que no toquen mi casa!", "Esto lo contaré mañana", "¡Aguantad!", "¿Cuántas naves quedan?"];
+    const CHARLA_FIN_I = [["¡Hemos ganado!", "¡Viva el Emperador!", "¡Lo hemos conseguido!", "¿Hay fiesta, no?", "¡Y que no vuelvan!", "Esto lo contaré mañana"], ["Se van…", "Volverán. Y seremos más", "¡Seguimos en pie!", "¿Estáis todos bien?", "Mañana, a reconstruir", "El palacio ni lo han tocado"]];
+    const batallaInv = () => { const A = faseAtaque(); if (!A?.invasion || A.fase === "reparar") return null; const m = A.fase === "aviso" ? -15 * (1 - A.u) : A.u * 24; return { m, E: m < 0 ? { id: "aviso" } : escenaInv(m), gana: invasion().fuerza >= 1 }; };
+    function finInv() { for (const g of ["guerrero", "guardia", "mago", "heroe", "duende"]) for (const p of REPARTO[g]) { p.inv = null; if (p.duende) p.escala = 1.28; if (/^inv/.test(p.clave || "")) { p.clave = null; p.estado = "tarea"; p.espera = 1 + p.r() * 4; } } REPARTO = null; SITIOS_I.clear(); if (EMP) { EMP.oculto = false; EMP.invDijo = null; } }
+    const FRASES_EMP_I = [[-14.8, () => "Que vengan. Hoy llevo las nueve piezas"], [-6, () => "Nadie se mueve hasta que yo lo diga"], [0.15, () => "¡A vuestros puestos!"], [3.05, (o) => (o.defensa === "muralla" ? "¡Que no pase ni uno de las puertas!" : "¡Dejadlos entrar! De la plaza no salen")], [7.55, (o) => (o.proteger === "casas" ? "¡Primero, las casas!" : o.proteger === "cuartel" ? "¡Al cuartel! Sin armas no hay batalla" : "¡El palacio no se toca!")], [12.6, () => "Así que tú eres la Reina"], [14.7, () => "Aguantad. Ya casi es mi turno"], [17.05, () => "Ya está bien"], [22.4, (o, g) => (g ? "El planeta es nuestro" : "Volverán. Y seremos más")]];
+    function emperadorInv(p, B) { // en su alfombra, dando órdenes; en el remate despega (lo pinta batalla(), por encima de todo)
+      const F = vueloEmp(B.m); p.oculto = F.alza > 0; p.estado = "quieto"; p.dir = 1;
+      let k = -1; for (let i = 0; i < FRASES_EMP_I.length; i++) if (B.m >= FRASES_EMP_I[i][0]) k = i;
+      if (k >= 0 && p.invDijo !== k) { p.invDijo = k; if (B.m - FRASES_EMP_I[k][0] < 0.3) { p.dice = FRASES_EMP_I[k][1]({ defensa: opcionInv("defensa"), proteger: opcionInv("proteger"), remate: opcionInv("remate") }, B.gana); p.hasta = reloj + 5; } }
+      return true;
+    }
+    const FRASES_PRESI_I = ["¡Avanzad! Yo os cubro desde aquí", "¡Valor! (El vuestro)", "Lo veo todo con los prismáticos", "¡Un poco más a la izquierda!", "Que conste que yo dije que vendrían", "¡Yo dirijo! Desde lejos, pero dirijo", "Si ganamos, fue idea mía"];
+    const FRASES_NIGRO_I = ["Hoy la muerte trabaja para nosotros", "Esas mentes me las quedo yo", "Levantaos, viejos amigos", "Majestad: la Reina es vuestra"];
+    function peleaInv(p, B) { // true = ya está en su sitio; false = que siga andando (o que no es del reparto)
+      if (p === EMP) return emperadorInv(p, B);
+      if (p === PRESI && B.m >= -1) { const ya = ponte(p, p.casa[0], p.casa[1], "dirige la batalla desde lejos", "📣", "invpresi"); if (ya && !(p.dice && reloj < p.hasta) && reloj > (p.invT || 0)) { p.dice = FRASES_PRESI_I[Math.floor(hash3(Math.floor(reloj / 9), 3, 71, semilla) * FRASES_PRESI_I.length)]; p.hasta = reloj + 4; p.invT = reloj + 11; } return p.estado !== "anda"; }
+      if (p === NIGRO && B.E.id === "reina") { const [x, y] = SITIOS_I.get("nigro") || (SITIOS_I.set("nigro", sitioInv(-58, 66)), SITIOS_I.get("nigro")), ya = ponte(p, x, y, "levanta a los espectros contra las mentes", "💀", "invnigro"); if (ya) { p.dir = 1; if (!(p.dice && reloj < p.hasta) && reloj > (p.invT || 0)) { p.dice = FRASES_NIGRO_I[Math.floor(B.E.u * 3.99)]; p.hasta = reloj + 4.5; p.invT = reloj + 16; } } return p.estado !== "anda"; }
+      { const ci = p.apuntado && !p.caido ? REPARTO?.caen.get(p.nombre) : null; if (ci != null) { // los que van a caer acuden ya con la alarma; y si a última hora alguno sigue lejos (vive en otro pueblo), llega corriendo: nadie aparece de golpe
+          const [x, y] = caeEn({ L: LUGARES.palacio }, ci), dx = haciaX(x, p.x, PW), dy = y - p.y, d = Math.hypot(dx, dy);
+          if (B.m > 13.4 && B.m < 14.5 && d > 30) { const v = Math.min(d, 34 * DTP); p.x = envolver(p.x + dx / d * v, PW); p.y += dy / d * v; p.dir = dx > 0 ? 1 : -1; p.estado = "anda"; p.ruta = null; p.va = null; p.clave = "pelea"; p.tx = x; p.ty = y; p.tarea = "corre a primera fila"; p.icono = "⚔️"; return true; }
+          if (B.m < 0) { ponte(p, x, y, "acude a primera fila", "⚔️", "pelea"); return p.estado !== "anda"; } return false; } }
+      const q = p.inv; if (!q) return false; if (p.caido || cortejo?.van.includes(p)) return false; // los que caen y los que los llevan, a lo suyo
+      const esc = B.E.id === "llegada" || B.E.id === "final" ? "aviso" : B.E.id, op = B.E.opcion || "", clave = esc + op; if (q.clave !== clave) { if (!q.cambia) q.cambia = reloj + (q.clave ? q.n * 0.07 : 0); if (reloj >= q.cambia) { q.clave = clave; q.cambia = 0; } } // no todos a la vez
+      const cl = q.clave || clave; let x, y;
+      if (q.g === "heroe") { const k = B.m < 0 ? -1 : (q.i * 2 + Math.floor(Math.max(0, B.m) / 1.3)) % 9, id = "heroe" + (k < 0 ? "q" + q.i : k); if (!SITIOS_I.has(id)) SITIOS_I.set(id, k < 0 ? sitioInv(q.i % 2 ? 22 + q.i * 6 : -22 - q.i * 6, 70) : sitioInv(PUESTOS_NAVE[k][0], PUESTOS_NAVE[k][1] + 50)); [x, y] = SITIOS_I.get(id); if (ponte(p, x, y, B.m < 0 ? "mira al cielo con los brazos en jarras" : TAREA_I.heroe[0], B.m < 0 ? "👀" : "🦸", "inv" + id)) q.nave = k; else q.nave = -1; }
+      else { const [e2, o2] = cl === clave ? [esc, op] : [q.esc || esc, q.op ?? op]; q.esc = e2; q.op = o2; const S = sitiosInv(cl, e2, o2)[q.g]; [x, y] = S[q.i] || S[0];
+        const mordisco = q.g === "duende" && (e2 === "proteger" || e2 === "reina"), ya = ponte(p, x, y, B.m < 0 ? "espera a los aliens" : mordisco ? TAREA_I.duende[0] : TAREA_I[q.g === "duende" ? "guerrero" : q.g][0], B.m < 0 ? "👀" : mordisco ? "🦷" : TAREA_I[q.g === "duende" ? "guerrero" : q.g][1], "inv" + cl);
+        if (ya) p.dir = haciaX(LUGARES.palacio.x, p.x, PW) > 0 && Math.abs(haciaX(LUGARES.palacio.x, p.x, PW)) > 60 ? -1 : p.dir; if (p.duende === "mutante") p.escala = 1.28 + 0.85 * suaveInv("mutante", mordisco && ya ? 1 : 0, 5); }
+      if (p.estado !== "anda" && B.m > 0 && B.m < 21.5 && !(p.dice && reloj < p.hasta) && hash3(Math.floor(reloj / 4), q.n, 72, semilla) < 0.035) { const L = GRITOS_I[q.g]; p.dice = L[Math.floor(hash3(Math.floor(reloj / 4), q.n, 73, semilla) * L.length)]; p.hasta = reloj + 2.6; }
+      return p.estado !== "anda";
     }
     function construccion(ctx, o, x, y, z, t) { // se levanta poco a poco, de abajo arriba
       const f = o.k === "portal" ? Math.floor(t * 5) & 3 : o.k === "torre" ? (Math.sin(t * 0.8 + o.x) > 0.97 ? 1 : 0) : Math.sin(t * 2.4 + o.x) > 0 ? 1 : 0, S = spriteBase(o.k, o.k === "totem" || o.k === "colmillo" ? 0 : f, o.v), hc = o.hecho ?? 1, H2 = S.cv.height, vis = Math.max(5, Math.round(H2 * (0.12 + 0.88 * hc)));
@@ -3376,27 +3481,133 @@
       if (o.k === "reina") { const lat = 0.5 + 0.5 * Math.sin(t * 3); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.25 * lat; const q = 20 * z; ctx.drawImage(halo("#aaff5a"), x - q, y - 16 * z - q, q * 2, q * 2); ctx.restore(); if (z >= 1.2 && hora == null) cartel(ctx, x, y - 74 * z, "👑 La Reina", z, null); }
       if (o.cae) ctx.restore();
     }
-    const PUESTOS_NAVE = [[0, -128], [-104, -88], [108, -84], [-150, 6], [152, 2], [-88, 96], [90, 100], [-8, 138], [-190, -70]];
+    // lo que se ve de la batalla por encima del mundo: rayos, puertas, cúpulas, el vuelo del Emperador y los rótulos
+    function relampago(ctx, x0, y0, x1, y1, sem, e, col = "#ffe27a") { // un rayo quebrado con su resplandor
+      const n = 7, pts = [[x0, y0]], dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1; for (let k = 1; k < n; k++) { const j = (hash3(sem, k, 81, 7) - 0.5) * d * 0.17; pts.push([x0 + dx * k / n - dy / d * j, y0 + dy * k / n + dx / d * j]); } pts.push([x1, y1]);
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineJoin = "miter"; for (const [w, c] of [[7, col + "55"], [3, col], [1.2, "#ffffff"]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, w * e); ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); } ctx.restore();
+    }
+    function cupula(ctx, x, y, rx, alto, k, col, t, e) { // media burbuja de luz: velo, borde doble, costillas, aros y chispas que la recorren (k = cuánto está levantada)
+      if (k <= 0.01) return; const h = alto * sv3(k); ctx.save(); ctx.globalCompositeOperation = "lighter";
+      ctx.beginPath(); ctx.ellipse(x, y, rx, h, 0, Math.PI, 0); ctx.closePath(); ctx.globalAlpha = (0.13 + 0.03 * Math.sin(t * 3)) * k; ctx.fillStyle = col; ctx.fill();
+      for (const [w, a, c] of [[6, 0.22, col], [2.2, 0.85, col], [0.9, 0.9, "#ffffff"]]) { ctx.globalAlpha = a * k; ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, w * e); ctx.beginPath(); ctx.ellipse(x, y, rx, h, 0, Math.PI, 0); ctx.stroke(); }
+      ctx.globalAlpha = 0.3 * k; ctx.lineWidth = Math.max(1, e); ctx.strokeStyle = col; for (const f of [0.36, 0.72]) { ctx.beginPath(); ctx.ellipse(x, y, rx * f, h, 0, Math.PI, 0); ctx.stroke(); }
+      for (const f of [0.38, 0.72]) { ctx.beginPath(); ctx.ellipse(x, y - h * f, rx * Math.sqrt(1 - f * f), rx * Math.sqrt(1 - f * f) * 0.1, 0, 0, Math.PI); ctx.stroke(); }
+      ctx.globalAlpha = 0.5 * k; ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.07, 0, 0, 6.283); ctx.stroke(); // el aro del suelo
+      for (let q = 0; q < 10; q++) { const a = Math.PI + ((t * 0.13 + q / 10) % 1) * Math.PI, s = Math.max(2, 2 * e); ctx.globalAlpha = 0.9 * k; ctx.fillStyle = q % 2 ? "#ffffff" : col; ctx.fillRect(Math.round(x + Math.cos(a) * rx - s / 2), Math.round(y + Math.sin(a) * h - s / 2), s, s); }
+      ctx.restore();
+    }
+    function puertaInv(ctx, pant, g, k, t, u, golpe) { // una puerta de la muralla cerrando la calle: dos pilares de piedra y la reja de luz de los magos
+      const R = (x, y, a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * u), Math.round(y + b * u), Math.ceil(w * u), Math.ceil(h * u)); }, hz = Math.abs(g.vy) > Math.abs(g.vx), al = 15 * sv3(k), an = 15;
+      const A = hz ? [g.x - an, g.y] : [g.x, g.y - an * 0.8], B = hz ? [g.x + an, g.y] : [g.x, g.y + an * 0.8], [ax, ay] = pant(A[0], A[1]), [bx, by] = pant(B[0], B[1]);
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; const lat = 0.55 + 0.2 * Math.sin(t * 6 + g.x) + (golpe ? 0.25 : 0); // la reja
+      if (hz) { ctx.globalAlpha = 0.34 * k * lat; ctx.fillStyle = "#ffd23f"; ctx.fillRect(ax, ay - al * u, bx - ax, al * u); ctx.globalAlpha = 0.9 * k; for (let q = 0; q < 4; q++) { ctx.fillStyle = q % 2 ? "#fff3c0" : "#ffb23f"; ctx.fillRect(ax, Math.round(ay - (2 + q * 3.6) * sv3(k) * u), bx - ax, Math.max(1, Math.round(0.8 * u))); } }
+      else { ctx.globalAlpha = 0.34 * k * lat; ctx.fillStyle = "#ffd23f"; ctx.fillRect(ax - 1.5 * u, ay - al * u, 3 * u, by - ay + al * u); ctx.globalAlpha = 0.9 * k; for (let q = 0; q < 5; q++) { ctx.fillStyle = q % 2 ? "#fff3c0" : "#ffb23f"; ctx.fillRect(Math.round(ax - 1.5 * u), Math.round(ay - al * u + (by - ay + al * u) * (q + 0.5) / 5), Math.ceil(3 * u), Math.max(1, Math.round(0.8 * u))); } }
+      { const q = 16 * u; ctx.globalAlpha = 0.5 * k * lat; ctx.drawImage(halo("#ffb23f"), (ax + bx) / 2 - q, (ay + by) / 2 - al * u * 0.5 - q, q * 2, q * 2); } ctx.restore();
+      for (const [x, y] of [[ax, ay], [bx, by]]) { const h = al + 4 * k; R(x, y, -3.4, -1, 6.8, 2.6, "rgba(10,6,24,.4)"); R(x, y, -3, -h, 6, h + 1, "#120c20"); R(x, y, -2.4, -h + 0.6, 4.8, h - 0.4, "#8b93a8"); R(x, y, -2.4, -h + 0.6, 1.4, h - 0.4, "#c3cfe6"); R(x, y, 1.2, -h + 0.6, 1.2, h - 0.4, "#5a6078"); for (let j = 3; j < h - 1; j += 4) R(x, y, -2.4, -j, 4.8, 0.6, "#5a6078"); R(x, y, -3.4, -h - 1.6, 6.8, 2.2, "#120c20"); R(x, y, -2.8, -h - 1.2, 5.6, 1.4, "#ffd23f"); R(x, y, -2.8, -h - 1.2, 5.6, 0.5, "#fff3c0"); }
+    }
+    function fuegosInv(ctx, pant, u, t) { const P0 = LUGARES.palacio; for (let k = 0; k < 5; k++) { const c = (t * 0.45 + k / 5) % 1, s = Math.floor(t * 0.45 + k / 5) * 7 + k, [x, y] = pant(P0.x + (hash3(s, 1, 9, 5) - 0.5) * 260, P0.y - 70 - hash3(s, 2, 9, 5) * 90); // fuegos artificiales
+        for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = 34 * Math.sqrt(c) * u * (i % 2 ? 1 : 0.6); ctx.globalAlpha = 1 - c; ctx.fillStyle = ["#ffd23f", "#5af0ff", "#ff5a8a", "#8aff7a"][s & 3]; ctx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d + c * c * 12 * u, 1.8 * u, 1.8 * u); } } ctx.globalAlpha = 1; }
+    function visperaInv(ctx, pant, W, H, u, t, V) { // el último cuarto de hora: se va la luz, pasan naves de reconocimiento y el sur se pone verde
+      const P0 = LUGARES.palacio, e = u * 1.6, s = V.u * 900; ctx.fillStyle = `rgba(8,3,28,${0.26 * V.u})`; ctx.fillRect(0, 0, W, H);
+      { const k = Math.max(0, (V.u - 0.6) / 0.4), G = ctx.createLinearGradient(0, H * 0.55, 0, H); G.addColorStop(0, "rgba(90,255,120,0)"); G.addColorStop(1, `rgba(90,255,120,${0.2 * k * (0.8 + 0.2 * Math.sin(t * 2))})`); ctx.fillStyle = G; ctx.fillRect(0, H * 0.55, W, H * 0.45); }
+      [[420, 1, -70], [705, -1, 20], [820, 1, -30], [868, -1, 60]].forEach(([s0, dir, dy], i) => { const d = s - s0; if (d < 0 || d > 13) return; const wx = P0.x + dir * (-470 + d * 74), wy = P0.y + dy + Math.sin(d * 0.9) * 6, [x, y] = pant(wx, wy), [, ys] = pant(wx, wy + 70);
+        ctx.fillStyle = "rgba(6,3,18,.42)"; ctx.fillRect(x - 15 * e, ys, 30 * e, 3 * e); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.22; ctx.fillStyle = "#7aff9a"; ctx.beginPath(); ctx.moveTo(x - 3 * e, y + 3 * e); ctx.lineTo(x + 3 * e, y + 3 * e); ctx.lineTo(x + 17 * e, ys + 2 * e); ctx.lineTo(x - 17 * e, ys + 2 * e); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.5; const q = 24 * e; ctx.drawImage(halo("#7aff9a"), x - q, y - q * 0.7, q * 2, q * 1.6); ctx.restore(); platillo(ctx, x, y, e, t, i); });
+      if (V.u > 0.933) { const k = 0.5 + 0.5 * Math.sin(t * 5), G = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.72); G.addColorStop(0, "rgba(255,40,40,0)"); G.addColorStop(1, `rgba(255,40,40,${0.3 * k})`); ctx.fillStyle = G; ctx.fillRect(0, 0, W, H); } // el último minuto, la alarma
+    }
+    const CUPULAS_I = () => [["casas", 0, 174, 178, 96, "#5af0ff"], ["palacio", 0, 24, 94, [108, 108, 146, 146, 184, 198][NIVEL_PUEBLO], "#ffd23f"], CAMPO ? ["cuartel", haciaX(CAMPO.x, LUGARES.palacio.x, PW), CAMPO.y - LUGARES.palacio.y + 70, 142, 124, "#ff8a5a"] : ["cuartel", 0, 24, 94, 150, "#ff8a5a"]];
     function batalla(ctx, pant, W, H, z, u, t) {
       const V = invasion(); if (!V) return; const P0 = LUGARES.palacio, gana = V.fuerza >= 1, e = u * 1.6;
-      if (V.fase === "victoria") { const h = horaAhora(); if (h < 21) return; for (let k = 0; k < 5; k++) { const c = (t * 0.45 + k / 5) % 1, s = Math.floor(t * 0.45 + k / 5) * 7 + k, [x, y] = pant(P0.x + (hash3(s, 1, 9, 5) - 0.5) * 260, P0.y - 70 - hash3(s, 2, 9, 5) * 90); // fuegos artificiales
-          for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = 34 * Math.sqrt(c) * u * (i % 2 ? 1 : 0.6); ctx.globalAlpha = 1 - c; ctx.fillStyle = ["#ffd23f", "#5af0ff", "#ff5a8a", "#8aff7a"][s & 3]; ctx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d + c * c * 12 * u, 1.8 * u, 1.8 * u); } } ctx.globalAlpha = 1; return; }
+      if (V.fase === "victoria") { if (horaAhora() >= 21) fuegosInv(ctx, pant, u, t); return; }
+      if (V.fase === "vispera") { if (V.u >= 0 && hora == null) visperaInv(ctx, pant, W, H, u, t, V); return; }
       if (V.fase !== "batalla") return;
-      const { u: b } = V, osc = Math.min(1, b / 0.08, (1 - b) / 0.06); ctx.fillStyle = `rgba(8,3,28,${0.4 * Math.max(0, osc)})`; ctx.fillRect(0, 0, W, H); // se apaga el cielo
-      const RT = rotasDe("palacio"), fuego = Math.max(0, Math.min(1, (b - 0.2) / 0.4));
-      RT.forEach((o, i) => { if (fuego * RT.length < i) return; const [a, b0, c, d] = caja(o), [x0, y0] = pant(o.x + a, o.y + b0), [x1, y1] = pant(o.x + c, o.y + d); if (x1 < -80 || x0 > W + 80 || y1 < -80 || y0 > H + 80) return; const an = x1 - x0; // arde de verdad: brillo, llamas y humo
+      const m = V.u * 24, E = escenaInv(m), F = vueloEmp(m), osc = Math.max(0, Math.min(1, 0.65 + m / 3, (24 - m) / 1.4)); ctx.fillStyle = `rgba(8,3,28,${(0.4 + (E.id === "reina" ? 0.1 : 0) + 0.16 * F.carga * (m < 21.3 ? 1 : 0)) * osc})`; ctx.fillRect(0, 0, W, H); // se apaga el cielo
+      const RT = rotasDe("palacio"), fuego = Math.max(0, Math.min(1, (m - 7.7) / 6)), fuera = (x, y, q = 300) => x < -q || x > W + q || y < -q || y > H + q;
+      RT.forEach((o, i) => { if (m < 7.7 || fuego * RT.length < i) return; const [a, b0, c, d] = caja(o), [x0, y0] = pant(o.x + a, o.y + b0), [x1, y1] = pant(o.x + c, o.y + d); if (x1 < -80 || x0 > W + 80 || y1 < -80 || y0 > H + 80) return; const an = x1 - x0; // arde de verdad: brillo, llamas y humo
         ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6 + 0.2 * Math.sin(t * 9 + i); const q = Math.max(an, 18 * u); ctx.drawImage(halo("#ff6a2a"), (x0 + x1) / 2 - q, (y0 + y1) / 2 - q, q * 2, q * 2); ctx.restore();
         for (let k = 0; k < 6; k++) { const f = (2 + 2 * Math.abs(Math.sin(t * 7 + k * 1.9 + i))) * u * 1.6, x = x0 + an * (0.08 + k * 0.15), y = y0 + (y1 - y0) * (k % 2 ? 0.45 : 0.8); ctx.fillStyle = "#ff4a1a"; ctx.fillRect(x, y - f * 1.7, 3.4 * u, f * 1.7); ctx.fillStyle = "#ffb03a"; ctx.fillRect(x + 0.7 * u, y - f * 1.1, 2 * u, f * 1.1); ctx.fillStyle = "#fff0b0"; ctx.fillRect(x + 1.2 * u, y - f * 0.5, 1 * u, f * 0.5); } humo(ctx, (x0 + x1) / 2, y0, u * 1.3, t + i, 5); });
-      const pos = (i) => { const [dx, dy] = PUESTOS_NAVE[i], ll = Math.max(0, Math.min(1, (b - i * 0.012) / 0.16)), s = 1 - (1 - ll) ** 3, muere = gana ? 0.42 + i * 0.055 : i === 2 || i === 5 ? 0.6 + i * 0.03 : 9, huye = Math.max(0, (b - 0.88) / 0.12);
-        return { x: P0.x + dx + Math.sin(t * 0.9 + i * 2) * 9, y: P0.y + dy + (1 - s) * (620 + i * 40) + Math.sin(t * 1.7 + i) * 4 + huye * huye * 700, muere, viva: b < muere, dentro: ll >= 1 && huye <= 0 }; };
-      for (let i = 0; i < 9; i++) { const N = pos(i), [x, y] = pant(N.x, N.y), [, ys] = pant(N.x, N.y + 46), dur = hora != null ? 0.12 : 0.004;
-        if (!N.viva) { estalla(ctx, x, y, u * 1.5, (b - N.muere) / dur); continue; } if (x < -300 || x > W + 300 || y < -300 || y > H + 300) continue;
-        ctx.fillStyle = "rgba(6,3,18,.4)"; ctx.fillRect(x - 15 * e, ys, 30 * e, 3 * e); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; const q = 24 * e; ctx.drawImage(halo("#7aff9a"), x - q, y - q * 0.7, q * 2, q * 1.6); ctx.restore(); platillo(ctx, x, y, e, t, i);
-        if (!N.dentro) continue; const c = (t * 0.55 + i * 0.29) % 1, s = Math.floor(t * 0.55 + i * 0.29), o = RT.length && hash3(s, i, 14, 3) < 0.6 ? RT[(hash3(s, i, 13, 3) * RT.length) | 0] : null, [bx, by] = o ? pant(o.x, o.y - 8) : pant(N.x + (hash3(s, i, 15, 3) - 0.5) * 90, N.y + 50 + hash3(s, i, 16, 3) * 40);
-        if (gana) { const mx = x + (bx - x) * 0.6, my = y + 4 * e + (by - y) * 0.6; rayo(ctx, x, y + 4 * e, mx, my, c / 0.4, u * 1.3, "#7aff7a"); if (c > 0.4 && c < 0.8) { const v = (c - 0.4) / 0.4, rr = (9 + 5 * v) * u; // con la meta cumplida, un escudo para cada disparo en el aire
-            ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 1 - v; ctx.drawImage(halo("#5af0ff"), mx - rr * 1.6, my - rr * 1.6, rr * 3.2, rr * 3.2); for (let q = 0; q < 9; q++) { const a = -2.9 + q * 0.33; ctx.fillStyle = q % 2 ? "#5af0ff" : "#ffffff"; ctx.fillRect(mx + Math.cos(a) * rr - u, my + Math.sin(a) * rr * 0.7, 2.6 * u, 1.8 * u); } ctx.restore(); } }
-        else { rayo(ctx, x, y + 4 * e, bx, by, c / 0.4, u * 1.3, "#7aff7a"); if (c > 0.4) estalla(ctx, bx, by, u * 0.55, (c - 0.4) / 0.35); } // disparan
-        for (let d2 = 0; d2 < (gana ? 3 : 1); d2++) { const c2 = (t * 0.8 + i * 0.43 + d2 * 0.31) % 1, [dx0, dy0] = pant(P0.x + (i % 2 ? 1 : -1) * (30 + (i * 23 + d2 * 31) % 90), P0.y + 34 + (i * 17) % 30); rayo(ctx, dx0, dy0, x, y, c2 / 0.6, u * 1.1, "#ffd23f"); if (c2 > 0.6) estalla(ctx, x + (i % 3 - 1) * 6 * e, y, u * 0.35, (c2 - 0.6) / 0.3); } } // y los vecinos responden
+      // las puertas de la muralla (si se eligió), la cúpula sobre lo que se protege y el gran escudo del remate
+      const HU = hueste(), H0 = huesteInv(), kM = suaveInv("puertas", opcionInv("defensa") === "muralla" && m >= 2.6 && m < (gana ? 8.1 : 7.5) ? 1 : 0, 2.5);
+      if (kM > 0.01) for (const g of H0.puertas) { const [x, y] = pant(g.x, g.y); if (!fuera(x, y, 80)) puertaInv(ctx, pant, g, kM, t, u, HU.some((o) => o.enPuerta && o.puerta === g) && Math.sin(t * 9 + g.y) > 0.2); }
+      if (!gana && m >= 7.5 && m < 7.62) for (const g of H0.puertas) { const [x, y] = pant(g.x, g.y); if (!fuera(x, y, 80)) estalla(ctx, x, y - 6 * u, u * 0.8, (m - 7.5) / 0.12); } // sin la meta, las puertas acaban cediendo
+      const opP = opcionInv("proteger"), enP = m >= 7.5 && m < 12.7; let CU = null; for (const c of CUPULAS_I()) { const a = suaveInv("cup" + c[0], enP && opP === c[0] ? 1 : 0, 3); if (a <= 0.01) continue; const [x, y] = pant(P0.x + c[1], P0.y + c[2]); if (opP === c[0]) CU = { x, y, rx: c[3] * z, al: c[4] * z * sv3(a), a, col: c[5] }; cupula(ctx, x, y, c[3] * z, c[4] * z, a, c[5], t, u); }
+      const opR = opcionInv("remate"), kE = suaveInv("escudo", opR === "escudo" && m >= 19.2 && m < 22.1 ? 1 : 0, 5), [gx, gy] = pant(P0.x, P0.y + 150), GR = { x: gx, y: gy, rx: 250 * z, al: 230 * z * sv3(kE) }; if (kE > 0.01) cupula(ctx, gx, gy, GR.rx, 230 * z, kE, "#ffd23f", t, u);
+      // los magos sostienen lo que haya levantado: un hilo de luz de cada báculo
+      const R0 = REPARTO; if (R0 && (kM > 0.3 || CU || F.carga > 0) && m < 21.3) for (const p of R0.mago) { if (p.estado === "anda" || p.oculto) continue; const [x, y] = pant(p.x, p.y - 13); if (fuera(x, y, 40)) continue; let tx, ty, col = "#ffd23f";
+        if (F.carga > 0 && EMP) { const [ax, ay] = pant(EMP.x, EMP.y - F.alza - 30); tx = ax; ty = ay; col = "#ff8a5a"; } else if (CU) { tx = CU.x + (p.inv.i % 2 ? 0.3 : -0.3) * CU.rx; ty = CU.y - CU.al * 0.9; col = CU.col; } else { const g = H0.puertas[p.inv.i % H0.puertas.length]; if (!g) continue; [tx, ty] = pant(g.x, g.y - 12); }
+        const d = Math.hypot(tx - x, ty - y) || 1, l = Math.min(d, 230 * z); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5 + 0.25 * Math.sin(t * 8 + p.inv.i); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 1.3 * u); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (tx - x) / d * l, y + (ty - y) / d * l); ctx.stroke(); const q = 5 * u; ctx.drawImage(halo(col), x - q, y - q, q * 2, q * 2); ctx.restore(); }
+      // las naves: llegan, disparan (a lo protegido no le hacen nada), los vecinos responden y van cayendo
+      let destello = 0; const NV = [];
+      for (let i = 0; i < 9; i++) { const N = naveInv(i, m, gana, t), [x, y] = pant(N.x, N.y), [, ys] = pant(N.x, N.y + 46); N.sx = x; N.sy = y; NV.push(N);
+        if (!N.viva) { const k = (m - N.muere) / (hora != null ? 2.9 : 0.1); if (N.rayo && k < 0.12) destello = Math.max(destello, 1 - k / 0.12); estalla(ctx, x, y, u * 1.5, k); continue; } if (fuera(x, y)) continue;
+        ctx.fillStyle = "rgba(6,3,18,.4)"; ctx.fillRect(x - 15 * e, ys, 30 * e, 3 * e); ctx.save(); ctx.globalCompositeOperation = "lighter";
+        if (m < 3.4 && !N.dentro) { ctx.globalAlpha = 0.16; ctx.fillStyle = "#7aff9a"; ctx.beginPath(); ctx.moveTo(x - 3 * e, y + 3 * e); ctx.lineTo(x + 3 * e, y + 3 * e); ctx.lineTo(x + (14 + Math.sin(t * 1.3 + i) * 10) * e, ys + 2 * e); ctx.lineTo(x - (14 - Math.sin(t * 1.3 + i) * 10) * e, ys + 2 * e); ctx.closePath(); ctx.fill(); } // el foco con el que buscan mientras llegan
+        ctx.globalAlpha = 0.5; const q = 24 * e; ctx.drawImage(halo("#7aff9a"), x - q, y - q * 0.7, q * 2, q * 1.6); ctx.restore(); platillo(ctx, x, y, e, t, i);
+        if (!N.dentro) continue; const c = (t * 0.55 + i * 0.29) % 1, s = Math.floor(t * 0.55 + i * 0.29), o = RT.length && m >= 7.7 && hash3(s, i, 14, 3) < 0.6 ? RT[(hash3(s, i, 13, 3) * RT.length) | 0] : null; let [bx, by] = o ? pant(o.x, o.y - 8) : pant(N.x + (hash3(s, i, 15, 3) - 0.5) * 90, N.y + 50 + hash3(s, i, 16, 3) * 40), para = gana ? 0.6 : 1, col = "#5af0ff";
+        if (kE > 0.5) { const fx = Math.max(-0.92, Math.min(0.92, (x - GR.x) / GR.rx)); bx = GR.x + fx * GR.rx; by = GR.y - GR.al * Math.sqrt(1 - fx * fx); if (by < y + 6 * e) { bx = x; by = y + 14 * e; } para = 1; col = "#ffd23f"; }
+        else if (CU && CU.a > 0.6 && hash3(s, i, 17, 3) < 0.6) { const fx = (hash3(s, i, 18, 3) - 0.5) * 1.5; bx = CU.x + fx * CU.rx; by = CU.y - CU.al * Math.sqrt(1 - fx * fx); para = 1; col = CU.col; }
+        else if (gana) { bx = x + (bx - x) * para; by = y + 4 * e + (by - y - 4 * e) * para; para = 1; } else para = 0;
+        rayo(ctx, x, y + 4 * e, bx, by, c / 0.4, u * 1.3, "#7aff7a");
+        if (para) { if (c > 0.4 && c < 0.8) { const v = (c - 0.4) / 0.4, rr = (9 + 5 * v) * u; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 1 - v; ctx.drawImage(halo(col), bx - rr * 1.6, by - rr * 1.6, rr * 3.2, rr * 3.2); for (let q2 = 0; q2 < 9; q2++) { const a = -2.9 + q2 * 0.33; ctx.fillStyle = q2 % 2 ? col : "#ffffff"; ctx.fillRect(bx + Math.cos(a) * rr - u, by + Math.sin(a) * rr * 0.7, 2.6 * u, 1.8 * u); } ctx.restore(); if (kE > 0.5 && N.rayo && N.muere - m < 0.25) rayo(ctx, bx, by, x, y, (c - 0.4) / 0.4, u * 1.5, "#ffd23f"); } } // el escudo lo para (y el del Emperador lo devuelve)
+        else if (c > 0.4) estalla(ctx, bx, by, u * 0.55, (c - 0.4) / 0.35);
+        for (let d2 = 0; d2 < (gana ? 3 : 2); d2++) { const c2 = (t * 0.8 + i * 0.43 + d2 * 0.31) % 1, [dx0, dy0] = pant(P0.x + (i % 2 ? 1 : -1) * (30 + (i * 23 + d2 * 31) % 90), P0.y + 34 + (i * 17) % 30); rayo(ctx, dx0, dy0, x, y, c2 / 0.6, u * 1.1, "#ffd23f"); if (c2 > 0.6) estalla(ctx, x + (i % 3 - 1) * 6 * e, y, u * 0.35, (c2 - 0.6) / 0.3); } } // y los vecinos responden
+      // los superhéroes suben a por la nave que tienen encima: estela azul y puñetazo
+      if (R0) for (const p of R0.heroe) { const k = p.inv.nave; if (k == null || k < 0 || p.estado === "anda") continue; const N = NV[k]; if (!N.viva || !N.dentro) continue; const [x, y] = pant(p.x, p.y - 12), c = (t * 0.6 + p.inv.i * 0.37) % 1; if (fuera(x, y, 60)) continue;
+        if (c < 0.55) { const v = c / 0.55, hx = x + (N.sx - x) * v, hy = y + (N.sy - y) * v; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = "#5ad8ff"; ctx.lineWidth = Math.max(1, 1.6 * u); ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.moveTo(x + (N.sx - x) * Math.max(0, v - 0.3), y + (N.sy - y) * Math.max(0, v - 0.3)); ctx.lineTo(hx, hy); ctx.stroke(); const q = 5 * u; ctx.drawImage(halo("#5ad8ff"), hx - q, hy - q, q * 2, q * 2); ctx.restore(); ctx.fillStyle = "#c42a3f"; ctx.fillRect(Math.round(hx - 1.5 * u), Math.round(hy - 1 * u), Math.ceil(3 * u), Math.ceil(3.4 * u)); ctx.fillStyle = "#ffe0b0"; ctx.fillRect(Math.round(hx - u), Math.round(hy - 2.6 * u), Math.ceil(2 * u), Math.ceil(1.8 * u)); }
+        else if (c < 0.8) estalla(ctx, N.sx + (p.inv.i % 2 ? 7 : -7) * e, N.sy, u * 0.5, (c - 0.55) / 0.25); }
+      // cuerpo a cuerpo: chispas donde un alien ya ha llegado; y los espectros del Nigromante contra las mentes
+      const [nx, ny] = NIGRO ? pant(NIGRO.x, NIGRO.y - 14) : [0, 0], conjura = NIGRO && NIGRO.clave === "invnigro" && NIGRO.estado !== "anda" && m > 13 && m < 17.6;
+      for (const o of HU) { if (o.cae) continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y, 60)) continue; const q = RAZAS[o.k];
+        if (!o.anda && Math.sin(t * 5 + o.fa * 40) > 0.72) { ctx.fillStyle = "#ffffff"; for (let k = 0; k < 4; k++) ctx.fillRect(Math.round(x + (o.dir || 1) * q.w * 0.5 * u + (k - 1.5) * 3 * u), Math.round(y - q.h * 0.5 * u - (k % 2) * 3 * u), Math.ceil(1.3 * u), Math.ceil(1.3 * u)); ctx.fillStyle = "#ffd23f"; ctx.fillRect(Math.round(x + (o.dir || 1) * (q.w * 0.5 + 2) * u), Math.round(y - q.h * 0.5 * u - u), Math.ceil(2 * u), Math.ceil(2 * u)); }
+        if (conjura && o.k === "mente") { const c = (t * 0.45 + o.fa * 5) % 1, my = y - (q.h * 0.6 + 7) * u; rayo(ctx, nx, ny, x, my, c / 0.7, u * 1.2, "#7affa8"); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.45 + 0.25 * Math.sin(t * 7 + o.fa * 30); const r2 = 16 * u; ctx.drawImage(halo("#7affa8"), x - r2, my - r2, r2 * 2, r2 * 2); ctx.restore();
+          for (let k = 0; k < 3; k++) { const a = t * 1.6 + k * 2.1 + o.fa * 9, ex = x + Math.cos(a) * 13 * u, ey = my + Math.sin(a) * 6 * u; ctx.globalAlpha = 0.75; ctx.fillStyle = "#0c2018"; ctx.fillRect(Math.round(ex - 2 * u), Math.round(ey - 2.4 * u), Math.ceil(4 * u), Math.ceil(4.4 * u)); ctx.fillStyle = "#b8ffd0"; ctx.fillRect(Math.round(ex - 1.5 * u), Math.round(ey - 2 * u), Math.ceil(3 * u), Math.ceil(2.6 * u)); ctx.fillRect(Math.round(ex - 1.5 * u), Math.round(ey + 0.6 * u), Math.ceil(u), Math.ceil(1.2 * u)); ctx.fillRect(Math.round(ex + 0.5 * u), Math.round(ey + 0.6 * u), Math.ceil(u), Math.ceil(1.2 * u)); ctx.fillStyle = "#0c2018"; ctx.fillRect(Math.round(ex - 0.9 * u), Math.round(ey - 1.2 * u), Math.ceil(0.7 * u), Math.ceil(0.8 * u)); ctx.fillRect(Math.round(ex + 0.4 * u), Math.round(ey - 1.2 * u), Math.ceil(0.7 * u), Math.ceil(0.8 * u)); ctx.globalAlpha = 1; } } } // calaveras que le dan vueltas
+      // 👑 el Emperador: desde la alfombra suelta algún rayo; en el remate despega con las alas, carga el cetro y descarga
+      if (EMP) { const n = hora != null ? PIEZAS_EMP.length : equipoEmp(estado), T0 = TAM_EMP[NIVEL_PUEBLO], [ex, ey0] = pant(EMP.x, EMP.y);
+        if (!F.alza && m > 3.2 && m < 17 && !fuera(ex, ey0, 200)) { const s = Math.floor(t / 5.5), c = (t / 5.5) % 1, L = HU.filter((o) => !o.cae && !o.anda && Math.hypot(distX(o.x, EMP.x, PW), o.y - EMP.y) < 170); if (c < 0.07 && L.length) { const o = L[s % L.length], [x, y] = pant(o.x, o.y - RAZAS[o.k].h * 0.5); relampago(ctx, ex + 27 * T0 * u, ey0 - 71 * T0 * u, x, y, s * 3 + Math.floor(c * 40), u, "#ff8a5a"); estalla(ctx, x, y, u * 0.4, c / 0.07); } }
+        if (F.alza > 0) { const kq = F.alza / 82, q = u * T0 * (1 + 0.45 * kq), ey = ey0 - (F.alza + Math.sin(t * 1.7) * 2.5 * kq) * u, S = spriteEmperador(NIVEL_PUEBLO, n, Math.floor(t * 3) % 2), cx = ex + 27 * q, cy = ey - 71 * q, a0 = m - 17.45;
+          ctx.fillStyle = `rgba(10,6,24,${0.34 - 0.16 * kq})`; ctx.fillRect(Math.round(ex - 36 * q * (1 - 0.35 * kq)), Math.round(ey0 - u * 0.4), Math.round(72 * q * (1 - 0.35 * kq)), Math.ceil(2 * u)); // su sombra se queda en la alfombra
+          ctx.save(); ctx.globalCompositeOperation = "lighter";
+          if (a0 > 0 && a0 < 0.3) { const k = a0 / 0.3; ctx.globalAlpha = 1 - k; ctx.strokeStyle = "#ffe066"; ctx.lineWidth = Math.max(1, 3 * u * (1 - k)); ctx.beginPath(); ctx.ellipse(ex, ey0, (10 + 120 * k) * u, (4 + 44 * k) * u, 0, 0, 6.283); ctx.stroke(); for (let k2 = 0; k2 < 14; k2++) { const a = k2 * 0.449, d = (8 + 70 * k) * u; ctx.fillStyle = k2 % 2 ? "#ffffff" : "#ffd23f"; ctx.fillRect(ex + Math.cos(a) * d, ey0 + Math.sin(a) * d * 0.4 - k * 10 * u, 1.6 * u, 1.6 * u); } } // la onda del despegue
+          ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 4); { const w = (46 + 26 * F.carga) * q * 1.6; ctx.drawImage(halo("#ff6a4a"), ex - w, ey - 40 * q - w, w * 2, w * 2); const w2 = w * 0.6; ctx.drawImage(halo("#ffe066"), ex - w2, ey - 40 * q - w2, w2 * 2, w2 * 2); } // las alas de energía, encendidas
+          for (let k = 0; k < 12; k++) { const v = (t * 0.9 + k / 12) % 1; ctx.globalAlpha = (1 - v) * 0.9; ctx.fillStyle = k % 3 ? "#ffd23f" : "#ffffff"; ctx.fillRect(Math.round(ex + (hash3(k, 1, 82, 7) - 0.5) * 50 * q), Math.round(ey + v * Math.min(F.alza, 40) * u), Math.ceil(1.4 * u), Math.ceil(1.4 * u)); } // chispas que caen de las botas
+          ctx.restore(); ctx.drawImage(S.cv, Math.round(ex - S.ax * q), Math.round(ey - (S.ay - 1) * q), Math.round(S.cv.width * q), Math.round(S.cv.height * q));
+          if (F.carga > 0 && m < 21.3) { ctx.save(); ctx.globalCompositeOperation = "lighter"; const rr = (7 + 22 * F.carga + 2 * Math.sin(t * 12)) * u; ctx.globalAlpha = 0.95; ctx.drawImage(halo("#fff3a0"), cx - rr, cy - rr, rr * 2, rr * 2); ctx.drawImage(halo("#ffb23f"), cx - rr * 1.6, cy - rr * 1.6, rr * 3.2, rr * 3.2);
+            if (F.carga < 1) for (let k = 0; k < 16; k++) { const v = (t * 0.8 + hash3(k, 2, 82, 7)) % 1, a = hash3(k, 3, 82, 7) * 6.283, d = (1 - v) * 70 * u; ctx.globalAlpha = v; ctx.fillStyle = k % 2 ? "#ffffff" : "#ffd23f"; ctx.fillRect(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 1.5 * u, 1.5 * u); } ctx.restore(); // la luz se junta en el cetro
+            if (opR === "escudo" && kE > 0.02 && m < 20.9) relampago(ctx, cx, cy, GR.x + Math.sin(t * 0.8) * 20 * u, GR.y - GR.al, Math.floor(t * 14), u, "#ffd23f"); // sostiene el escudo
+            if (opR !== "escudo") for (const N of NV) { const d = m - N.muere; if (N.rayo && d > -0.07 && d < 0.035) { relampago(ctx, cx, cy, N.sx, N.sy, Math.floor(t * 16) + N.i * 9, u * 1.3); destello = Math.max(destello, 0.5); } } // un rayo para cada nave
+            if (F.reina > 0 && F.reina < 1 && H0.reina) { const o = HU.find((q2) => q2.k === "reina"); if (o) { const [x, y] = pant(o.x, o.y - 20); relampago(ctx, cx, cy, x, y, Math.floor(t * 16), u * 2); relampago(ctx, cx, cy, x + 6 * u, y + 5 * u, Math.floor(t * 16) + 5, u * 1.2, "#ff8a5a"); ctx.save(); ctx.globalCompositeOperation = "lighter"; const r2 = 60 * u; ctx.drawImage(halo("#fff3a0"), x - r2, y - r2, r2 * 2, r2 * 2); ctx.restore(); destello = Math.max(destello, 0.6 * (1 - F.reina)); } } } // y el último, para la Reina
+          if (z >= 1.2 && !SIN && hora == null) cartel(ctx, ex, ey - 86 * q, m < 19.3 ? `⚡ El Emperador carga el cetro · ${Math.round(F.carga * 100)} %` : "👑 El Emperador", z, m < 19.3 ? F.carga : null, "#ffb23f"); }
+      }
+      if (gana && m >= 21.15 && m < 21.4 && H0.reina) { const a = H0.reina.ruta.at(-1), [x, y] = pant(a[0], a[1] - 20); estalla(ctx, x, y, u * 3.2, (m - 21.15) / 0.25); } // la Reina revienta
+      if (destello > 0.01) { ctx.fillStyle = `rgba(255,246,214,${0.4 * destello})`; ctx.fillRect(0, 0, W, H); }
+      if (gana && m >= 21.9) fuegosInv(ctx, pant, u, t);
+    }
+    // 📣 el rótulo grande de la noche: cuenta atrás, escena (n/6), lo que se vota, lo elegido y el sello del final. Pensado para el móvil.
+    const TEXTO_OP_I = { muralla: "aguantar en las puertas de la muralla", plaza: "esperarlos en la plaza", casas: "proteger las casas", palacio: "proteger el palacio", cuartel: "proteger el cuartel", contraataque: "¡contraataque!", escudo: "levantar el gran escudo" };
+    const SUB_I = { llegada: "Nueve naves vienen del sur", reina: "De ella salen todos los demás", final: "" };
+    function rotuloInv(ctx, W, H, t) {
+      if (SIN || hora != null) return; const V = invasion(); if (!V) return; let l1 = null, l2 = "", col = "#ffd23f", pg = null, sello = null; const gana = V.fuerza >= 1, nC = NIGRO ? PlanetaCaidos(estado.habitantes || [], Number(estado.dia) || 1, 31, semilla, true, gana).length : 0, cae = nC ? ` · ${nC === 1 ? "1 caído: vuelve" : nC + " caídos: vuelven"} mañana a las 12:00` : "";
+      const fin = () => (sello = gana ? ["¡VICTORIA!", `Éramos ${V.n}. No ha ardido ni una casa`, `El planeta sigue siendo nuestro${cae}`] : ["¡HEMOS AGUANTADO!", `Éramos ${V.n} de ${V.meta}. El palacio sigue en pie`, `${rotasDe("palacio").length} edificios dañados${cae}`]);
+      if (V.fase === "vispera" && V.u >= 0) { const s = Math.ceil(V.falta / 1000); l1 = `🚨 ATACAN EN ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; l2 = `Somos ${V.n}${V.n < V.meta ? " de " + V.meta : ""}. ¡Todos a sus puestos!`; col = "#ff6a5a"; pg = V.u; }
+      else if (V.fase === "batalla") { const E = escenaInv(V.u * 24); l1 = `${E.emo} ${E.i + 1}/${ESCENAS_INV.length} · ${E.nombre.toUpperCase()}`; pg = E.u;
+        if (E.id === "final") { l1 = gana ? "🎆 6/6 · ¡VICTORIA!" : "🏳️ 6/6 · SE RETIRAN"; if (E.m >= 22.3) fin(); }
+        if (E.vota && estado.evento_vivo) { l2 = `🗳️ Votad en el chat: ${E.vota.pregunta} · ${Math.max(0, Math.ceil(E.vota.queda))} s`; col = "#5af0ff"; }
+        else if (E.opcion) l2 = (E.votada ? "✅ El chat ha elegido: " : "👑 Decide el Emperador: ") + TEXTO_OP_I[E.opcion];
+        else l2 = E.id === "final" ? (gana ? "Las naves caen una a una" : "Se llevan a su Reina herida") : SUB_I[E.id] || ""; }
+      else if ((V.fase === "victoria" || V.fase === "reparar") && Date.now() - Date.parse(estado.invasion.batalla) < 28 * 60e3) fin();
+      if (!l1 && !sello) return; ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+      const caja2 = (x, y, w, h, c) => { ctx.fillStyle = "#120c20"; ctx.fillRect(x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12); ctx.fillStyle = c; ctx.fillRect(x - w / 2 - 3, y - h / 2 - 3, w + 6, h + 6); ctx.fillStyle = "#1a1130"; ctx.fillRect(x - w / 2, y - h / 2, w, h); ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(x - w / 2, y - h / 2, w, h * 0.42); ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fillRect(x - w / 2, y + h / 2 - 3, w, 3); };
+      if (l1) { let f1 = Math.round(Math.max(15, W > H ? Math.min(40, W * 0.022) : Math.min(46, W * 0.052)) * LETRA), f2 = Math.round(f1 * 0.62); const fu = (f) => `900 ${f}px Ubuntu, system-ui, sans-serif`;
+        ctx.font = fu(f1); let w1 = ctx.measureText(l1).width; ctx.font = fu(f2); let w2 = l2 ? ctx.measureText(l2).width : 0; const max = W * 0.92 - f1; if (Math.max(w1, w2) > max) { const k = max / Math.max(w1, w2); if (w2 > w1 && w1 <= max) { f2 = Math.max(11, Math.floor(f2 * max / w2)); w2 = max; } else { f1 = Math.floor(f1 * k); f2 = Math.floor(f2 * k); w1 *= k; w2 *= k; } }
+        const w = Math.max(w1, w2) + f1, h = f1 * 1.5 + (l2 ? f2 * 1.5 : 0), x = W / 2, y = Math.round(H * (W > H ? 0.025 : 0.105) + h / 2) + (W > H ? 8 : 0); caja2(x, y, w, h, col); // en apaisado, pegado arriba: no tapa el vuelo del Emperador
+        if (pg != null) { ctx.fillStyle = col; ctx.fillRect(x - w / 2, y + h / 2 - 4, w * Math.max(0, Math.min(1, pg)), 4); }
+        ctx.font = fu(f1); ctx.fillStyle = col; ctx.fillText(l1, x, y - h / 2 + f1 * 0.8); if (l2) { ctx.font = fu(f2); ctx.fillStyle = "#ffffff"; ctx.fillText(l2, x, y + h / 2 - f2 * 0.85); } }
+      if (sello) { const k = V.fase === "batalla" ? Math.min(1, (V.u * 24 - 22.3) / 0.06) : 1, F0 = Math.round(Math.max(20, W > H ? Math.min(64, W * 0.04) : Math.min(72, W * 0.085)) * LETRA), c = gana ? "#ffd23f" : "#ff8a5a", fu = (f, p = 900) => `${p} ${Math.round(f)}px Ubuntu, system-ui, sans-serif`;
+        let f3 = F0 * 0.44; ctx.font = fu(F0); let w = ctx.measureText(sello[0]).width; ctx.font = fu(f3, 800); let ws = Math.max(ctx.measureText(sello[1]).width, ctx.measureText(sello[2]).width); const max = W * 0.9 - F0; if (ws > max) { f3 = Math.max(10, f3 * max / ws); ws = max; } w = Math.max(w, ws) + F0; const h = F0 * 1.5 + f3 * 3.3;
+        ctx.globalAlpha = k; ctx.translate(W / 2, Math.round(H * (W > H ? 0.7 : 0.72))); const g = 1 + (1 - sv3(k)) * 1.2; ctx.scale(g, g); caja2(0, 0, w, h, c);
+        for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillStyle = c; ctx.fillRect(a * (w / 2 - F0 * 0.22) - F0 * 0.07, b * (h / 2 - F0 * 0.22) - F0 * 0.07, F0 * 0.14, F0 * 0.14); } // remaches
+        ctx.font = fu(F0); ctx.strokeStyle = "#120c20"; ctx.lineWidth = F0 * 0.14; ctx.strokeText(sello[0], 0, -h / 2 + F0 * 0.85); ctx.fillStyle = c; ctx.fillText(sello[0], 0, -h / 2 + F0 * 0.85);
+        ctx.font = fu(f3, 800); ctx.fillStyle = "#ffffff"; ctx.fillText(sello[1], 0, -h / 2 + F0 * 1.5 + f3 * 0.75); ctx.fillStyle = "#cfc8ff"; ctx.fillText(sello[2], 0, -h / 2 + F0 * 1.5 + f3 * 2.2); }
+      ctx.restore();
     }
 
     // ── lo que cambia con la hora de verdad, encima del mundo ──
@@ -4025,6 +4236,7 @@
         ctx.fillStyle = "rgba(8,5,22,.72)"; ctx.fillRect(x - w / 2, y - 14, w, 24); ctx.fillStyle = L.id === "palacio" ? "#ffd23f" : "#ffffff"; ctx.fillText(L.nombre, x, y + 4);
       }
       ctx.globalAlpha = 1;
+      rotuloInv(ctx, W, H, t); // 🎬 el rótulo de la invasión, encima de todo
     }
 
     // ¿quién hay bajo el puntero? (en píxeles de pantalla, tras dibujar)
@@ -4087,6 +4299,7 @@
       reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, cueva: CUEVA, incursion, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       campoSuper: CAMPOS, supers: SUPERS, entrenoSuper: () => (entrenoS() ? EJERCICIO_S()[0] : null),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
+      escena: () => escenaInv(), escenasInvasion: ESCENAS_INV, eventoVivo: (o) => { if (o && typeof o === "object") estado.evento_vivo = { ...(estado.evento_vivo || {}), ...o }; return estado.evento_vivo || null; }, // 🎬 la invasión por escenas: cuál toca y lo que elige el chat
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
       irA(t) { while (reloj < t - 1e-6) paso(Math.min(1 / 30, t - reloj)); },
     };
@@ -4146,9 +4359,22 @@
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillStyle = luz; ctx.fillRect(a * (w / 2 - F * 0.32) - F * 0.09, b * (h / 2 - F * 0.32) - F * 0.09, F * 0.18, F * 0.18); } // remaches
       ctx.font = `800 ${Math.round(F * 0.5)}px Ubuntu, system-ui, sans-serif`; ctx.fillStyle = "#ffffff"; ctx.fillText("EMPIEZA UNA NUEVA ÉPOCA", 0, -F * 0.66); ctx.font = `900 ${F}px Ubuntu, system-ui, sans-serif`; ctx.strokeStyle = "#120c20"; ctx.lineWidth = F * 0.14; ctx.strokeText(nombre, 0, F * 0.34); ctx.fillStyle = luz; ctx.fillText(nombre, 0, F * 0.34); ctx.restore(); }
   }
+  // 🎬 La invasión del 31-12 por escenas («a» y «b», minutos desde que empieza la batalla). En tres el público elige, y se vota en el
+  // minuto y medio de antes («vota»): estado.evento_vivo = { defensa: "muralla" | "plaza", proteger: "casas" | "palacio" | "cuartel",
+  // remate: "contraataque" | "escudo" }. Sin dato, o con uno que no vale, sigue sola con «defecto» (decide el Emperador). Si existe
+  // estado.evento_vivo (aunque sea {}), el rótulo pide el voto en el chat. Lo lee también la herramienta del directo.
+  const ESCENAS_INV = [
+    { id: "llegada", nombre: "Llegan las naves", emo: "🛸", hora: "22:00", a: 0, b: 3 },
+    { id: "defensa", nombre: "La primera oleada", emo: "🦷", hora: "22:03", a: 3, b: 7.5, vota: 1.5, pregunta: "¿Muralla o plaza?", opciones: ["muralla", "plaza"], defecto: "muralla" },
+    { id: "proteger", nombre: "Brutos y zancudos", emo: "👹", hora: "22:07", a: 7.5, b: 12.5, vota: 1.5, pregunta: "¿Casas, palacio o cuartel?", opciones: ["casas", "palacio", "cuartel"], defecto: "palacio" },
+    { id: "reina", nombre: "Llega la Reina", emo: "👑", hora: "22:12", a: 12.5, b: 17 },
+    { id: "remate", nombre: "El Emperador despega", emo: "⚡", hora: "22:17", a: 17, b: 21.5, vota: 1.5, pregunta: "¿Contraataque o escudo?", opciones: ["contraataque", "escudo"], defecto: "contraataque" },
+    { id: "final", nombre: "El final", emo: "🎆", hora: "22:21", a: 21.5, b: 24 },
+  ];
   // para el turno: apunta en el estado dónde ha quedado cada casa, el cuartel y la cueva
   function fijarCasas(estado) { const m = crear({ estado, semilla: estado.semilla }), L = m.LUGARES, dx = (x, id) => Math.round(haciaX(x, L[id].x, m.PW)); let n = 0;
     for (const o of m.obras) { if (/^(cuartel|cueva|campo_super)$/.test(o.tipo)) { estado.fijos = estado.fijos || {}; estado.fijos[o.tipo] ??= [dx(o.x, "palacio"), Math.round(o.y - L.palacio.y)]; continue; } if (!o.dueno) continue; const h = estado.habitantes.find((q) => q && q.nombre === o.dueno); if (h) { h.casa = [o.lugar, dx(o.x, o.lugar), Math.round(o.y - L[o.lugar].y), o.fila || 0, o.gratis ? 1 : 0]; n++; } } return n; }
   window.PlanetaMotor = { fijarCasas, spriteEmperador, PIEZAS_EMP, equipoEmp, nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
   window.PlanetaMotor.RAMAS_IMPERIO = RAMAS_IMPERIO; window.PlanetaMotor.ramaImperial = ramaImperial; window.PlanetaMotor.OFICIOS_IDS = [...Object.keys(OFICIOS), ...Object.keys(TRABAJO)]; // 🏛️ Funcionarios del Imperio y 🗂️ familias (la prueba mira que cada oficio tenga la suya)
+  window.PlanetaMotor.ESCENAS_INVASION = ESCENAS_INV;
 })();

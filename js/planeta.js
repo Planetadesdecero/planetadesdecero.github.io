@@ -297,8 +297,10 @@
     // 👽 la invasión: cuánto queda, cuántos somos y cuántos hacen falta (motor.invasion())
     const chipInv = el.querySelector("#pl-inv"), ponerInvasion = () => { const V = motor?.invasion?.(); chipInv.hidden = !V; if (!V) return;
       const m = Math.max(0, Math.ceil((V.falta || 0) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24, queda = d ? `${d} d ${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
-      chipInv.textContent = { cuenta: `👽 Ataque en ${queda} · ${V.n}/${V.meta}`, vispera: `🚨 Atacan en ${queda} · somos ${V.n}`, batalla: "⚔️ ¡Nos atacan!", reparar: `🔨 Reconstruyendo la ciudad · ${Math.round(V.u * 100)} %`, victoria: `🎉 ¡Aguantamos! ${V.n} vecinos contra los aliens` }[V.fase]; };
+      chipInv.textContent = { cuenta: `👽 Ataque en ${queda} · ${V.n}/${V.meta}`, vispera: `🚨 Atacan en ${queda} · somos ${V.n}`, batalla: `⚔️ ${motor.escena?.()?.nombre || "¡Nos atacan!"}`, reparar: `🔨 Reconstruyendo la ciudad · ${Math.round(V.u * 100)} %`, victoria: `🎉 ¡Aguantamos! ${V.n} vecinos contra los aliens` }[V.fase]; };
     ponerHora(); const relojHora = setInterval(ponerHora, 30000); const quitarAntes = montar.quitar; montar.quitar = () => { clearInterval(relojHora); quitarAntes?.(); };
+    // 🔴 la noche de la invasión, lo que elige el chat (estado.evento_vivo) llega sin recargar: se vuelve a pedir cada 15 s, solo desde 20 minutos antes y durante la batalla
+    { const vivoT = setInterval(async () => { const V = motor?.invasion?.(); if (!motor?.eventoVivo || !V || !(V.fase === "batalla" || (V.fase === "vispera" && V.falta < 20 * 60e3))) return; try { const d = await App.api("/api/planeta"); if (d?.evento_vivo) motor.eventoVivo(d.evento_vivo); ponerInvasion(); } catch {} }, 15000), antes2 = montar.quitar; montar.quitar = () => { clearInterval(vivoT); antes2?.(); }; }
     // en reposo, 30 imágenes por segundo (el pixel art no necesita más y el móvil no se calienta); al tocar, arrastrar o ampliar, todas
     let toque = 0; for (const e of ["pointerdown", "pointermove", "wheel", "touchmove"]) cv.addEventListener(e, () => { toque = performance.now(); }, { passive: true });
     cv.addEventListener("pointerdown", () => { if (epoca && !epoca.m) epoca = null; });
