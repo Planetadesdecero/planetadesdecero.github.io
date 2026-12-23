@@ -1685,6 +1685,32 @@
   const equipoEmp = (estado) => { if (estado.equipo != null) return Math.max(0, Math.min(PIEZAS_EMP.length, estado.equipo)); const d = new Date(), dias = Math.round((Date.parse(d.toLocaleDateString("sv") + "T12:00Z") - Date.parse("2026-12-23T12:00Z")) / 864e5); return Math.max(0, Math.min(PIEZAS_EMP.length, dias + (d.getHours() + d.getMinutes() / 60 >= 15.85 ? 1 : 0))); };
   // Modelo elegido por el creador entre cinco (23-12-2026): «como el 2 pero con los rojos». Señor de manto carmesí, capucha con cuernos,
   // pieles, cristales que flotan y un orbe en cada mano. Ancho e imponente; crece y suma detalles en cada época.
+  // 🐕 los perros del Emperador (los del creador, 23-12-2026): «sabueso», blanco, de orejas largas y caídas con una mancha canela, collar claro;
+  // y «pastor», cara y melena blancas, orejas de punta grises y negras, lomo negro y anca canela. Se dibujan con volumen, mirando a la derecha.
+  // poses: sienta (0-1 mueve la cola), anda (0-3), duerme (0-1 respira), juega (0-1, reverencia con el culo arriba)
+  const SPR_P = {};
+  function spritePerro(raza, pose, f) {
+    const k = raza + pose + f; if (SPR_P[k]) return SPR_P[k]; const AN = 36, AL = 30, G = Array.from({ length: AL }, () => new Array(AN).fill(null)), PS = raza === "pastor";
+    const C = PS ? { b: "#fbf7ee", s: "#d9d2c8", o: "#a9a09a", l: "#2c2a33", l2: "#4d4a58", l3: "#18161e", c: "#b07a48", c2: "#d6a26c", n: "#2a2026" } : { b: "#fffaf0", s: "#e6dac6", o: "#bfae98", c: "#c98a4c", c2: "#e2ac70", n: "#1c161c" };
+    const P = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < AN && y < AL) G[y][x] = c; }, Q = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) P(x + i, y + j, c); };
+    const bola = (cx, cy, rx, ry, a = C.b, b2 = C.s, d = C.o) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const u = (x - cx) / rx, v = (y - cy) / ry; if (u * u + v * v > 1.02) continue; const l = -u * 0.35 - v * 0.9 + (hash3(x, y, 881, PS ? 1 : 2) - 0.5) * 0.35; P(x, y, l > -0.15 ? a : l > -0.62 ? b2 : d); } };
+    const pata = (x, y, h, atras) => { Q(x, y, 3, h, atras ? C.s : C.b); Q(x + 2, y, 1, h, atras ? C.o : C.s); Q(x, y + h - 1, 4, 1, atras ? C.o : C.b); };
+    const cola = (x, y, m) => { if (PS) { for (let i = 0; i < 9; i++) { const yy = y - i * 0.55 - Math.sin(i / 3) * m, g = i < 7 ? 2 : 1; Q(x - i, yy, 1, g + 1, i > 6 ? C.b : i % 3 ? C.l : C.l2); P(x - i, yy + g + 1, i > 6 ? C.s : C.c); } } else for (let i = 0; i < 9; i++) { const xx = x - i * 0.55 - Math.sin(i / 4) * m; P(xx, y - i, i > 6 ? C.c2 : C.b); P(xx + 1, y - i, i > 6 ? C.c : C.s); } };
+    const cabeza = (x, y, cerrado) => { // (x, y) = centro del cráneo
+      if (PS) { for (let i = 0; i < 7; i++) { const w = Math.ceil((i + 1) * 0.62); Q(x - 4 - (i < 2 ? 1 : 0), y - 10 + i, w, 1, i < 1 ? "#d9d2c8" : i % 2 ? C.l : C.l2); Q(x + 2, y - 10 + i, w, 1, i < 1 ? "#d9d2c8" : C.l); P(x + 2 + (w >> 1), y - 10 + i, i > 2 ? "#6e6a7c" : C.l2); } }
+      bola(x, y, 5, 4.6); Q(x + 3, y, 6, 4, C.b); Q(x + 3, y + 3, 5, 1, C.s); Q(x + 8, y, 2, 2, C.n); P(x + 8, y, "#7a6e7c"); Q(x + 5, y + 4, 3, 1, C.o);
+      if (cerrado) Q(x + 1, y, 3, 1, C.o); else { P(x + 2, y - 1, "#1a1014"); P(x + 2, y, PS ? "#6a3c1c" : "#1a1014"); P(x + 3, y - 1, "#ffffff"); }
+      if (PS) { P(x - 1, y - 4, C.c); P(x, y - 4, C.l2); P(x + 6, y, C.s); P(x + 7, y - 0, C.s); for (let i = 0; i < 6; i++) { Q(x - 6 + i, y + 1 + (i % 2), 1, 5 + (i % 3), i % 3 === 1 ? C.s : C.b); } P(x - 5, y + 3, C.l2); P(x - 5, y + 4, C.l2); P(x - 6, y + 1, C.l); P(x - 5, y - 1, C.l2); P(x - 5, y, C.l); }
+      else { Q(x - 3, y - 3, 4, 1, C.c2); Q(x - 4, y - 2, 4, 3, C.b); Q(x - 5, y, 4, 9, C.b); Q(x - 5, y, 1, 9, C.s); Q(x - 2, y + 1, 1, 8, C.o); Q(x - 4, y + 9, 3, 1, C.s); P(x - 4, y - 3, C.c); P(x - 3, y - 2, C.c); P(x - 2, y - 2, C.c2); P(x - 5, y + 6, C.c); P(x - 4, y + 7, C.c2); P(x + 5, y + 1, "#c9bfb8"); P(x + 6, y - 0, "#c9bfb8"); } };
+    const collar = (x, y, w) => { Q(x, y, w, 1, PS ? "#c42a3f" : "#cfe0e6"); P(x + (w >> 1), y + 1, PS ? "#ffd23f" : "#22303a"); };
+    const lomo = (cx, cy, rx, ry) => { if (!PS) return; for (let y = Math.floor(cy - ry); y <= cy + ry * 0.35; y++) for (let x = Math.floor(cx - rx); x <= cx + rx * 0.55; x++) { const u = (x - cx) / rx, v = (y - cy) / ry; if (u * u + v * v > 1.02) continue; P(x, y, v > 0.12 && hash3(x, y, 882, 1) < 0.7 ? C.c : hash3(x, y, 883, 1) < 0.24 ? C.l2 : v < -0.7 ? "#5f5b6c" : C.l); } };
+    if (pose === "duerme") { bola(15, 23, 10, 5 + f * 0.4); lomo(14, 23, 9, 5 + f * 0.4); cola(6, 26, 0.4); if (PS) bola(23, 23, 4, 4); cabeza(26, 24, true); Q(20, 28, 8, 1, C.s); }
+    else if (pose === "sienta") { cola(10, 25, f ? 1.6 : -0.6); bola(13, 22, 6, 6.2); if (PS) { lomo(12, 20, 6, 6); bola(11, 25, 4, 3.4, C.c2, C.c, "#8a5a30"); } bola(17, 18, 5, 7.5); if (PS) lomo(13, 15, 3.4, 5); pata(19, 21, 8, false); pata(16, 22, 7, true); Q(10, 28, 7, 1, C.b); Q(10, 27, 6, 1, C.s); if (PS) { bola(19, 16, 4.5, 6); for (let i = 0; i < 6; i++) Q(15 + i, 20 + (i % 3), 1, 3, i % 2 ? C.b : C.s); } collar(15, 15, 7); cabeza(20, 10, false); }
+    else { const j = pose === "juega", o = j ? 0 : [0, 1, 0, 1][f], a = j ? [0, 0, 0, 0] : [[2, -2, -2, 2], [0, 0, 0, 0], [-2, 2, 2, -2], [0, 0, 0, 0]][f], y0 = 17 - o; cola(6, y0 - 2, j ? (f ? 2 : -1.5) : Math.sin(f * 1.57) * 1.2); pata(8 + a[1], y0 + 3, 9 + o, true); pata(20 + a[3], y0 + (j ? 7 : 3), (j ? 5 : 9) + o, true); bola(14, y0, 9, 4.8); lomo(13, y0, 8.6, 4.8); if (PS) bola(8, y0 + 2, 3.2, 3.4, C.c2, C.c, "#8a5a30"); bola(20, y0 + (j ? 4 : 1), 4.6, 5.4); if (PS) for (let i = 0; i < 6; i++) Q(17 + i, y0 + (j ? 8 : 5) + (i % 3), 1, 2, i % 2 ? C.b : C.s); pata(7 + a[0], y0 + 3, 9 + o, false); if (j) Q(20, 27, 9, 2, C.b); else pata(21 + a[2], y0 + 4, 8 + o, false); collar(20, y0 - (j ? 0 : 3), 5); cabeza(24, y0 - (j ? 0 : 6), false); }
+    const cv = document.createElement("canvas"); cv.width = AN + 2; cv.height = AL + 2; const g = cv.getContext("2d"), lleno = (x, y) => y >= 0 && y < AL && x >= 0 && x < AN && G[y][x];
+    for (let y = -1; y <= AL; y++) for (let x = -1; x <= AN; x++) { const c = lleno(x, y) || (lleno(x - 1, y) || lleno(x + 1, y) || lleno(x, y - 1) || lleno(x, y + 1) ? "#160f22" : null); if (c) { g.fillStyle = c; g.fillRect(x + 1, y + 1, 1, 1); } }
+    return (SPR_P[k] = cv);
+  }
   const TAM_EMP = [0.34, 0.34, 0.38, 0.43, 0.48, 0.54], SPR_E = {};
   function spriteEmperador(nivel, n, f = 0) {
     const cl = nivel + "|" + n + "|" + f; if (SPR_E[cl]) return SPR_E[cl]; const hay = (k) => PIEZAS_EMP.findIndex((q) => q[0] === k) < n;
@@ -3066,8 +3092,36 @@
       if (a.susto > 0) { a.susto -= dt; a.pose = "_duerme"; a.mueve = false; return true; }
       a.pose = !a.mueve && COME[a.tipo] && (a.guia?.bebe || Math.sin(a.fase * 0.7) > 0.45) ? "_come" : ""; return false; }
     const andaAnimal = (a) => { if (enCiudad(a.x, a.y)) return false; const b = bioEn(mapa, Math.floor(a.x / T), Math.floor(a.y / T)); return b !== "agua" && b !== "hondo" && b !== "roca"; };
+    // 🐕 los perros del Emperador: le guardan los lados, duermen a sus pies de noche, juegan a perseguirse, saludan a quien pasa y ladran si atacan.
+    // Si él se mueve, van por donde ha ido él (su rastro), así no atraviesan nada. Nombres: estado.perros = ["…", "…"] (primero el sabueso).
+    const NOM_P = Array.isArray(estado.perros) ? estado.perros : [], PERROS = EMP ? ["sabueso", "pastor"].map((raza, i) => ({ raza, i, l: i ? 1 : -1, nombre: String(NOM_P[i] || ""), x: envolver(EMP.x + (i ? 15 : -15), PW), y: EMP.y + 8, dir: i ? -1 : 1, pose: "sienta", t: 6 + i * 5, hace: "guarda", fase: i * 1.7, r: rngDe(semilla * 7 + i * 911) })) : [], RASTRO_E = [];
+    function rngDe(a) { a >>>= 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; }
+    function pasoPerros(dt) {
+      if (!PERROS.length || EMP.oculto) return; const u = RASTRO_E[RASTRO_E.length - 1]; if (!u || Math.hypot(distX(u[0], EMP.x, PW), u[1] - EMP.y) > 4) { RASTRO_E.push([EMP.x, EMP.y]); if (RASTRO_E.length > 400) RASTRO_E.shift(); }
+      const h = horaAhora(), A = faseAtaque(), alerta = A?.fase === "ataque", noche = !alerta && (h < 7 || h >= 23.75), siesta = !alerta && h >= 15 && h < 16 && !LLEGADA;
+      for (const p of PERROS) { p.fase += dt; p.t -= dt; const casa = [envolver(EMP.x + p.l * 15, PW), EMP.y + 8], lejos = Math.hypot(distX(p.x, casa[0], PW), p.y - casa[1]);
+        const va = (x, y, v, llega = 2) => { const dx = haciaX(x, p.x, PW), dy = y - p.y, d = Math.hypot(dx, dy); if (d < llega) return true; const m = Math.min(d, v * dt); p.x = envolver(p.x + (dx / d) * m, PW); p.y += (dy / d) * m; if (Math.abs(dx) > 0.6) p.dir = dx > 0 ? 1 : -1; p.pose = "anda"; p.v = v; return false; };
+        if (Math.hypot(distX(p.x, EMP.x, PW), p.y - EMP.y) > 75) { // se ha ido lejos: detrás de él, por su rastro
+          let k = p.k ?? -1; if (k < 0 || k >= RASTRO_E.length) { k = 0; let m = 1e9; RASTRO_E.forEach((q, j) => { const d = Math.hypot(distX(q[0], p.x, PW), q[1] - p.y); if (d < m) { m = d; k = j; } }); } p.hace = "sigue"; if (va(RASTRO_E[k][0], RASTRO_E[k][1], 34)) k++; p.k = k; continue; } p.k = -1;
+        if (p.hace === "sigue") { p.hace = "vuelve"; }
+        if (noche || siesta || alerta) { if (p.hace !== "duerme" && p.hace !== "alerta") p.hace = "vuelve"; if (lejos < 3) { p.hace = alerta ? "alerta" : "duerme"; p.dir = -p.l; p.pose = alerta ? "juega" : "duerme"; if (alerta) { p.dir = p.l; if (p.t <= 0) { p.dice = p.i ? "¡GUAU! ¡GUAU!" : "Grrrr…"; p.hasta = reloj + 1.6; p.t = 5 + p.r() * 6; } } continue; } va(casa[0], casa[1], 24); continue; }
+        if (p.hace === "duerme" || p.hace === "alerta") { p.hace = "guarda"; p.t = 3 + p.r() * 5; }
+        if (p.hace === "vuelve") { if (va(casa[0], casa[1], 20)) { p.hace = "guarda"; p.dir = p.l; p.t = 14 + p.r() * 22; } continue; }
+        if (p.hace === "guarda") { p.pose = "sienta"; if (p.t > 0) continue; const o = PERROS[1 - p.i], q = p.r(); p.t = 12 + p.r() * 14; if (reloj < 1) continue;
+          if (q < 0.4 && o && o.hace === "guarda") { for (const w of [p, o]) { w.hace = "juega"; w.n = 0; w.t = 14; } p.pilla = false; o.pilla = true; const V = []; for (let k = 0; k < 7; k++) { let a = null; for (let j = 0; j < 8 && !a; j++) { const x = envolver(EMP.x - 34 + p.r() * 68, PW), y = EMP.y + 8 + p.r() * 17, z0 = V[V.length - 1] || [p.x, p.y]; if (andable(x, y) && caminoLibre(z0[0], z0[1], x, y)) a = [x, y]; } if (a) V.push(a); } p.via = o.via = V; if (!V.length) p.hace = o.hace = "guarda"; }
+          else if (q < 0.8) { let m = null, md = 70; for (const g of gente) { if (g === EMP || g.oculto || g.sale != null || g.vuelo || g.tarea === "duerme" || g.estado === "anda") continue; const d = Math.hypot(distX(g.x, p.x, PW), g.y - p.y); if (d < md && d > 6 && g.y > EMP.y - 2 && caminoLibre(p.x, p.y, envolver(g.x + (haciaX(p.x, g.x, PW) > 0 ? 9 : -9), PW), g.y + 1)) { md = d; m = g; } } if (m) { p.hace = "saluda"; p.a = m; p.via = [envolver(m.x + (haciaX(p.x, m.x, PW) > 0 ? 9 : -9), PW), m.y + 1]; p.t = 12; p.mimo = 0; } else { p.dice = p.i ? "¡Guau!" : "Auuu…"; p.hasta = reloj + 1.6; } }
+          else if (q < 0.9) { p.pose = "duerme"; p.hace = "tumbado"; p.t = 12; } continue; }
+        if (p.hace === "tumbado") { if (p.t <= 0) p.hace = "guarda"; continue; }
+        if (p.hace === "juega") { const V = p.via; if (p.pilla && p.t > 13.2) { p.pose = "juega"; continue; } if (p.n >= V.length || p.t <= 0) { p.hace = "vuelve"; if (!p.pilla) { p.dice = "¡Guau!"; p.hasta = reloj + 1.4; } continue; } if (va(V[p.n][0], V[p.n][1], p.pilla ? 33 : 35)) p.n++; continue; }
+        if (p.hace === "saluda") { const m = p.a; if (!p.mimo) { if (p.t <= 0 || Math.hypot(distX(m.x, p.via[0], PW), m.y - p.via[1]) > 16) { p.hace = "vuelve"; continue; } if (va(p.via[0], p.via[1], 18)) { p.mimo = reloj + 5; p.dir = haciaX(m.x, p.x, PW) > 0 ? 1 : -1; if (!m.dice || reloj > m.hasta) { m.dice = [`¡Hola, ${p.nombre || "bonito"}!`, "¿Quién se porta bien? ¿Quién?", "¡Qué orejas!", "Toma, pero no se lo digas al Emperador", "Pues imponía más de lejos"][(p.r() * 5) | 0]; m.hasta = reloj + 3; } } continue; } p.pose = "sienta"; if (reloj > p.mimo) p.hace = "vuelve"; continue; }
+      }
+    }
+    const TAM_PERRO = 0.44;
+    function pintaPerro(ctx, p, x, y, z, t) { const f = p.pose === "anda" ? Math.floor(p.fase * (p.v > 25 ? 12 : 8)) % 4 : p.pose === "duerme" ? (Math.sin(t * 1.5 + p.i) > 0 ? 1 : 0) : Math.floor(t * (p.mimo || p.hace === "juega" ? 7 : 2.2) + p.i) % 2, S = spritePerro(p.raza, p.pose, f), q = z * TAM_PERRO, w = S.width * q, h = S.height * q;
+      ctx.fillStyle = "rgba(10,6,24,.32)"; ctx.fillRect(x - 5.5 * z, y - 0.6 * z, 11 * z, 1.8 * z); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (p.dir < 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(S, Math.round(-w * 0.47), Math.round(-h + q), Math.round(w), Math.round(h)); ctx.restore();
+      if (p.hace === "saluda" && p.mimo > reloj) { const u = (t * 0.9) % 1; ctx.globalAlpha = 1 - u; ctx.fillStyle = "#ff6a8a"; for (const [a, b, c, d] of [[0, 0, 1, 1], [2, 0, 1, 1], [0, 1, 3, 1], [1, 2, 1, 1]]) ctx.fillRect(x + (a - 1) * z, y - (16 + u * 6 - b) * z, c * z + 0.5, d * z + 0.5); ctx.globalAlpha = 1; } }
     function pasoFauna(dt) {
-      const guias = new Set(), DT0 = dt; costumbres(dt); let iA = 0;
+      pasoPerros(dt); const guias = new Set(), DT0 = dt; costumbres(dt); let iA = 0;
       for (const a of fauna) {
         a.fase += DT0;
         if (a.vuela) continue;
@@ -4572,8 +4626,10 @@
       if (zp >= 0.9) for (const B of BICHOS_D()) { const [x, y] = pant(B.x, B.y); if (x > -40 * z && x < W + 40 * z && y > -40 * z && y < H + 40 * z) cosas.push([y, 7, B, x]); }
       if (z >= 0.5) pintaObras(ctx, pant, W, H, z, zp);
       if (zp >= 0.9) cementerio(ctx, pant, W, H, z, false); // el suelo, debajo de la gente
+      if (zp >= 0.9 && EMP && !EMP.oculto) for (const p of PERROS) { const [x, y] = pant(p.x, p.y); if (x > -20 * z && x < W + 20 * z && y > -4 * z && y < H + 24 * z) cosas.push([y, 8, p, x]); }
       cosas.sort((a, b) => a[0] - b[0]);
       for (const [y, tipo, c, x] of cosas) {
+        if (tipo === 8) { pintaPerro(ctx, c, x, y, z, t); continue; }
         if (tipo === 7) { bichoDoma(ctx, c, x, y, z, zp, SF, pant); continue; }
         if (tipo === 6) { if (c) banderaTrib(ctx, x, y, z, t, c); else atril(ctx, x, y, z, t); continue; }
         if (tipo === 5) { monstruo(ctx, c, x, y, zp, t); continue; }
@@ -4667,6 +4723,7 @@
       ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : p.id === "emperador" && !p.diseno ? 72 * TAM_EMP[NIVEL_PUEBLO] + 3 : p.trofeo ? 23 : 15.5 * Math.max(1, (p.escala || 1) * 0.94) + (p.vuelo || 0) * 3); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - (techo(p) + 0.5) * zp); }
       const CEREM = ceremonia(), callan = CEREM && CEREM.s < 11; // en la ceremonia solo se oye a los del cortejo y al Emperador
+      if (zp >= 1.8 && !cam.sinNombres && EMP && !EMP.oculto) for (const p of PERROS) if (p.dice && reloj < p.hasta) { const [x, y] = pant(p.x, p.y); if (x > 0 && x < W && y > 0 && y < H) bocadillo(ctx, x, y - 15 * zp, p.dice, zp); }
       if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta && (!callan || (CEREM.s > 0 && (p.incu || p === EMP)))) bocadillo(ctx, x, y - (p.raza || p.id === "emperador" ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
       // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
       if (zp >= 3.4 && !cam.sinNombres) {
@@ -4715,6 +4772,7 @@
     const EDIFICIO = { panaderia: ["🍞 Panadería", "Reparte pan de 7 a 10 y de 17 a 18:30"], forja: ["🔨 Forja", "Espadas y herraduras"], capilla: ["⛪ Capilla", "La campana suena a las 12 y a las 21"], taberna: ["🍺 Taberna", "Abre por la noche"], mercado: ["🛒 Mercado", "Hoy se cambia de todo"], estatua: ["🗽 Estatua del Emperador", "Por los primeros 10 habitantes"], granja: ["🌾 Granja", "Se cosecha al caer la tarde"], molino: ["🌬️ Molino", "Muele el grano"], torre_magia: ["🔮 Torre de magia", "Brilla toda la noche"], faro: ["🗼 Faro", "Guía a las naves"], colonia_dia: ["🏕️ Colonia", "La fundó la expedición"], colonia_noche: ["🏕️ Colonia", "La fundó la expedición"], invernadero: ["🌿 Invernadero", "Plantas de los dos lados"], portal: ["🌀 Portal", "Nadie sabe adónde lleva"], nave_varada: ["🚀 Nave del Explorador", ""], mina: ["⛏️ Mina", "De aquí sale el hierro"], cantera: ["🪨 Cantera", "Piedra para la muralla"], aserradero: ["🪵 Aserradero", "Troncos que se vuelven tablones"], extractor: ["🛢️ Extractor", ""], fundicion: ["🔥 Fundición", "Funde el hierro de la mina"], ladrilleria: ["🧱 Ladrillería", ""], carpinteria: ["🪑 Carpintería", ""], taller_cristal: ["🔮 Taller de cristal", ""], ensambladora: ["🤖 Ensambladora", "Aquí nacen los robots"], hoguera_grande: ["🔥 Gran hoguera", ""], crater: ["☄️ Cráter", ""], casas: ["🏘️ Casas nuevas", ""], ciudad: ["🏙️ Ciudad", ""], puerto_espacial: ["🛰️ Puerto espacial", ""] };
     function cosa(wx, wy) {
       wx = envolver(wx, PW); const P0 = LUGARES.palacio, en = (cx, cy, a, b, c, d) => { const dx = haciaX(wx, cx, PW), dy = wy - cy; return dx >= a && dx <= c && dy >= b && dy <= d; };
+      if (EMP && !EMP.oculto) for (const p of PERROS) if (en(p.x, p.y, -7, -13, 7, 2)) return { x: p.x, y: p.y - 14, titulo: `🐕 ${p.nombre || (p.i ? "Perro pastor" : "Sabueso")}`, linea: "Perro del Emperador · " + ({ guarda: "vigila el trono", juega: "está jugando", saluda: "pide mimos", duerme: "duerme", tumbado: "descansa un rato", alerta: "¡en guardia!", sigue: "va con el Emperador", vuelve: "vuelve a su puesto" }[p.hace] || ""), texto: p.i ? "Orejas de punta, melena blanca y un ojo en cada invitado. Nadie entra al palacio sin que lo huela." : "Orejas larguísimas y cara de no haber roto un plato. Manda más que el Emperador." };
       if (hora == null) { const H2 = hallazgosHasta(), mx = P0.x + MUSEO_DX, my = P0.y + 16, hoy = Number(estado.dia) || 1;
         for (const [v, { i }] of fuera4(H2).entries()) { const [ax, ay] = VITRINA(v), vx = mx + ax, vy = my + ay; if (!en(vx, vy, -10, -34, 10, 3)) continue; const R = rutaDe(claveDia(new Date(Date.now() - (i + 1) * 864e5)));
           return { x: vx, y: vy, titulo: "🏺 " + H2[i][0].toUpperCase() + H2[i].slice(1), linea: `Lo trajo El Explorador el día ${hoy - i - 1} · ${R.dest.nombre}`, texto: HISTORIA[H2[i]] || "" }; }
@@ -4768,7 +4826,7 @@
         return LLEGADA;
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
-      reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, doma: DOMA, cueva: CUEVA, incursion, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      PERROS, reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, doma: DOMA, cueva: CUEVA, incursion, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       campoSuper: CAMPOS, supers: SUPERS, entrenoSuper: () => (entrenoS() ? EJERCICIO_S()[0] : null),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       escena: () => escenaInv(), escenasInvasion: ESCENAS_INV, eventoVivo: (o) => { if (o && typeof o === "object") estado.evento_vivo = { ...(estado.evento_vivo || {}), ...o }; return estado.evento_vivo || null; }, // 🎬 la invasión por escenas: cuál toca y lo que elige el chat
@@ -4847,6 +4905,6 @@
   function fijarCasas(estado) { const m = crear({ estado, semilla: estado.semilla }), L = m.LUGARES, dx = (x, id) => Math.round(haciaX(x, L[id].x, m.PW)); let n = 0;
     for (const o of m.obras) { if (/^(cuartel|cueva|campo_super|doma)$/.test(o.tipo)) { estado.fijos = estado.fijos || {}; estado.fijos[o.tipo] ??= [dx(o.x, "palacio"), Math.round(o.y - L.palacio.y)]; continue; } if (!o.dueno) continue; const h = estado.habitantes.find((q) => q && q.nombre === o.dueno); if (h) { h.casa = [o.lugar, dx(o.x, o.lugar), Math.round(o.y - L[o.lugar].y), o.fila || 0, o.gratis ? 1 : 0]; n++; } } return n; }
   window.PlanetaMotor = { fijarCasas, spriteEmperador, PIEZAS_EMP, equipoEmp, nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
-  window.PlanetaMotor.RAMAS_IMPERIO = RAMAS_IMPERIO; window.PlanetaMotor.ramaImperial = ramaImperial; window.PlanetaMotor.OFICIOS_IDS = [...Object.keys(OFICIOS), ...Object.keys(TRABAJO)]; // 🏛️ Funcionarios del Imperio y 🗂️ familias (la prueba mira que cada oficio tenga la suya)
+  window.PlanetaMotor.RAMAS_IMPERIO = RAMAS_IMPERIO; window.PlanetaMotor.ramaImperial = ramaImperial; window.PlanetaMotor.spritePerro = spritePerro; window.PlanetaMotor.OFICIOS_IDS = [...Object.keys(OFICIOS), ...Object.keys(TRABAJO)]; // 🏛️ Funcionarios del Imperio y 🗂️ familias (la prueba mira que cada oficio tenga la suya)
   window.PlanetaMotor.ESCENAS_INVASION = ESCENAS_INV;
 })();
