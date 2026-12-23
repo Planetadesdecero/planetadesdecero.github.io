@@ -54,7 +54,25 @@
     const q = new URLSearchParams(location.hash.split("?")[1] || ""), P = motor.LUGARES[q.get("ir")] || motor.LUGARES.palacio;
     cam = { x: P.x, y: P.y, z: Number(q.get("z")) || (innerWidth < 760 ? 4.5 : 6) };
     montar(el);
+    if (!prueba && !q.get("seguir") && !q.get("ir")) verEpoca(q.get("epoca")); // #planeta?epoca=1 la repite
     const sg = q.get("seguir"); if (sg) { seguir = motor.gente.find((p) => p.nombre === sg) || null; if (seguir) { cam.x = seguir.x; cam.y = seguir.y; cam.z = Math.max(cam.z, 8); } }
+  }
+
+  // 🏭 si la ciudad ha cambiado de época desde la última visita, se ve el cambio al entrar (una vez; tocar la pantalla lo salta)
+  let epoca = null;
+  function verEpoca(repetir) {
+    epoca = null; try {
+      const H = (datos.habitantes || []).filter((h) => h.nombre), N = PlanetaMotor.nivelPueblo, ya = N(H.length), vista = Number(localStorage.getItem("planeta_epoca")) || 0; localStorage.setItem("planeta_epoca", String(ya));
+      let d = datos.dia; while (d > 1 && N(H.filter((h) => (h.dia || 1) < d).length) >= ya) d--; // el día en que empezó esta época
+      if (ya < 2 || d <= 1 || (!repetir && (vista ? vista >= ya : d < datos.dia)) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      epoca = { nivel: ya, estado: { ...datos, dia: d - 1, seguidores: 0, habitantes: H.filter((h) => (h.dia || 1) < d), obras: (datos.obras || []).filter((o) => (o.dia || 1) < d) } };
+    } catch {}
+  }
+  function pintarEpoca(g, W, H, dt) {
+    const E = epoca, P = motor.LUGARES.palacio, z = Math.max(1.6, Math.min(W / 330, H / 300)), c = { x: P.x, y: P.y + (H > W ? 40 : 14), z, sinNombres: true }; cam.x = P.x; cam.y = P.y;
+    if (!E.foto || E.foto.width !== W || E.foto.height !== H) { E.foto = document.createElement("canvas"); E.foto.width = W; E.foto.height = H; const m = PlanetaMotor.crear({ estado: E.estado, semilla: datos.semilla }); for (let i = 0; i < 20; i++) m.paso(0.05); E.m = m; E.n = 0; E.k = 0; }
+    if (E.m) { motor.dibujar(g, c, W, H); E.m.dibujar(E.foto.getContext("2d"), c, W, H); g.drawImage(E.foto, 0, 0); if (++E.n > 45) E.m = null; return; } // el motor pinta la ciudad por trozos: unos fotogramas para que estén las dos enteras
+    E.k += Math.min(0.05, dt) / 4; E.t = (E.t || 0) + dt; PlanetaMotor.cambioEpoca(g, W, H, { antes: (q) => q.drawImage(E.foto, 0, 0), ahora: (q) => motor.dibujar(q, c, W, H), cx: W / 2, cy: H / 2 - (c.y - P.y + 22) * z, k: Math.max(0, Math.min(1, E.k)), t: E.t, nivel: E.nivel }); if (E.k > 1.45) epoca = null;
   }
 
   function montar(el) {
@@ -258,11 +276,13 @@
     ponerHora(); const relojHora = setInterval(ponerHora, 30000); const quitarAntes = montar.quitar; montar.quitar = () => { clearInterval(relojHora); quitarAntes?.(); };
     // en reposo, 30 imágenes por segundo (el pixel art no necesita más y el móvil no se calienta); al tocar, arrastrar o ampliar, todas
     let toque = 0; for (const e of ["pointerdown", "pointermove", "wheel", "touchmove"]) cv.addEventListener(e, () => { toque = performance.now(); }, { passive: true });
+    cv.addEventListener("pointerdown", () => { if (epoca && !epoca.m) epoca = null; });
     const bucle = (ahora) => {
       if (ahora - ultimo < 30 && ahora - toque > 700 && zObjetivo == null) { raf = requestAnimationFrame(bucle); return; }
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
       motor.paso(dt); zoomSuave(dt);
       if (seguir) { let dx = seguir.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; cam.x += dx * Math.min(1, dt * 4); cam.y += (seguir.y - cam.y) * Math.min(1, dt * 4); }
+      if (epoca) { try { pintarEpoca(g, cv.width, cv.height, dt); } catch { epoca = null; } raf = requestAnimationFrame(bucle); return; }
       motor.dibujar(g, cam, cv.width, cv.height);
       const p = fijado || (raton && motor.quien(raton[0], raton[1]));
       if (p && p._sx != null) mostrarFicha(p, p._sx, p._sy); else if (cosaF && !fijado) mostrarCosa(); else ficha.hidden = true;

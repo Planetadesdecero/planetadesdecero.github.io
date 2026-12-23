@@ -3640,7 +3640,7 @@
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
       }
       // la nave de los recién llegados: baja, abre el rayo mientras salen y se va
-      if (LLEGADA) {
+      if (LLEGADA && !cam.sinNave) {
         const A = LLEGADA, tb = A.a + 1.3, tf = A.fin + 0.8, k = t < tb ? sm(Math.min(1, (t - A.a) / 1.3)) : t < tf ? 1 : 1 - sm(Math.min(1, (t - tf) / 1.4));
         if (t > A.a && k > 0.001) {
           const [x, y] = pant(A.x, A.y), G = A.grande, S = (G ? SF.transbordador : SF.ovni)[0], zs = z * (G ? 2 : 2.4), yy = y - ((G ? 34 : 14) + (1 - k) * 190) * z + Math.sin(t * 2) * z, an = G ? 3 : 1;
@@ -3770,5 +3770,43 @@
       const tx = db.transaction("mapas", "readwrite"), st = tx.objectStore("mapas"); st.clear(); st.put({ bio: n.bio, alto: n.alto }, k); tx.oncomplete = tx.onerror = () => db.close();
     } catch {}
   }
-  window.PlanetaMotor = { crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
+  // ── 🏭 el cambio de época (idea del creador, 23-12-2026) ── la ciudad vieja tiembla, la luz se junta en el palacio y sale una onda que lo
+  // reconstruye todo a bloques, lanzando ladrillos y chispas; al acabar, el sello con el nombre de la época. Lo usan el episodio y la web.
+  // antes(ctx) y ahora(ctx) pintan las dos ciudades con la MISMA cámara; [cx, cy] = el palacio en la pantalla; k = 0…1; t = segundos (lo que brilla)
+  const EPOCAS = [null, ["ALDEAS DE MADERA", "🛖", "#ffb45a", "#8a5a2b"], ["ERA DEL PUEBLO", "🏘️", "#ffe0a0", "#8b93a8"], ["ERA INDUSTRIAL", "🏭", "#ff9a3f", "#a5522e"], ["ERA DE NEÓN", "🌃", "#3fe8ff", "#ff3fa8"], ["IMPERIO ESPACIAL", "🪐", "#fff0a0", "#c3cfe6"]];
+  let lienzoE = null;
+  function cambioEpoca(ctx, W, H, { antes, ahora, cx, cy, k, t = 0, nivel = 3 }) {
+    const sv = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, [nombre, , luz, pieza] = EPOCAS[nivel] || EPOCAS[3], S = Math.max(8, Math.round(W / 40)), RM = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy)) + S * 3;
+    const K0 = 0.24, K1 = 0.72, u0 = Math.min(1, k / K0), q = (k - K0) / (K1 - K0), R = q <= 0 ? -1 : RM * Math.min(1.12, q) ** 1.25, ancho = RM * 0.13;
+    if (q >= 1.12) ahora(ctx);
+    else {
+      const m = u0 * (q > 0 ? Math.max(0, 1 - q) : 1) * W / 260; ctx.save(); ctx.translate(Math.sin(t * 73) * m, Math.cos(t * 91) * m); antes(ctx); ctx.restore(); // tiembla
+      ctx.fillStyle = `rgba(14,8,34,${0.34 * u0 * (1 - Math.max(0, Math.min(1, q)))})`; ctx.fillRect(0, 0, W, H);
+      if (q > 0) { // la ciudad nueva sale a bloques por donde pasa la onda
+        lienzoE ||= document.createElement("canvas"); if (lienzoE.width !== W || lienzoE.height !== H) { lienzoE.width = W; lienzoE.height = H; } ahora(lienzoE.getContext("2d"));
+        const dentro = []; for (let j = 0; j * S < H; j++) { let tramo = -1; for (let i = 0; i * S <= W + S; i++) { const x = i * S, y = j * S, d = Math.hypot(x + S / 2 - cx, y + S / 2 - cy) + (hash3(i, j, 77, 5) - 0.5) * ancho * 0.9, e = R - d, hecho = e > ancho && x < W;
+          if (hecho && tramo < 0) tramo = x; if (!hecho && tramo >= 0) { ctx.drawImage(lienzoE, tramo, y, Math.min(W, x) - tramo, S, tramo, y, Math.min(W, x) - tramo, S); tramo = -1; } // lo ya hecho, a tiras
+          if (e > 0 && e <= ancho && x < W) dentro.push([x, y, e / ancho, hash3(i, j, 78, 5)]); } }
+        for (const [x, y, e, h] of dentro) { const sube = (1 - sv(e)) * S * (0.6 + h * 1.6), w = Math.min(S, W - x); ctx.fillStyle = "rgba(10,6,24,.55)"; ctx.fillRect(x, y, w, S); ctx.drawImage(lienzoE, x, y, w, S, x, y - sube, w, S); // cada bloque cae en su sitio y se apaga
+          const f = (1 - e) ** 1.4; ctx.globalAlpha = f * (h > 0.72 ? 1 : 0.72); ctx.fillStyle = h > 0.72 ? "#ffffff" : h > 0.4 ? luz : pieza; ctx.fillRect(x, y - sube, w, S); ctx.globalAlpha = f * 0.8; ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(x, y - sube, w, Math.max(2, S * 0.14)); ctx.globalAlpha = 1; }
+      }
+    }
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; // la luz se junta en el palacio y estalla
+    const brillo = q <= 0 ? u0 ** 2 : Math.max(0, 1 - q * 1.6), rr = W * (0.1 + 0.42 * brillo); if (brillo > 0.01) { const G = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr); G.addColorStop(0, `rgba(255,250,220,${0.95 * brillo})`); G.addColorStop(0.3, `rgba(255,200,90,${0.5 * brillo})`); G.addColorStop(1, "rgba(255,160,60,0)"); ctx.fillStyle = G; ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+    ctx.restore();
+    if (q <= 0) for (let i = 0; i < 90; i++) { const v = hash3(i, 1, 79, 5), a = hash3(i, 2, 79, 5) * 6.283, w = (u0 * 1.5 + v) % 1, d = (1 - w) ** 1.6 * W * 0.75, s = S * (0.18 + 0.3 * hash3(i, 3, 79, 5)); ctx.globalAlpha = Math.min(1, w * 3) * Math.min(1, u0 * 3); ctx.fillStyle = i % 3 ? luz : "#ffffff"; ctx.fillRect(Math.round(cx + Math.cos(a + w * 0.9) * d), Math.round(cy + Math.sin(a + w * 0.9) * d), s, s); }
+    else for (let i = 0; i < 130; i++) { // ladrillos, chispas y engranajes que saltan al paso de la onda
+      const a = hash3(i, 4, 80, 5) * 6.283, d = RM * (0.06 + 0.9 * hash3(i, 5, 80, 5) ** 0.7), nace = (d / RM) ** 0.8, e = (q - nace) / 0.34; if (e <= 0 || e >= 1) continue;
+      const fz = hash3(i, 6, 80, 5), x = cx + Math.cos(a) * (d + e * W * 0.1), y = cy + Math.sin(a) * d - Math.sin(e * Math.PI) * W * (0.06 + 0.13 * fz), s = S * (0.34 + 0.42 * hash3(i, 7, 80, 5)), c = i % 4; ctx.globalAlpha = Math.min(1, (1 - e) * 3);
+      const F = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + dx * s), Math.round(y + dy * s), Math.ceil(w * s), Math.ceil(h * s)); };
+      if (c === 0) { F(0, 0, 0.6, 0.6, "#ffffff"); F(0.1, 0.8, 0.4, 0.8, luz); } else if (c === 1 && nivel === 3) { F(-0.2, 0.5, 1.9, 0.6, "#160f22"); F(0.5, -0.2, 0.6, 1.9, "#160f22"); F(0, 0, 1.5, 1.5, "#160f22"); F(0.15, 0.15, 1.2, 1.2, "#d0a45a"); F(0.15, 0.15, 1.2, 0.35, "#ffe0a0"); F(0.55, 0.55, 0.4, 0.4, "#160f22"); } else { F(-0.12, -0.12, 1.84, 1.04, "#160f22"); F(0, 0, 1.6, 0.8, pieza); F(0, 0, 1.6, 0.25, "rgba(255,255,255,.45)"); F(0, 0.58, 1.6, 0.22, "rgba(0,0,0,.3)"); }
+    } ctx.globalAlpha = 1;
+    if (q > 0 && q < 1.1) for (const [f, an, al] of [[1, S * 0.5, 0.9], [0.9, S * 0.22, 0.5]]) { ctx.strokeStyle = luz; ctx.globalAlpha = al * Math.max(0, 1 - q * 0.8); ctx.lineWidth = an; ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, R * f), 0, 6.283); ctx.stroke(); } ctx.globalAlpha = 1;
+    const e = (k - 0.66) / 0.1; if (e > 0) { // el sello
+      const g = e < 1 ? 1 + (1 - sv(e)) * 1.6 : 1 + 0.02 * Math.sin(t * 5), al = Math.min(1, e * 2), y = H * 0.64, F = Math.round(W * (W > H ? 0.045 : 0.082)); ctx.save(); ctx.globalAlpha = al; ctx.translate(W / 2, y); ctx.scale(g, g); ctx.rotate(-0.035); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+      ctx.font = `900 ${F}px Ubuntu, system-ui, sans-serif`; const w = ctx.measureText(nombre).width + F * 1.3, h = F * 2.5; const B = (d, c) => { ctx.fillStyle = c; ctx.fillRect(-w / 2 - d, -h / 2 - d, w + d * 2, h + d * 2); }; B(F * 0.24, "#120c20"); B(F * 0.14, luz); B(0, "#1a1130"); ctx.fillStyle = "rgba(255,255,255,.09)"; ctx.fillRect(-w / 2, -h / 2, w, h * 0.45);
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillStyle = luz; ctx.fillRect(a * (w / 2 - F * 0.32) - F * 0.09, b * (h / 2 - F * 0.32) - F * 0.09, F * 0.18, F * 0.18); } // remaches
+      ctx.font = `800 ${Math.round(F * 0.5)}px Ubuntu, system-ui, sans-serif`; ctx.fillStyle = "#ffffff"; ctx.fillText("EMPIEZA UNA NUEVA ÉPOCA", 0, -F * 0.66); ctx.font = `900 ${F}px Ubuntu, system-ui, sans-serif`; ctx.strokeStyle = "#120c20"; ctx.lineWidth = F * 0.14; ctx.strokeText(nombre, 0, F * 0.34); ctx.fillStyle = luz; ctx.fillText(nombre, 0, F * 0.34); ctx.restore(); }
+  }
+  window.PlanetaMotor = { nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
 })();
