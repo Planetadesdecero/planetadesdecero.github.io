@@ -9,6 +9,7 @@
    "nombre": "@archivonoxhavel",
    "usuario": "archivonoxhavel",
    "dia": 2,
+   "sn": 1,
    "casa": [
     "palacio",
     -32,
@@ -42,6 +43,7 @@
    "nombre": "@aprendecondatazos",
    "usuario": "aprendecondatazos",
    "dia": 2,
+   "sn": 1,
    "casa": [
     "palacio",
     -74,
@@ -60,6 +62,7 @@
    "nombre": "@tecnodatazo",
    "usuario": "tecnodatazo",
    "dia": 2,
+   "sn": 1,
    "casa": [
     "palacio",
     70,
@@ -222,6 +225,7 @@
    "nombre": "@esquirlasdeadonalsium",
    "usuario": "esquirlasdeadonalsium",
    "dia": 2,
+   "sn": 1,
    "casa": [
     "palacio",
     -32,

@@ -23,7 +23,7 @@
   }
   const casaDe = (p) => (motor.obras || []).find((o) => o.dueno === p.nombre);
   const FASE = { cimientos: "poniendo los cimientos", casa_obra: "levantando su casa", cabana: "ya tiene su cabaña" };
-  const numero = (p) => (datos.habitantes || []).findIndex((h) => h.nombre === p.nombre) + 1; // por orden de llegada
+  const numero = (p) => (datos.habitantes || []).filter((h) => !h.sn).findIndex((h) => h.nombre === p.nombre) + 1; // por orden de llegada
 
   // ── el carnet: 1080×1920 (formato historia) ──
   function carnet(p) {
@@ -271,9 +271,9 @@
   }
   // ── 🏅 el orden de llegada: quién fue el n.º 1, el 2… y qué día vino cada uno (idea del creador, 23-12-2026) ──
   function llegadas() {
-    const H = datos?.habitantes || []; if (!H.length) return App.api().then((d) => { datos ||= d; if (datos.habitantes?.length) llegadas(); }).catch(() => {});
-    const f = ventana(`<h2>🏅 Por orden de llegada</h2><p>Los <b>${App.num(H.length)}</b> vecinos del planeta, del primero al último. Toca a cualquiera para ver su carnet.</p>
-      <label class="cn-campo"><span aria-hidden="true">🔎</span><input placeholder="Busca un nombre o un número" aria-label="Busca un nombre o un número" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></label><div class="cn-lleg"></div>`, { clase: "arriba" });
+    const H = (datos?.habitantes || []).filter((h) => !h.sn); if (!H.length) return App.api().then((d) => { datos ||= d; if (datos.habitantes?.length) llegadas(); }).catch(() => {});
+    const f = ventana(`<h2>🏅 Por orden de llegada</h2><p>Los vecinos del planeta, del primero al último. Toca a cualquiera para ver su carnet.</p>
+      <label class="cn-campo"><span aria-hidden="true">🔎</span><input placeholder="Nombre o número" aria-label="Busca un nombre o un número" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></label><div class="cn-lleg"></div>`, { clase: "arriba" });
     const i = f.querySelector("input"), caja = f.querySelector(".cn-lleg"), POR = new Map(); H.forEach((h) => POR.set(h.dia || 1, (POR.get(h.dia || 1) || 0) + 1));
     const pintar = () => { const q = limpio(i.value), num = /^\d+$/.test(q) ? Number(q) : 0; let dia = null, out = "";
       H.forEach((h, k) => { const n = k + 1; if (q && n !== num && !limpio(h.nombre).includes(q) && !limpio(h.usuario).includes(q)) return;
@@ -317,7 +317,7 @@
 
   // ── la cabecera, el muelle y los enlaces directos ──
   document.getElementById("mu-busca")?.addEventListener("click", () => pedir());
-  if (window.PLANETA_LLEGADAS) { let mira = 0; const pon = setInterval(() => { const b = document.querySelector(".pl-ver-lista"); if (++mira > 120) clearInterval(pon); if (!b) return; clearInterval(pon); const n = document.createElement("button"); n.type = "button"; n.className = b.className.replace("pl-ver-lista", "").trim(); n.textContent = "🏅 Los primeros"; n.addEventListener("click", llegadas); b.after(n); }, 250); } // el botón, al lado de «Habitantes»
+  { let mira = 0; const pon = setInterval(() => { const b = document.querySelector(".pl-ver-lista"); if (++mira > 120) clearInterval(pon); if (!b) return; clearInterval(pon); const n = document.createElement("button"); n.type = "button"; n.className = b.className.replace("pl-ver-lista", "").trim(); n.textContent = "🏅 Los primeros"; n.addEventListener("click", llegadas); b.after(n); }, 250); } // el botón, al lado de «Habitantes»
   document.getElementById("mu-entra")?.addEventListener("click", () => entrar(false));
   document.getElementById("ep")?.addEventListener("click", episodio);
   document.getElementById("voto")?.addEventListener("click", votar);
