@@ -1702,12 +1702,24 @@
         R(0, 10, 3, 6, "#6a6c8c"); R(61, 10, 3, 6, "#6a6c8c"); R(0, 9, 3, 1, "#c9a23a"); R(61, 9, 3, 1, "#c9a23a"); // motores a los lados
         for (const x of [0, 61]) { R(x, 16, 3, 2, "!#7affd8"); R(x + 1, 18, 1, 2, "!#e0fff6"); }
         R(22, 22, 20, 1, "#3a3658"); R(24, 22, 16, 1, "!#7affd8"); }) ], // compuerta
+      // 🛳️ el arca: cuando llegan más de 40 en un día (el creador, 23-12-2026: «va a haber que comprar una nave más grande»). Tres cubiertas, jardín bajo cúpula, corona dorada y cuatro motores
+      arca: [pixelSprite(112, 50, (R) => {
+        R(50, 0, 2, 3, "#ffd23f"); R(55, -0, 2, 2, "#ffe98a"); R(60, 0, 2, 3, "#ffd23f"); R(49, 3, 14, 2, "#c9a23a"); R(49, 3, 14, 1, "#ffe08a"); // corona
+        R(44, 5, 24, 6, "#8f84c8"); R(45, 5, 22, 1, "#cfc6f8"); R(44, 10, 24, 1, "#6a5fa8"); for (let i = 0; i < 9; i++) R(46 + i * 2.4, 7, 1.6, 2, i % 4 === 1 ? "!#7ad7ff" : "!#e0fff6"); // puente de mando
+        for (const [x, w] of [[18, 20], [74, 20]]) { R(x + 4, 6, w - 8, 1, "#bfeaff"); R(x + 2, 7, w - 4, 1, "#9fdcff"); R(x + 1, 8, w - 2, 2, "#7ac0ea"); R(x, 10, w, 4, "#5f9fd0"); R(x + 4, 7, 3, 4, "#e8faff"); R(x, 14, w, 1, "#c9a23a"); for (let i = 0; i < 5; i++) { const a = x + 2 + i * 3.6; R(a + 1, 11, 1, 3, "#6a4528"); R(a, 9 + (i % 2), 3, 3, i % 2 ? "#4a9a4a" : "#6ab85a"); R(a, 9 + (i % 2), 2, 1, "#9ae07a"); } } // jardines bajo cúpula
+        R(30, 11, 52, 4, "#cfd0e2"); R(30, 11, 52, 1, "#ffffff"); R(16, 15, 80, 5, "#dfe0ee"); R(16, 15, 80, 1, "#ffffff"); R(8, 20, 96, 6, "#c4c6da"); R(8, 20, 96, 1, "#f2f2fb"); R(3, 26, 106, 7, "#a5a7c4"); R(3, 26, 106, 1, "#d8d9ea"); R(7, 33, 98, 4, "#82849f"); R(14, 37, 84, 3, "#666883"); R(26, 40, 60, 3, "#4d4f6a"); // casco por cubiertas, de luz a sombra
+        for (const y of [19, 25, 32]) { const a = y === 19 ? 16 : y === 25 ? 8 : 3, w = y === 19 ? 80 : y === 25 ? 96 : 106; R(a, y, w, 1, "#c9a23a"); for (let i = a; i < a + w; i += 6) R(i, y, 1, 1, "#ffe98a"); } // cenefas
+        for (let i = 0; i < 16; i++) { R(18 + i * 4.8, 16, 3, 2, "#3a3658"); R(18 + i * 4.8, 16, 2, 2, i % 5 === 2 ? "!#ffb23f" : "!#ffe9a0"); } for (let i = 0; i < 20; i++) { R(10 + i * 4.7, 22, 3, 2, "#3a3658"); R(10 + i * 4.7, 22, 2, 2, i % 6 === 3 ? "!#7ad7ff" : "!#ffe9a0"); } for (let i = 0; i < 17; i++) { R(6 + i * 6, 28, 4, 3, "#2f2b4a"); R(7 + i * 6, 28, 2, 2, i % 4 === 1 ? "!#ffb23f" : "!#fff2c0"); } // tres filas de ventanas
+        for (let i = 0; i < 22; i++) { R(4 + i * 4.8, 27, 1, 5, "#8f91b0"); R(8 + i * 4.4, 34, 1, 3, "#6d6f8c"); } for (let i = 0; i < 46; i++) R(5 + (i * 23) % 102, 21 + (i * 7) % 16, 1, 1, i % 3 ? "#8a8cab" : "#f6f6ff"); // planchas, remaches y arañazos
+        R(47, 19, 18, 10, "#c9a23a"); R(48, 20, 8, 8, "#2b1b57"); R(56, 20, 8, 8, "#f0a92f"); R(48, 20, 16, 1, "#ffe9a8"); R(54, 21, 4, 6, "!#ffffff"); R(53, 22, 6, 4, "!#ffffff"); R(57, 23, 2, 3, "#bfe8f4"); R(50, 25, 3, 1, "#ff5a8a"); R(53, 24, 6, 1, "#ff5a8a"); R(59, 23, 3, 1, "#ff5a8a"); R(50, 21, 1, 1, "#ffffff"); // el emblema del planeta: noche, día y el anillo
+        for (const x of [0, 104]) { R(x, 22, 8, 12, "#5c5e7c"); R(x, 22, 8, 2, "#c9a23a"); R(x + 1, 25, 6, 2, "#8a8cab"); R(x + 1, 34, 6, 3, "!#7affd8"); R(x + 2, 37, 4, 3, "!#c8fff0"); } for (const x of [14, 90]) { R(x, 38, 8, 5, "#454763"); R(x, 38, 8, 1, "#c9a23a"); R(x + 1, 43, 6, 2, "!#7affd8"); R(x + 2, 45, 4, 2, "!#e0fff6"); } // motores
+        R(38, 43, 36, 2, "#2c2844"); R(40, 43, 32, 1, "!#7affd8"); R(44, 44, 24, 1, "!#e0fff6"); }) ], // gran compuerta
     });
     return SPR_F;
   }
 
   function crear({ estado = {}, semilla = 20261220, hora = null } = {}) {
-    const fijar = () => { ALIEN_FASE = faseAlien(estado, hora); { const h = new Date(); ALIEN_OBRA = Math.floor((h.getHours() + h.getMinutes() / 60) / 2) / 12; } TESORO = Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); { const nV = (estado.habitantes || []).filter((h) => h && h.nombre).length; NIVEL_PUEBLO = nivelPueblo(nV); PISOS = pisosPalacio(nV); } }; fijar(); // de cada planeta: puede haber varios a la vez (el vídeo de las eras)
+    const fijar = () => { ALIEN_FASE = faseAlien(estado, hora); { const h = new Date(); ALIEN_OBRA = Math.floor((h.getHours() + h.getMinutes() / 60) / 2) / 12; } TESORO = Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); { const nV = estado.epoca_de ?? (estado.habitantes || []).filter((h) => h && h.nombre).length; NIVEL_PUEBLO = nivelPueblo(nV); PISOS = pisosPalacio(nV); } }; fijar(); // de cada planeta: puede haber varios a la vez (el vídeo de las eras)
     // ── la vida lenta: el planeta sigue la hora de verdad (hora fija en los vídeos, para que salgan siempre igual) ──
     // Duermen de 0 a 7, desayunan, trabajan, comen juntos a las 14, vuelven al trabajo y a las 21 hay fiesta en la plaza.
     // Lo votado se construye poco a poco durante las 20 h siguientes al turno, la leña se amontona durante el día y las
@@ -1855,18 +1867,20 @@
     // el barrio del palacio: cada apuntado sin oficio se construye su casa alrededor del palacio. El día que llega pone los
     // cimientos (y tala lo que había), al día siguiente la levanta y al tercero ya es una cabaña (por los días que lleva aquí)
     const BARRIO = new Map(), LIBRES = Object.fromEntries(Object.keys(PLANO).map((id) => [id, PARCELAS.slice()]));
+    const otroSitio = (h) => Boolean(h?.vive && h.vive !== "palacio" && h.vive !== "aliens" && LUGARES[h.vive]);
     const tipoCasa = (h) => { const lleva = (Number(estado.dia) || 1) - (Number(h.dia) || Number(estado.dia) || 1); return lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana"; };
     function parcela(id, tipo) { // la siguiente parcela libre del barrio de esa ciudad (las que caen en agua o encima de algo se saltan)
       const L = LUGARES[id], Q = LIBRES[id]; while (Q.length) { const [dx, dy, fila] = Q.shift(), x = L.x + dx, y = L.y + PLANO[id].av + dy; if (!cabe("cabana", x, y) || !cabe(tipo, x, y)) continue;
         ocupar("cabana", x, y); const o = { tipo, lugar: id, x, y, auto: true, fila }; obras.push(o); return o; } return null; }
     {
       // en el barrio del palacio, los que no tienen oficio y los que trabajan en el palacio; los demás, junto a su trabajo (abajo)
-      const sinOficio = (estado.habitantes || []).filter((h) => h && h.nombre && !(h.oficio && OFICIOS[h.oficio] && OFICIOS[h.oficio].lugar !== "palacio"));
+      // y quien pidió vivir en otro sitio (h.vive: «quiero vivir en la Aldea de Cristal»), allí (23-12-2026)
+      const sinOficio = (estado.habitantes || []).filter((h) => h && h.nombre && !otroSitio(h) && !(h.oficio && OFICIOS[h.oficio] && OFICIOS[h.oficio].lugar !== "palacio"));
       for (const h of sinOficio) { const o = parcela("palacio", tipoCasa(h)); if (o) { o.dueno = h.nombre; BARRIO.set(h.nombre, o); } }
     }
     { // los que tienen oficio fuera del palacio también tienen su casa, en un corro junto a donde trabajan (21-12: «¿no tienen casa?»)
       const hoy = Number(estado.dia) || 1, porLugar = {};
-      for (const h of estado.habitantes || []) { const OF = h && h.nombre && h.oficio && OFICIOS[h.oficio]; if (!OF || OF.lugar === "palacio" || BARRIO.has(h.nombre)) continue;
+      for (const h of estado.habitantes || []) { const OF = h && h.nombre && (otroSitio(h) ? { lugar: h.vive } : h.oficio && OFICIOS[h.oficio]); if (!OF || OF.lugar === "palacio" || BARRIO.has(h.nombre)) continue;
         if (PLANO[OF.lugar]) { const c = parcela(OF.lugar, tipoCasa(h)); if (c) { c.dueno = h.nombre; BARRIO.set(h.nombre, c); continue; } }
         const o = OF.obra && obras.find((b) => b.tipo === OF.obra), base = o ? { x: o.x, y: o.y + 20 } : LUGARES[OF.lugar]; if (!base) continue;
         const lleva = hoy - (Number(h.dia) || hoy), tipo = lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana", clave = OF.obra || OF.lugar;
@@ -2089,7 +2103,8 @@
         tareasCasa = suya.tipo === "cabana" ? [["prepara ladrillos", "🧱"], ["mezcla argamasa", "🪣"], ["arregla el tejado", "🔨"], ["barre la entrada", "🧹"], ["descansa en su cabaña", "🏡"], ["corta leña", "🪓"]]
           : [["construye su casa", "🔨"], ["mezcla argamasa", "🪣"], ["tala un árbol", "🪓"], ["carga troncos", "🪵"], ["mide el terreno", "📏"], ["clava tablones", "🔨"]];
       }
-      if (OF && suya && OF.lugar !== "palacio") { lugar = suya.lugar; radio = Math.max(OF.radio || 0, 70); casa = [suya.x + (rr() < 0.5 ? -13 : 13), suya.y + 13]; } // su casa, junto a su trabajo
+      if (suya && suya.lugar !== "palacio" && !(OF && OF.lugar !== "palacio")) { lugar = suya.lugar; radio = 60; casa = [suya.x + (rr() < 0.5 ? -13 : 13), suya.y + 13]; } // vive donde pidió
+      else if (OF && suya && OF.lugar !== "palacio") { lugar = suya.lugar; radio = Math.max(OF.radio || 0, 70); casa = [suya.x + (rr() < 0.5 ? -13 : 13), suya.y + 13]; } // su casa, junto a su trabajo
       else if (OF && suya) casa = [suya.x + 13, suya.y + 13]; // trabaja en palacio, pero duerme en su casa del barrio (no en la puerta del palacio)
       else if (OF) { // vive donde trabaja: junto a su obra si ya existe (la granja, el mercado…), si no en su lugar
         const o = OF.obra && obras.find((b) => b.tipo === OF.obra), base = o ? { x: o.x, y: o.y + 18 } : LUGARES[OF.lugar];
@@ -3643,9 +3658,9 @@
       if (LLEGADA && !cam.sinNave) {
         const A = LLEGADA, tb = A.a + 1.3, tf = A.fin + 0.8, k = t < tb ? sm(Math.min(1, (t - A.a) / 1.3)) : t < tf ? 1 : 1 - sm(Math.min(1, (t - tf) / 1.4));
         if (t > A.a && k > 0.001) {
-          const [x, y] = pant(A.x, A.y), G = A.grande, S = (G ? SF.transbordador : SF.ovni)[0], zs = z * (G ? 2 : 2.4), yy = y - ((G ? 34 : 14) + (1 - k) * 190) * z + Math.sin(t * 2) * z, an = G ? 3 : 1;
+          const [x, y] = pant(A.x, A.y), G = A.grande, S = (A.arca ? SF.arca : G ? SF.transbordador : SF.ovni)[0], zs = z * (G ? 2 : 2.4), yy = y - ((A.arca ? 58 : G ? 34 : 14) + (1 - k) * (A.arca ? 330 : 190)) * z + Math.sin(t * 2) * z, an = A.arca ? 5 : G ? 3 : 1;
           ctx.fillStyle = `rgba(10,6,24,${0.3 * k})`; ctx.fillRect(x - 18 * an * z * k, y + 1, 36 * an * z * k, 3 * (G ? 2 : 1) * z);
-          if (t > tb - 0.2 && t < tf + 0.3) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.22 + 0.06 * Math.sin(t * 8); ctx.fillStyle = "#7affd8"; ctx.beginPath(); const b0 = G ? 16 : 6, b1 = G ? 34 : 16, by = G ? yy : yy + 4 * z; ctx.moveTo(x - b0 * z, by); ctx.lineTo(x + b0 * z, by); ctx.lineTo(x + b1 * z, y + 2 * z); ctx.lineTo(x - b1 * z, y + 2 * z); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+          if (t > tb - 0.2 && t < tf + 0.3) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.22 + 0.06 * Math.sin(t * 8); ctx.fillStyle = "#7affd8"; ctx.beginPath(); const b0 = A.arca ? 30 : G ? 16 : 6, b1 = A.arca ? 62 : G ? 34 : 16, by = G ? yy : yy + 4 * z; ctx.moveTo(x - b0 * z, by); ctx.lineTo(x + b0 * z, by); ctx.lineTo(x + b1 * z, y + 2 * z); ctx.lineTo(x - b1 * z, y + 2 * z); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
           ctx.drawImage(S.cv, Math.round(x - S.ax * zs), Math.round(yy - S.ay * zs), Math.round(S.cv.width * zs), Math.round(S.cv.height * zs));
           if (!G) for (let q = 0; q < 5; q++) { ctx.fillStyle = Math.floor(t * 5) % 5 === q ? "#ffd23f" : "#5a5e6a"; ctx.fillRect(Math.round(x + (-8 + q * 4) * zs / 1), Math.round(yy - 2 * zs + 0 * zs), Math.ceil(zs), Math.ceil(zs)); }
         }
@@ -3732,18 +3747,18 @@
       talados: TALADOS,
       efecto(tipo, a = 0, b = 1e9) { EFECTO = tipo ? { tipo, a, b } : null; },
       // llegada(a, usuarios): en el instante a aterriza una nave en la plaza del palacio y de ella salen, uno a uno, esos habitantes
-      llegada(a, usuarios) {
+      llegada(a, usuarios, hasta = null) { // hasta: en ese instante ya han bajado todos y la nave se va
         const P = LUGARES.palacio; let sx = P.x, sy = P.y + 46;
         for (let r2 = 0, ok = false; r2 < 60 && !ok; r2 += 3) for (let g = 0; g < 12 && !ok; g++) { const x = P.x + Math.cos(g / 12 * 6.283) * r2, y = P.y + 46 + Math.sin(g / 12 * 6.283) * r2 * 0.6; if (andable(x, y) && andable(x, y + 4)) { sx = x; sy = y; ok = true; } }
-        const los = usuarios.map((u) => gente.find((p) => p.apuntado && (p.usuario === String(u).toLowerCase() || p.nombre === "@" + u || p.nombre === u))).filter(Boolean).slice(0, 80);
-        const grande = los.length > 12, cada = grande ? 3.6 / los.length : 0.32; // con mucha gente: el transbordador, y bajan todos en el mismo rato
+        const los = usuarios.map((u) => gente.find((p) => p.apuntado && (p.usuario === String(u).toLowerCase() || p.nombre === "@" + u || p.nombre === u))).filter(Boolean).slice(0, 200);
+        const grande = los.length > 12, arca = los.length > 40, cada = hasta ? Math.max(0.4, hasta - a - 1.8) / los.length : grande ? 3.6 / los.length : 0.32; // con mucha gente: el transbordador, y bajan todos en el mismo rato
         los.forEach((p, i) => {
           p.sale = a + 1.5 + i * cada; p.oculto = true; p.primeroEnLlegar = i === 0;
           let fuera = [sx, sy + 8];
-          for (let g = 0; g < 16; g++) { const ang = (i * 0.618 + g / 16) * 6.283, d = grande ? 14 + Math.sqrt(i / los.length) * 50 : 14 + (i % 3) * 5, x = sx + Math.cos(ang) * d, y = sy + Math.abs(Math.sin(ang)) * d * 0.7 + 4; if (andable(x, y) && caminoLibre(sx, sy + 2, x, y)) { fuera = [x, y]; break; } }
+          for (let g = 0; g < 16; g++) { const ang = (i * 0.618 + g / 16) * 6.283, d = grande ? 14 + Math.sqrt(i / los.length) * (arca ? 78 : 50) : 14 + (i % 3) * 5, x = sx + Math.cos(ang) * d, y = sy + Math.abs(Math.sin(ang)) * d * 0.7 + 4; if (andable(x, y) && caminoLibre(sx, sy + 2, x, y)) { fuera = [x, y]; break; } }
           p.fuera = fuera;
         });
-        LLEGADA = { x: sx, y: sy, a, grande, fin: los.length ? los.at(-1).sale + 1 : a + 2 };
+        LLEGADA = { x: sx, y: sy, a, grande, arca, fin: hasta ? hasta - 0.8 : los.length ? los.at(-1).sale + 1 : a + 2 };
         return LLEGADA;
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
