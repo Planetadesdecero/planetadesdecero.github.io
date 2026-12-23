@@ -1697,7 +1697,10 @@
     const pata = (x, y, h, atras) => { Q(x, y, 3, h, atras ? C.s : C.b); Q(x + 2, y, 1, h, atras ? C.o : C.s); Q(x, y + h - 1, 4, 1, atras ? C.o : C.b); };
     const cola = (x, y, m) => { if (PS) { for (let i = 0; i < 9; i++) { const yy = y - i * 0.55 - Math.sin(i / 3) * m, g = i < 7 ? 2 : 1; Q(x - i, yy, 1, g + 1, i > 6 ? C.b : i % 3 ? C.l : C.l2); P(x - i, yy + g + 1, i > 6 ? C.s : C.c); } } else for (let i = 0; i < 9; i++) { const xx = x - i * 0.55 - Math.sin(i / 4) * m; P(xx, y - i, i > 6 ? C.c2 : C.b); P(xx + 1, y - i, i > 6 ? C.c : C.s); } };
     const cabeza = (x, y, cerrado, bota = 0) => { // (x, y) = centro del cráneo
-      if (PS) { for (let i = 0; i < 7; i++) { const w = Math.ceil((i + 1) * 0.62); Q(x - 4 - (i < 2 ? 1 : 0), y - 10 + i, w, 1, i < 1 ? "#d9d2c8" : i % 2 ? C.l : C.l2); Q(x + 2, y - 10 + i, w, 1, i < 1 ? "#d9d2c8" : C.l); P(x + 2 + (w >> 1), y - 10 + i, i > 2 ? "#6e6a7c" : C.l2); } }
+      if (PS && cerrado) { [[-8, 1], [-8, 2], [-7, 4], [-6, 5], [-5, 5]].forEach(([a, w], i) => { Q(x + a, y - 5 + i, w, 1, i ? C.l : C.s); if (w > 2) P(x + a + 1, y - 5 + i, "#6e6a7c"); }); } // dormido, las orejas hacia atrás
+      else if (PS) { // orejas de punta, abiertas en V: anchas y peludas abajo, con la punta clara y el interior gris
+        [[4, 1], [3, 2], [3, 2], [2, 3], [1, 4], [1, 4]].forEach(([a, w], i) => { Q(x + a, y - 9 + i, w, 1, C.l3); if (w > 2) Q(x + a, y - 9 + i, 1, 1, C.l2); });
+        [[-6, 1], [-6, 2], [-6, 3], [-5, 3], [-5, 4], [-5, 5], [-5, 5], [-6, 5]].forEach(([a, w], i) => { Q(x + a, y - 10 + i, w, 1, C.l); if (i < 1) P(x + a, y - 10, C.s); if (w > 2) Q(x + a + 1, y - 10 + i, w > 4 ? 2 : 1, 1, i < 6 ? "#7d788c" : C.l2); }); P(x - 7, y - 3, C.l2); P(x - 7, y - 2, C.l); }
       bola(x, y, 5, 4.6); Q(x + 3, y, 6, 4, C.b); Q(x + 3, y + 3, 5, 1, C.s); Q(x + 8, y, 2, 2, C.n); P(x + 8, y, "#7a6e7c"); Q(x + 5, y + 4, 3, 1, C.o);
       if (cerrado) Q(x + 1, y, 3, 1, C.o); else { P(x + 2, y - 1, "#1a1014"); P(x + 2, y, PS ? "#6a3c1c" : "#1a1014"); P(x + 3, y - 1, "#ffffff"); }
       if (PS) { P(x - 1, y - 4, C.c); P(x, y - 4, C.l2); P(x + 6, y, C.s); P(x + 7, y - 0, C.s); for (let i = 0; i < 6; i++) { Q(x - 6 + i, y + 1 + (i % 2), 1, 5 + (i % 3), i % 3 === 1 ? C.s : C.b); } P(x - 5, y + 3, C.l2); P(x - 5, y + 4, C.l2); P(x - 6, y + 1, C.l); P(x - 5, y - 1, C.l2); P(x - 5, y, C.l); }
