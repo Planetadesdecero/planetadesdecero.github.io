@@ -2948,7 +2948,10 @@
     function mueveMercaderes(dt) { // los coloca según el reloj y apunta lo que estorba
       const L = caravanas(); DIN = []; for (const m of MERCADERES) { const C = L.find((c) => c.n === m.mercader - 1); m.oculto = !C; if (!C) continue; m.x = C.x; m.y = C.y; m.dir = C.puesto ? 1 : C.d; m.estado = C.anda ? "anda" : "tarea"; m.tarea = C.puesto ? "vende en su puesto" : C.anda ? (C.vuelve ? "vuelve a su campamento" : "va al palacio a vender") : "carga los animales"; m.icono = C.puesto ? "🛒" : "🧺";
         DIN.push({ x: m.x, y: m.y, a: 5, b: 3, q: m }); for (const b of C.bichos) DIN.push({ x: b.x, y: b.y - 1, a: 8, b: 3.5 }); if (C.puesto) DIN.push({ x: C.puesto.x, y: C.puesto.y + 1, a: 16, b: 4 }); }
+      for (const [a, b] of fogatas()) DIN.push({ x: a, y: b, a: 10, b: 4.5 });
     }
+    // 🔥 las hogueras de la comida y de la fiesta: dónde están ahora (se pintan entre la gente y nadie las pisa)
+    const FOGATAS = [LUGARES.dia, LUGARES.noche, LUGARES.palacio].map((L) => [L.x, L.y + (L === LUGARES.palacio ? 30 : 32)]), fogatas = () => { const f = franja(); return f === "comida" || f === "fiesta" ? FOGATAS : []; };
     const estorbo = (x, y, p) => { for (const o of DIN) if (o.q !== p && Math.abs(y - o.y) < o.b && Math.abs(distX(x, o.x, PW)) < o.a) return o; return null; };
     const COLA = [[-9, 9], [0, 10], [9, 9], [-13, 19], [-3, 20], [7, 19]], VENDE = {}; // 3 comprando y 3 esperando
     function compra(p) { // en la cola del puesto: llega, espera su turno, mira, regatea, paga y se lo lleva; true = ya está movido
@@ -3111,7 +3114,7 @@
         if (p.hace === "duerme" || p.hace === "alerta") { p.hace = "guarda"; p.t = 3 + p.r() * 5; }
         if (p.hace === "vuelve") { if (va(casa[0], casa[1], 20)) { p.hace = "guarda"; p.dir = p.l; p.t = 14 + p.r() * 22; } continue; }
         if (p.hace === "guarda") { p.pose = "sienta"; if (p.t > 0) continue; const o = PERROS[1 - p.i], q = p.r(); p.t = 12 + p.r() * 14; if (reloj < 1) continue;
-          if (q < 0.4 && o && o.hace === "guarda") { for (const w of [p, o]) { w.hace = "juega"; w.n = 0; w.t = 14; } p.pilla = false; o.pilla = true; const V = []; for (let k = 0; k < 7; k++) { let a = null; for (let j = 0; j < 8 && !a; j++) { const x = envolver(EMP.x - 34 + p.r() * 68, PW), y = EMP.y + 8 + p.r() * 17, z0 = V[V.length - 1] || [p.x, p.y]; if (andable(x, y) && caminoLibre(z0[0], z0[1], x, y)) a = [x, y]; } if (a) V.push(a); } p.via = o.via = V; if (!V.length) p.hace = o.hace = "guarda"; }
+          if (q < 0.4 && o && o.hace === "guarda") { for (const w of [p, o]) { w.hace = "juega"; w.n = 0; w.t = 14; } p.pilla = false; o.pilla = true; const V = []; for (let k = 0; k < 7; k++) { let a = null; for (let j = 0; j < 8 && !a; j++) { const x = envolver(EMP.x - 34 + p.r() * 68, PW), y = EMP.y + 8 + p.r() * 17, z0 = V[V.length - 1] || [p.x, p.y]; if (andable(x, y) && caminoLibre(z0[0], z0[1], x, y) && ![0, 0.25, 0.5, 0.75, 1].some((u) => estorbo(z0[0] + (x - z0[0]) * u, z0[1] + (y - z0[1]) * u, p))) a = [x, y]; } if (a) V.push(a); } p.via = o.via = V; if (!V.length) p.hace = o.hace = "guarda"; }
           else if (q < 0.8) { let m = null, md = 70; for (const g of gente) { if (g === EMP || g.oculto || g.sale != null || g.vuelo || g.tarea === "duerme" || g.estado === "anda") continue; const d = Math.hypot(distX(g.x, p.x, PW), g.y - p.y); if (d < md && d > 6 && g.y > EMP.y - 2 && caminoLibre(p.x, p.y, envolver(g.x + (haciaX(p.x, g.x, PW) > 0 ? 9 : -9), PW), g.y + 1)) { md = d; m = g; } } if (m) { p.hace = "saluda"; p.a = m; p.via = [envolver(m.x + (haciaX(p.x, m.x, PW) > 0 ? 9 : -9), PW), m.y + 1]; p.t = 12; p.mimo = 0; } else { p.dice = p.i ? "¡Guau!" : "Auuu…"; p.hasta = reloj + 1.6; } }
           else if (q < 0.9) { p.pose = "duerme"; p.hace = "tumbado"; p.t = 12; } continue; }
         if (p.hace === "tumbado") { if (p.t <= 0) p.hace = "guarda"; continue; }
@@ -4164,7 +4167,7 @@
       const lena = h < 21 ? Math.max(0, Math.min(12, Math.floor((h - 8) * 0.95))) : 0, P = LUGARES.palacio;
       if (lena && zp >= 0.9) { const filas = [4, 3, 3, 2]; let i = 0; for (let f = 0; f < filas.length && i < lena; f++) for (let c2 = 0; c2 < filas[f] && i < lena; c2++, i++) { const [x, y] = pant(P.x - 92 + c2 * 5.2 + f * 2.6, P.y + 15 - f * 2.4); if (!fuera(x, y)) tronco(ctx, x, y, u); } }
       // 3) hoguera en las plazas a la hora de comer y en la fiesta
-      if (fr === "comida" || fr === "fiesta") for (const L of [LUGARES.dia, LUGARES.noche, LUGARES.palacio]) { const [x, y] = pant(L.x, L.y + (L.id === "palacio" || L === LUGARES.palacio ? 30 : 32)); if (!fuera(x, y)) hoguera(ctx, x, y, u, t, fr === "fiesta"); }
+      if (zp < 0.9) for (const [a, b] of fogatas()) { const [x, y] = pant(a, b); if (!fuera(x, y)) hoguera(ctx, x, y, u, t, fr === "fiesta"); } // de cerca va con la gente, por orden de altura (quien pasa por delante, la tapa)
       if (NIVEL_PUEBLO >= 3 && zp >= 0.9) transito(ctx, pant, zp, z, t, fuera);
       // 4) los mercaderes (caravanas(), más arriba) se pintan con la gente; aquí, solo su cartel
       for (const C of caravanas()) { const [x, y] = pant(C.x, C.y); if (!fuera(x, y) && !C.anda && z >= 1.6) cartel(ctx, x, y - (C.puesto ? 30 : 36) * z, C.puesto ? `${C.cara === "dia" ? "☀️" : "🌙"} Mercader · ${C.queda > 30 ? "abierto" : "recoge el puesto"}` : "🧺 Corral del mercader", z * 0.8, null); }
@@ -4630,8 +4633,10 @@
       if (z >= 0.5) pintaObras(ctx, pant, W, H, z, zp);
       if (zp >= 0.9) cementerio(ctx, pant, W, H, z, false); // el suelo, debajo de la gente
       if (zp >= 0.9 && EMP && !EMP.oculto) for (const p of PERROS) { const [x, y] = pant(p.x, p.y); if (x > -20 * z && x < W + 20 * z && y > -4 * z && y < H + 24 * z) cosas.push([y, 8, p, x]); }
+      if (zp >= 0.9) for (const [a, b] of fogatas()) { const [x, y] = pant(a, b); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 9, franja() === "fiesta", x]); }
       cosas.sort((a, b) => a[0] - b[0]);
       for (const [y, tipo, c, x] of cosas) {
+        if (tipo === 9) { hoguera(ctx, x, y, Math.max(1, z * 0.9), t, c); continue; }
         if (tipo === 8) { pintaPerro(ctx, c, x, y, z, t); continue; }
         if (tipo === 7) { bichoDoma(ctx, c, x, y, z, zp, SF, pant); continue; }
         if (tipo === 6) { if (c) banderaTrib(ctx, x, y, z, t, c); else atril(ctx, x, y, z, t); continue; }
