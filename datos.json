@@ -1127,7 +1127,6 @@
    -6
   ]
  },
- "muro": 7,
  "aspecto": {
   "4lukita": {
    "careta": "cerdo"
@@ -1202,6 +1201,18 @@
    "mujer": true,
    "oficio": "imperial",
    "rol": "Prefecto del Pretorio"
+  },
+  "yeremyquiroz": {
+   "oficio": "domador",
+   "rol": "Jefe de la finca"
+  },
+  "charly_void": {
+   "oficio": "imperial",
+   "rol": "Espartano"
+  },
+  "опсспо": {
+   "oficio": "mago",
+   "rol": "Mago de la torre"
   }
  },
  "episodio": {
