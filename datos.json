@@ -1220,16 +1220,3193 @@
   "instagram": "https://www.instagram.com/reel/DhRE7GaiV-i/",
   "youtube": "https://www.youtube.com/shorts/459Q4ZtlbY0"
  },
- "votacion": {
-  "dia": 3,
-  "opciones": [
-   "Torre de magia",
-   "Extractor de cristal"
+ "nave": "2026-12-22T22:00:00.000Z",
+ "siguiente": {
+  "existe": true,
+  "dia": 4,
+  "semilla": 20261220,
+  "nombre_planeta": null,
+  "seguidores": 39,
+  "habitantes": [
+   {
+    "nombre": "@archivonoxhavel",
+    "usuario": "archivonoxhavel",
+    "dia": 2,
+    "casa": [
+     "palacio",
+     -32,
+     104,
+     1,
+     0
+    ],
+    "trabajo": {
+     "oficio": "albanil",
+     "obra": "muro",
+     "turno": "tarde",
+     "desde": 2
+    }
+   },
+   {
+    "nombre": "@unaiva",
+    "usuario": "unaiva",
+    "dia": 2,
+    "casa": [
+     "palacio",
+     28,
+     104,
+     1,
+     0
+    ],
+    "oficio": "nigromante",
+    "rol": "Nigromante",
+    "rango": 2
+   },
+   {
+    "nombre": "@aprendecondatazos",
+    "usuario": "aprendecondatazos",
+    "dia": 2,
+    "casa": [
+     "palacio",
+     -74,
+     104,
+     1,
+     0
+    ],
+    "trabajo": {
+     "oficio": "albanil",
+     "obra": "muro",
+     "turno": "manana",
+     "desde": 2
+    }
+   },
+   {
+    "nombre": "@tecnodatazo",
+    "usuario": "tecnodatazo",
+    "dia": 2,
+    "casa": [
+     "palacio",
+     70,
+     104,
+     1,
+     0
+    ],
+    "trabajo": {
+     "oficio": "panadero",
+     "obra": "panaderia",
+     "turno": "tarde",
+     "desde": 3
+    }
+   },
+   {
+    "nombre": "@wickwatch_game",
+    "usuario": "wickwatch_game",
+    "dia": 2,
+    "casa": [
+     "palacio",
+     -116,
+     104,
+     1,
+     0
+    ],
+    "trabajo": {
+     "oficio": "herrero",
+     "obra": "forja",
+     "turno": "manana",
+     "desde": 3
+    }
+   },
+   {
+    "nombre": "@guzman.2008_",
+    "usuario": "guzman.2008_",
+    "dia": 2,
+    "casa": [
+     "dia",
+     -32,
+     84,
+     1,
+     0
+    ],
+    "oficio": "granjero",
+    "rol": "Granjero"
+   },
+   {
+    "nombre": "@adayenkk_23",
+    "usuario": "adayenkk_23",
+    "dia": 2,
+    "casa": [
+     "ruinas",
+     64,
+     -7,
+     0,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Prefecto del Pretorio",
+    "renacido": {
+     "n": 1,
+     "tipo": 0,
+     "k": 261163,
+     "dia": 3
+    }
+   },
+   {
+    "nombre": "@grande_xd_5",
+    "usuario": "grande_xd_5",
+    "dia": 2,
+    "casa": [
+     "dia",
+     28,
+     84,
+     1,
+     0
+    ],
+    "oficio": "herrero",
+    "rol": "Herrero"
+   },
+   {
+    "nombre": "@isaac_0324_",
+    "usuario": "isaac_0324_",
+    "dia": 2,
+    "casa": [
+     "ruinas",
+     -41,
+     32,
+     0,
+     0
+    ],
+    "oficio": "mercenario",
+    "rol": "Mercenario"
+   },
+   {
+    "nombre": "@dasilva.julen",
+    "usuario": "dasilva.julen",
+    "dia": 2,
+    "casa": [
+     "palacio",
+     112,
+     104,
+     1,
+     0
+    ],
+    "trabajo": {
+     "oficio": "guardia",
+     "obra": "muro",
+     "turno": "noche",
+     "desde": 2
+    }
+   },
+   {
+    "nombre": "@ibonisar",
+    "usuario": "ibonisar",
+    "dia": 2,
+    "casa": [
+     "palacio",
+     -158,
+     104,
+     1,
+     0
+    ],
+    "trabajo": {
+     "oficio": "panadero",
+     "obra": "panaderia",
+     "turno": "manana",
+     "desde": 3
+    }
+   },
+   {
+    "nombre": "@edy_g.o",
+    "usuario": "edy_g.o",
+    "dia": 2,
+    "casa": [
+     "dia",
+     -74,
+     84,
+     1,
+     0
+    ],
+    "oficio": "granjero",
+    "rol": "Granjero"
+   },
+   {
+    "nombre": "@izarvdn",
+    "usuario": "izarvdn",
+    "dia": 2,
+    "casa": [
+     "palacio",
+     154,
+     104,
+     1,
+     0
+    ],
+    "oficio": "boticaria",
+    "rol": "Boticaria"
+   },
+   {
+    "nombre": "@esquirlasdeadonalsium",
+    "usuario": "esquirlasdeadonalsium",
+    "dia": 2,
+    "casa": [
+     "palacio",
+     -32,
+     156,
+     2,
+     0
+    ],
+    "trabajo": {
+     "oficio": "guardia",
+     "obra": "muro",
+     "turno": "noche",
+     "desde": 2
+    }
+   },
+   {
+    "nombre": "maessi",
+    "usuario": "diego-m1v9f",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     28,
+     156,
+     2,
+     0
+    ]
+   },
+   {
+    "nombre": "@dannaruíz-m7t",
+    "usuario": "dannaruíz-m7t",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -74,
+     156,
+     2,
+     0
+    ],
+    "oficio": "esteticista",
+    "rol": "Esteticista"
+   },
+   {
+    "nombre": "@leongarcía-z8j",
+    "usuario": "leongarcía-z8j",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "noche",
+     -32,
+     84,
+     1,
+     0
+    ],
+    "oficio": "mago",
+    "rol": "Mago"
+   },
+   {
+    "nombre": "@egoitz.005",
+    "usuario": "egoitz.005",
+    "dia": 3,
+    "casa": [
+     "noche",
+     28,
+     84,
+     1,
+     0
+    ],
+    "oficio": "lenador",
+    "rol": "Leñador"
+   },
+   {
+    "nombre": "Científico Loco",
+    "usuario": "user-dc9nc8yx1b",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "cristal",
+     64,
+     -7,
+     0,
+     0
+    ],
+    "oficio": "cientifico",
+    "rol": "Científico loco"
+   },
+   {
+    "nombre": "@4lukita",
+    "usuario": "4lukita",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     70,
+     156,
+     2,
+     0
+    ],
+    "trabajo": {
+     "oficio": "herrero",
+     "obra": "forja",
+     "turno": "tarde",
+     "desde": 3
+    }
+   },
+   {
+    "nombre": "Jose",
+    "usuario": "josesánchez-s2u5g",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -116,
+     156,
+     2,
+     0
+    ],
+    "oficio": "panadero",
+    "rol": "Panadero"
+   },
+   {
+    "nombre": "@oikkotz",
+    "usuario": "oikkotz",
+    "dia": 3,
+    "casa": [
+     "palacio",
+     112,
+     156,
+     2,
+     0
+    ],
+    "oficio": "pretendiente",
+    "rol": "Pretendienta del Emperador"
+   },
+   {
+    "nombre": "@cronica_del_dado",
+    "usuario": "cronica_del_dado",
+    "dia": 3,
+    "casa": [
+     "ruinas",
+     -77,
+     -16,
+     0,
+     0
+    ],
+    "oficio": "ladron",
+    "rol": "Ladrón"
+   },
+   {
+    "nombre": "@leoneyyamal",
+    "usuario": "leoneyyamal",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -158,
+     156,
+     2,
+     0
+    ]
+   },
+   {
+    "nombre": "@elkfumaprods",
+    "usuario": "elkfumaprods",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     154,
+     156,
+     2,
+     0
+    ],
+    "oficio": "dj",
+    "rol": "DJ"
+   },
+   {
+    "nombre": "@tobiasmendieta1750",
+    "usuario": "tobiasmendieta1750",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "oasis",
+     -53,
+     -19,
+     0,
+     0
+    ],
+    "oficio": "curandero",
+    "rol": "Clérigo"
+   },
+   {
+    "nombre": "@nico_shadow1",
+    "usuario": "nico_shadow1",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -32,
+     208,
+     3,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Ángel guardián"
+   },
+   {
+    "nombre": "@zex-yt-7",
+    "usuario": "zex-yt-7",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     28,
+     208,
+     3,
+     0
+    ],
+    "oficio": "explorador",
+    "rol": "Explorador"
+   },
+   {
+    "nombre": "@nikelramos",
+    "usuario": "nikelramos",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -74,
+     208,
+     3,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@anthonyjesusmendezalejo",
+    "usuario": "anthonyjesusmendezalejo",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     70,
+     208,
+     3,
+     0
+    ],
+    "trabajo": {
+     "oficio": "pescador",
+     "obra": "puerto",
+     "turno": "manana",
+     "desde": 4
+    }
+   },
+   {
+    "nombre": "Joel",
+    "usuario": "joel_altamira_2",
+    "dia": 3,
+    "casa": [
+     "palacio",
+     -116,
+     208,
+     3,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Guardia"
+   },
+   {
+    "nombre": "Santiago",
+    "usuario": "sanpina42",
+    "dia": 3,
+    "casa": [
+     "dia",
+     70,
+     84,
+     1,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero aeroespacial"
+   },
+   {
+    "nombre": "@star_x_jav",
+    "usuario": "star_x_jav",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     112,
+     208,
+     3,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Comandante imperial"
+   },
+   {
+    "nombre": "@angelgonzalezgarcia-m9c",
+    "usuario": "angelgonzalezgarcia-m9c",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -158,
+     208,
+     3,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "Yeremy",
+    "usuario": "yeremyquiroz",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "oasis",
+     64,
+     -7,
+     0,
+     0
+    ],
+    "oficio": "domador",
+    "rol": "Jefe de la finca"
+   },
+   {
+    "nombre": "@nick.261105",
+    "usuario": "nick.261105",
+    "dia": 3,
+    "casa": [
+     "dia",
+     -116,
+     84,
+     1,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero en robótica"
+   },
+   {
+    "nombre": "@kolovskiiiii",
+    "usuario": "kolovskiiiii",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     112,
+     84,
+     1,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero de mechas"
+   },
+   {
+    "nombre": "@jorgegonzales-e2z",
+    "usuario": "jorgegonzales-e2z",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "oasis",
+     -7,
+     -40,
+     0,
+     0
+    ],
+    "oficio": "curandero",
+    "rol": "Doctor"
+   },
+   {
+    "nombre": "Santiago Dos",
+    "usuario": "santiago_sikosiao",
+    "dia": 3,
+    "casa": [
+     "dia",
+     -158,
+     84,
+     1,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Magnate de los cohetes"
+   },
+   {
+    "nombre": "@ambatahaimuda6793",
+    "usuario": "ambatahaimuda6793",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     154,
+     208,
+     3,
+     0
+    ],
+    "oficio": "heredero",
+    "rol": "Heredero"
+   },
+   {
+    "nombre": "@enriqueriquelme-p5e",
+    "usuario": "enriqueriquelme-p5e",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     154,
+     84,
+     1,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero"
+   },
+   {
+    "nombre": "@bru_no8x",
+    "usuario": "bru_no8x",
+    "dia": 3,
+    "casa": [
+     "dia",
+     -32,
+     136,
+     2,
+     0
+    ],
+    "oficio": "granjero",
+    "rol": "Granjero"
+   },
+   {
+    "nombre": "@arrozconpoio32",
+    "usuario": "arrozconpoio32",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -32,
+     260,
+     4,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@wildervasquezg",
+    "usuario": "wildervasquezg",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     28,
+     260,
+     4,
+     0
+    ],
+    "oficio": "futbolista",
+    "rol": "Futbolista"
+   },
+   {
+    "nombre": "@cristinavalencia2452",
+    "usuario": "cristinavalencia2452",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -74,
+     260,
+     4,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Guardia"
+   },
+   {
+    "nombre": "@rosalvaantuna1145",
+    "usuario": "rosalvaantuna1145",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     70,
+     260,
+     4,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@grdentraider",
+    "usuario": "grdentraider",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "puerto",
+     64,
+     -7,
+     0,
+     0
+    ],
+    "oficio": "piloto",
+    "rol": "Astronauta"
+   },
+   {
+    "nombre": "@humbertoesquivel-x3o",
+    "usuario": "humbertoesquivel-x3o",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -116,
+     260,
+     4,
+     0
+    ],
+    "oficio": "explorador",
+    "rol": "Explorador"
+   },
+   {
+    "nombre": "@probenjita",
+    "usuario": "probenjita",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     28,
+     136,
+     2,
+     0
+    ],
+    "oficio": "comerciante",
+    "rol": "Vendedor de Autos"
+   },
+   {
+    "nombre": "@keiler-t2y",
+    "usuario": "keiler-t2y",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     112,
+     260,
+     4,
+     0
+    ],
+    "oficio": "cientifico",
+    "rol": "Científico"
+   },
+   {
+    "nombre": "@leslienohemibarreraramos2850",
+    "usuario": "leslienohemibarreraramos2850",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "cristal",
+     -7,
+     -40,
+     0,
+     0
+    ],
+    "oficio": "minero",
+    "rol": "Minero"
+   },
+   {
+    "nombre": "Opsspo",
+    "usuario": "опсспо",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -158,
+     260,
+     4,
+     0
+    ],
+    "oficio": "mago",
+    "rol": "Mago de la torre"
+   },
+   {
+    "nombre": "@ramonignacioassef-u3n",
+    "usuario": "ramonignacioassef-u3n",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     154,
+     260,
+     4,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@hgjosias2012",
+    "usuario": "hgjosias2012",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -32,
+     312,
+     5,
+     0
+    ],
+    "oficio": "futbolista",
+    "rol": "Futbolista"
+   },
+   {
+    "nombre": "@yaedayala-t6i",
+    "usuario": "yaedayala-t6i",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     28,
+     312,
+     5,
+     0
+    ],
+    "oficio": "explorador",
+    "rol": "Geógrafo"
+   },
+   {
+    "nombre": "@zz.hendi_",
+    "usuario": "zz.hendi_",
+    "dia": 3,
+    "casa": [
+     "palacio",
+     -74,
+     312,
+     5,
+     0
+    ]
+   },
+   {
+    "nombre": "@animadortoilet56sfm",
+    "usuario": "animadortoilet56sfm",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -74,
+     136,
+     2,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Mecánico"
+   },
+   {
+    "nombre": "@pabloarias5909",
+    "usuario": "pabloarias5909",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     70,
+     136,
+     2,
+     0
+    ],
+    "oficio": "herrero",
+    "rol": "Herrero"
+   },
+   {
+    "nombre": "@chipotiqueso",
+    "usuario": "chipotiqueso",
+    "dia": 3,
+    "casa": [
+     "palacio",
+     70,
+     312,
+     5,
+     0
+    ],
+    "oficio": "explorador",
+    "rol": "Explorador"
+   },
+   {
+    "nombre": "@cortez_1572",
+    "usuario": "cortez_1572",
+    "dia": 3,
+    "casa": [
+     "palacio",
+     -116,
+     312,
+     5,
+     0
+    ],
+    "oficio": "pirata",
+    "rol": "Pirata"
+   },
+   {
+    "nombre": "@el_cabreee",
+    "usuario": "el_cabreee",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -116,
+     136,
+     2,
+     0
+    ],
+    "oficio": "comerciante",
+    "rol": "Comerciante (guiño, guiño)"
+   },
+   {
+    "nombre": "@mateo.valenzuela12",
+    "usuario": "mateo.valenzuela12",
+    "dia": 3,
+    "casa": [
+     "palacio",
+     112,
+     312,
+     5,
+     0
+    ]
+   },
+   {
+    "nombre": "Spartan 117",
+    "usuario": "charly_void",
+    "dia": 3,
+    "casa": [
+     "palacio",
+     -158,
+     312,
+     5,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Espartano"
+   },
+   {
+    "nombre": "@juanafamilia6120",
+    "usuario": "juanafamilia6120",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     112,
+     136,
+     2,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero"
+   },
+   {
+    "nombre": "@tomy135-z8x",
+    "usuario": "tomy135-z8x",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     154,
+     312,
+     5,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Contraespía"
+   },
+   {
+    "nombre": "Nicolás",
+    "usuario": "ncg-yy9lb",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "cristal",
+     -66,
+     25,
+     0,
+     0
+    ],
+    "oficio": "minero",
+    "rol": "Minero"
+   },
+   {
+    "nombre": "@tayitonavia",
+    "usuario": "tayitonavia",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -32,
+     364,
+     6,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@santiagodanieldominguez-d5l",
+    "usuario": "santiagodanieldominguez-d5l",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     28,
+     364,
+     6,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@marioarias8804",
+    "usuario": "marioarias8804",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "noche",
+     -74,
+     84,
+     1,
+     0
+    ],
+    "oficio": "lenador",
+    "rol": "Leñador"
+   },
+   {
+    "nombre": "@bautijerez",
+    "usuario": "bautijerez",
+    "dia": 3,
+    "casa": [
+     "palacio",
+     -74,
+     364,
+     6,
+     0
+    ],
+    "trabajo": {
+     "oficio": "pescador",
+     "obra": "puerto",
+     "turno": "tarde",
+     "desde": 4
+    }
+   },
+   {
+    "nombre": "@tiagoxd-l7b",
+    "usuario": "tiagoxd-l7b",
+    "dia": 3,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     70,
+     364,
+     6,
+     0
+    ],
+    "oficio": "explorador",
+    "rol": "Explorador"
+   },
+   {
+    "nombre": "@verdesitoverdoso",
+    "usuario": "verdesitoverdoso",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -116,
+     364,
+     6,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Duende Mutante"
+   },
+   {
+    "nombre": "Diego mc24",
+    "usuario": "osmelherrerasanchez-t3k",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -158,
+     136,
+     2,
+     1
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero"
+   },
+   {
+    "nombre": "@daniancanas8189",
+    "usuario": "daniancanas8189",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     112,
+     364,
+     6,
+     0
+    ]
+   },
+   {
+    "nombre": "Rodolfo",
+    "usuario": "rodoherre-d3k",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     154,
+     136,
+     2,
+     1
+    ],
+    "oficio": "herrero",
+    "rol": "Herrero biólogo"
+   },
+   {
+    "nombre": "@hugoandreshurtadorojas",
+    "usuario": "hugoandreshurtadorojas",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -158,
+     364,
+     6,
+     0
+    ],
+    "oficio": "futbolista",
+    "rol": "Futbolista"
+   },
+   {
+    "nombre": "@thedaruen1",
+    "usuario": "thedaruen1",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     154,
+     364,
+     6,
+     0
+    ]
+   },
+   {
+    "nombre": "@anarosadelacruzmattas3987",
+    "usuario": "anarosadelacruzmattas3987",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -32,
+     416,
+     7,
+     0
+    ],
+    "oficio": "superheroe",
+    "rol": "Doctor Catástrofe"
+   },
+   {
+    "nombre": "Jeancy",
+    "usuario": "jeangarcia-q7t9r",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     28,
+     416,
+     7,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@sanstiagox",
+    "usuario": "sanstiagox",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -74,
+     416,
+     7,
+     0
+    ]
+   },
+   {
+    "nombre": "@ginaperez-c6u",
+    "usuario": "ginaperez-c6u",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     70,
+     416,
+     7,
+     0
+    ],
+    "oficio": "obrero",
+    "rol": "Constructor de casas"
+   },
+   {
+    "nombre": "@victorcerdancachay",
+    "usuario": "victorcerdancachay",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -116,
+     416,
+     7,
+     0
+    ],
+    "oficio": "obrero",
+    "rol": "undefined"
+   },
+   {
+    "nombre": "Bruno",
+    "usuario": "brunoprence",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     112,
+     416,
+     7,
+     0
+    ]
+   },
+   {
+    "nombre": "@axelgokúcruz",
+    "usuario": "axelgokúcruz",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -158,
+     416,
+     7,
+     0
+    ]
+   },
+   {
+    "nombre": "Macuto",
+    "usuario": "luislópez-z5f3f",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     154,
+     416,
+     7,
+     0
+    ],
+    "oficio": "presidente",
+    "rol": "Presidente"
+   },
+   {
+    "nombre": "@yaelcorona-o1l",
+    "usuario": "yaelcorona-o1l",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -32,
+     468,
+     8,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Detective"
+   },
+   {
+    "nombre": "@el_cobejo_de_pascua_tristopio",
+    "usuario": "el_cobejo_de_pascua_tristopio",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "cristal",
+     12,
+     51,
+     0,
+     0
+    ],
+    "oficio": "cientifico",
+    "rol": "Cazatornados"
+   },
+   {
+    "nombre": "@emiliano-l2s7u",
+    "usuario": "emiliano-l2s7u",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     28,
+     468,
+     8,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Agente encubierto"
+   },
+   {
+    "nombre": "@karlacruzreyes3005",
+    "usuario": "karlacruzreyes3005",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -74,
+     468,
+     8,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Policía"
+   },
+   {
+    "nombre": "@javiervaldes8176",
+    "usuario": "javiervaldes8176",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "oasis",
+     -66,
+     25,
+     0,
+     0
+    ],
+    "oficio": "domador",
+    "rol": "Rescatador de animales"
+   },
+   {
+    "nombre": "Edén",
+    "usuario": "heymimorales-y1d",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     70,
+     468,
+     8,
+     0
+    ],
+    "oficio": "futbolista",
+    "rol": "Futbolista"
+   },
+   {
+    "nombre": "Nexo",
+    "usuario": "nexocasas.l",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -32,
+     188,
+     3,
+     1
+    ],
+    "oficio": "comerciante",
+    "rol": "Comerciante sospechoso"
+   },
+   {
+    "nombre": "Tilín",
+    "usuario": "un-niño-normal",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     28,
+     188,
+     3,
+     1
+    ],
+    "oficio": "herrero",
+    "rol": "Herrero"
+   },
+   {
+    "nombre": "@yocube-lo8uc",
+    "usuario": "yocube-lo8uc",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "cristal",
+     59,
+     41,
+     0,
+     0
+    ],
+    "oficio": "cientifico",
+    "rol": "Científico cuántico"
+   },
+   {
+    "nombre": "@cristiantapiaquinteros",
+    "usuario": "cristiantapiaquinteros",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "ruinas",
+     3,
+     -53,
+     0,
+     0
+    ],
+    "oficio": "mercenario",
+    "rol": "El Mensajero de la Muerte"
+   },
+   {
+    "nombre": "Tiago",
+    "usuario": "luisfranco4688",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -116,
+     468,
+     8,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Bombero"
+   },
+   {
+    "nombre": "VeronicaMarciela",
+    "usuario": "veronicamariceladuranhuert-u4w",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     112,
+     468,
+     8,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "Tangamandapio",
+    "usuario": "guachin-c1r1q",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -158,
+     468,
+     8,
+     0
+    ]
+   },
+   {
+    "nombre": "@antonioperezvital",
+    "usuario": "antonioperezvital",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -74,
+     188,
+     3,
+     1
+    ],
+    "oficio": "cocinero",
+    "rol": "Cocinero"
+   },
+   {
+    "nombre": "@narinicdo",
+    "usuario": "narinicdo",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     154,
+     468,
+     8,
+     0
+    ]
+   },
+   {
+    "nombre": "Fornite",
+    "usuario": "irenediazalcolado827",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -200,
+     104,
+     1,
+     0
+    ]
+   },
+   {
+    "nombre": "@evagarcia-is4bo",
+    "usuario": "evagarcia-is4bo",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     196,
+     104,
+     1,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Aspirante a la presidencia"
+   },
+   {
+    "nombre": "@lauralara1280",
+    "usuario": "lauralara1280",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -242,
+     104,
+     1,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Juez del planeta"
+   },
+   {
+    "nombre": "@estefanyvale2852",
+    "usuario": "estefanyvale2852",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     238,
+     104,
+     1,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@ryōmensukuna-d8f",
+    "usuario": "ryōmensukuna-d8f",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -284,
+     104,
+     1,
+     0
+    ],
+    "oficio": "explorador",
+    "rol": "Alien de incógnito"
+   },
+   {
+    "nombre": "@liam-v9w8p",
+    "usuario": "liam-v9w8p",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     280,
+     104,
+     1,
+     0
+    ],
+    "oficio": "esteticista",
+    "rol": "Brigada de limpieza"
+   },
+   {
+    "nombre": "Leonidas",
+    "usuario": "albertovillarroya-p3w",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -326,
+     104,
+     1,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Espartano"
+   },
+   {
+    "nombre": "@pedromercado853",
+    "usuario": "pedromercado853",
+    "dia": 4,
+    "casa": [
+     "noche",
+     70,
+     84,
+     1,
+     1
+    ],
+    "oficio": "mago",
+    "rol": "Aprendiz de nigromante"
+   },
+   {
+    "nombre": "@camilaoliver-e1h",
+    "usuario": "camilaoliver-e1h",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "oasis",
+     38,
+     42,
+     0,
+     0
+    ],
+    "oficio": "curandero",
+    "rol": "Médico de dragones"
+   },
+   {
+    "nombre": "@helen_brava",
+    "usuario": "helen_brava",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     322,
+     104,
+     1,
+     0
+    ],
+    "oficio": "superheroe",
+    "rol": "Superhéroe"
+   },
+   {
+    "nombre": "@melibillard",
+    "usuario": "melibillard",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     70,
+     188,
+     3,
+     1
+    ],
+    "oficio": "comerciante",
+    "rol": "Empresario"
+   },
+   {
+    "nombre": "@anxovazquezbello",
+    "usuario": "anxovazquezbello",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -116,
+     188,
+     3,
+     1
+    ],
+    "oficio": "comerciante",
+    "rol": "Santa Claus"
+   },
+   {
+    "nombre": "@deliatovar9400",
+    "usuario": "deliatovar9400",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     112,
+     188,
+     3,
+     1
+    ],
+    "oficio": "comerciante",
+    "rol": "Comerciante"
+   },
+   {
+    "nombre": "@cscastillo7325",
+    "usuario": "cscastillo7325",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -200,
+     156,
+     2,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Ayudante del guerrero"
+   },
+   {
+    "nombre": "@marisol-s5s",
+    "usuario": "marisol-s5s",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "noche",
+     -116,
+     84,
+     1,
+     1
+    ],
+    "oficio": "mago",
+    "rol": "Mago"
+   },
+   {
+    "nombre": "@lalomay-t6j",
+    "usuario": "lalomay-t6j",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "puerto",
+     -73,
+     0,
+     0,
+     0
+    ],
+    "oficio": "pescador",
+    "rol": "Pescador"
+   },
+   {
+    "nombre": "@manuxrlrl",
+    "usuario": "manuxrlrl",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     154,
+     188,
+     3,
+     1
+    ],
+    "oficio": "ingeniero",
+    "rol": "Programador"
+   },
+   {
+    "nombre": "@benyaminxx",
+    "usuario": "benyaminxx",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     196,
+     156,
+     2,
+     0
+    ],
+    "oficio": "obrero",
+    "rol": "Constructor Maestro"
+   },
+   {
+    "nombre": "@esthermartinezflores9106",
+    "usuario": "esthermartinezflores9106",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -242,
+     156,
+     2,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Lancero"
+   },
+   {
+    "nombre": "@rupertochahua",
+    "usuario": "rupertochahua",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -32,
+     240,
+     4,
+     1
+    ],
+    "oficio": "cocinero",
+    "rol": "Ayudante de mamá"
+   },
+   {
+    "nombre": "@fer_moraa_",
+    "usuario": "fer_moraa_",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     238,
+     156,
+     2,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero invencible"
+   },
+   {
+    "nombre": "@_samuboo._",
+    "usuario": "_samuboo._",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     -284,
+     156,
+     2,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Soldado con ballesta"
+   },
+   {
+    "nombre": "@eve.etr",
+    "usuario": "eve.etr",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     280,
+     156,
+     2,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Comandante de arqueros"
+   },
+   {
+    "nombre": "@meteio-b1d",
+    "usuario": "meteio-b1d",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -326,
+     156,
+     2,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Mano derecha del comandante"
+   },
+   {
+    "nombre": "@pedrolooo21",
+    "usuario": "pedrolooo21",
+    "dia": 4,
+    "casa": [
+     "noche",
+     112,
+     84,
+     1,
+     1
+    ],
+    "oficio": "mago",
+    "rol": "Mago guerrero"
+   },
+   {
+    "nombre": "XD gracias",
+    "usuario": "unweycualquiera-i3v",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     322,
+     156,
+     2,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Operaciones especiales"
+   },
+   {
+    "nombre": "@adarebecaramírezlópez",
+    "usuario": "adarebecaramírezlópez",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "noche",
+     -158,
+     84,
+     1,
+     1
+    ],
+    "oficio": "musico",
+    "rol": "Juglar del palacio"
+   },
+   {
+    "nombre": "@denissegonzalezacuna-yv4nz",
+    "usuario": "denissegonzalezacuna-yv4nz",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     28,
+     240,
+     4,
+     1
+    ],
+    "oficio": "comerciante",
+    "rol": "Florista"
+   },
+   {
+    "nombre": "@herobrine-o4c4z",
+    "usuario": "herobrine-o4c4z",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "cristal",
+     37,
+     -52,
+     0,
+     0
+    ],
+    "oficio": "minero",
+    "rol": "Minero de cristales"
+   },
+   {
+    "nombre": "@sonic70-z4d",
+    "usuario": "sonic70-z4d",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -200,
+     208,
+     3,
+     0
+    ],
+    "oficio": "explorador",
+    "rol": "Correo del palacio"
+   },
+   {
+    "nombre": "@dicjl-t3i",
+    "usuario": "dicjl-t3i",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     196,
+     208,
+     3,
+     0
+    ],
+    "oficio": "explorador",
+    "rol": "Paleontólogo"
+   },
+   {
+    "nombre": "@zantinoalmanzar",
+    "usuario": "zantinoalmanzar",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -242,
+     208,
+     3,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Policía"
+   },
+   {
+    "nombre": "@thesuperiorgolshigooner1",
+    "usuario": "thesuperiorgolshigooner1",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -74,
+     240,
+     4,
+     1
+    ],
+    "oficio": "ingeniero",
+    "rol": "Programador"
+   },
+   {
+    "nombre": "@dianagisel8691",
+    "usuario": "dianagisel8691",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     238,
+     208,
+     3,
+     0
+    ]
+   },
+   {
+    "nombre": "@ayoublazreq-b7d",
+    "usuario": "ayoublazreq-b7d",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -284,
+     208,
+     3,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Androide"
+   },
+   {
+    "nombre": "@eduardosolano-f8q",
+    "usuario": "eduardosolano-f8q",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     280,
+     208,
+     3,
+     0
+    ]
+   },
+   {
+    "nombre": "@vikingoespacial",
+    "usuario": "vikingoespacial",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     -326,
+     208,
+     3,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@sandersx-k2t",
+    "usuario": "sandersx-k2t",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     322,
+     208,
+     3,
+     0
+    ]
+   },
+   {
+    "nombre": "@abimaelguzman-b7r7s",
+    "usuario": "abimaelguzman-b7r7s",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "puerto",
+     12,
+     51,
+     0,
+     0
+    ],
+    "oficio": "piloto",
+    "rol": "Astronauta"
+   },
+   {
+    "nombre": "@kariprofgames1211",
+    "usuario": "kariprofgames1211",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -200,
+     260,
+     4,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Guardia"
+   },
+   {
+    "nombre": "@lautarocoriaysusvideos4488",
+    "usuario": "lautarocoriaysusvideos4488",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     70,
+     240,
+     4,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero"
+   },
+   {
+    "nombre": "@soycolocho-ihsbf",
+    "usuario": "soycolocho-ihsbf",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     196,
+     260,
+     4,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Guardia"
+   },
+   {
+    "nombre": "@ivaniemalaver1999",
+    "usuario": "ivaniemalaver1999",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "oasis",
+     -20,
+     54,
+     0,
+     0
+    ],
+    "oficio": "curandero",
+    "rol": "Médico"
+   },
+   {
+    "nombre": "@addyhgm",
+    "usuario": "addyhgm",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     -242,
+     260,
+     4,
+     0
+    ]
+   },
+   {
+    "nombre": "@thiagor82_",
+    "usuario": "thiagor82_",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     238,
+     260,
+     4,
+     0
+    ]
+   },
+   {
+    "nombre": "@jaimecuanedoperez7687",
+    "usuario": "jaimecuanedoperez7687",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     280,
+     260,
+     4,
+     0
+    ]
+   },
+   {
+    "nombre": "@lovestars12341",
+    "usuario": "lovestars12341",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -326,
+     260,
+     4,
+     0
+    ],
+    "oficio": "obrero",
+    "rol": "Constructor"
+   },
+   {
+    "nombre": "@thiago-t5e4l",
+    "usuario": "thiago-t5e4l",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -116,
+     240,
+     4,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Arquitecto"
+   },
+   {
+    "nombre": "@homerosimson-c5p",
+    "usuario": "homerosimson-c5p",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "noche",
+     154,
+     84,
+     1,
+     1
+    ],
+    "oficio": "mago",
+    "rol": "Mago"
+   },
+   {
+    "nombre": "@leo_holayt",
+    "usuario": "leo_holayt",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     322,
+     260,
+     4,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@danielakatseye677",
+    "usuario": "danielakatseye677",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "oasis",
+     37,
+     -52,
+     0,
+     0
+    ],
+    "oficio": "domador",
+    "rol": "Veterinaria"
+   },
+   {
+    "nombre": "@pepecr_9",
+    "usuario": "pepecr_9",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     112,
+     240,
+     4,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero"
+   },
+   {
+    "nombre": "@josecruz8071",
+    "usuario": "josecruz8071",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -200,
+     312,
+     5,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@nazarenadossantos1436",
+    "usuario": "nazarenadossantos1436",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     196,
+     312,
+     5,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@analauraperez5656",
+    "usuario": "analauraperez5656",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     154,
+     240,
+     4,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Mecánico"
+   },
+   {
+    "nombre": "@felipezapata-o6l",
+    "usuario": "felipezapata-o6l",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -32,
+     292,
+     5,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero"
+   },
+   {
+    "nombre": "@xrez_edits",
+    "usuario": "xrez_edits",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -242,
+     312,
+     5,
+     0
+    ],
+    "oficio": "futbolista",
+    "rol": "Futbolista"
+   },
+   {
+    "nombre": "@patitobonitooo",
+    "usuario": "patitobonitooo",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     238,
+     312,
+     5,
+     0
+    ]
+   },
+   {
+    "nombre": "@elpana-dk6iz",
+    "usuario": "elpana-dk6iz",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     28,
+     292,
+     5,
+     0
+    ],
+    "oficio": "granjero",
+    "rol": "Granjero"
+   },
+   {
+    "nombre": "@minifails872",
+    "usuario": "minifails872",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     280,
+     312,
+     5,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@aldrix7853",
+    "usuario": "aldrix7853",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     322,
+     312,
+     5,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Aspirante al trono"
+   },
+   {
+    "nombre": "@alejandroemoji4206",
+    "usuario": "alejandroemoji4206",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -74,
+     292,
+     5,
+     0
+    ],
+    "oficio": "herrero",
+    "rol": "Herrero"
+   },
+   {
+    "nombre": "@iandylanramirez8663",
+    "usuario": "iandylanramirez8663",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -200,
+     364,
+     6,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Guardia"
+   },
+   {
+    "nombre": "Maximiliano",
+    "usuario": "jhongego1",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     196,
+     364,
+     6,
+     0
+    ],
+    "oficio": "obrero",
+    "rol": "Constructor"
+   },
+   {
+    "nombre": "@susanagonzalezservin7587",
+    "usuario": "susanagonzalezservin7587",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -242,
+     364,
+     6,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@lfamz3940",
+    "usuario": "lfamz3940",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     238,
+     364,
+     6,
+     0
+    ]
+   },
+   {
+    "nombre": "@mikedron-x4m5h",
+    "usuario": "mikedron-x4m5h",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     70,
+     292,
+     5,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero"
+   },
+   {
+    "nombre": "@arjonaeduard",
+    "usuario": "arjonaeduard",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -116,
+     292,
+     5,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Ingeniero"
+   },
+   {
+    "nombre": "@aymenieve5587",
+    "usuario": "aymenieve5587",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     112,
+     292,
+     5,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Arquitecto"
+   },
+   {
+    "nombre": "@ninosdivertidos676",
+    "usuario": "ninosdivertidos676",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "oasis",
+     -87,
+     -26,
+     0,
+     0
+    ],
+    "oficio": "domador",
+    "rol": "Veterinario"
+   },
+   {
+    "nombre": "@juniorbaquiax-w4l",
+    "usuario": "juniorbaquiax-w4l",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     280,
+     364,
+     6,
+     0
+    ],
+    "oficio": "explorador",
+    "rol": "Explorador"
+   },
+   {
+    "nombre": "@veronicahervas165",
+    "usuario": "veronicahervas165",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     322,
+     364,
+     6,
+     0
+    ],
+    "oficio": "obrero",
+    "rol": "Constructor"
+   },
+   {
+    "nombre": "@sevilla87",
+    "usuario": "sevilla87",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "ruinas",
+     59,
+     41,
+     0,
+     0
+    ],
+    "oficio": "ladron",
+    "rol": "Ladrón"
+   },
+   {
+    "nombre": "@nokia1011_ok",
+    "usuario": "nokia1011_ok",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -200,
+     416,
+     7,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Guardia"
+   },
+   {
+    "nombre": "@antoniocruz-t8q",
+    "usuario": "antoniocruz-t8q",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     196,
+     416,
+     7,
+     0
+    ],
+    "oficio": "obrero",
+    "rol": "Constructor"
+   },
+   {
+    "nombre": "@rami_roman15",
+    "usuario": "rami_roman15",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     -242,
+     416,
+     7,
+     0
+    ]
+   },
+   {
+    "nombre": "@alex_jesus.m",
+    "usuario": "alex_jesus.m",
+    "dia": 4,
+    "vive": "cristal",
+    "casa": [
+     "cristal",
+     -100,
+     5,
+     0,
+     0
+    ]
+   },
+   {
+    "nombre": "@mxd1.zx",
+    "usuario": "mxd1.zx",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     238,
+     416,
+     7,
+     0
+    ]
+   },
+   {
+    "nombre": "@jqn.zzz",
+    "usuario": "jqn.zzz",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     280,
+     416,
+     7,
+     0
+    ]
+   },
+   {
+    "nombre": "@chachel8730",
+    "usuario": "chachel8730",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "ruinas",
+     103,
+     5,
+     0,
+     0
+    ],
+    "oficio": "mercenario",
+    "rol": "Pistolero"
+   },
+   {
+    "nombre": "@melinapepe-g4b",
+    "usuario": "melinapepe-g4b",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     154,
+     292,
+     5,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Carpintero"
+   },
+   {
+    "nombre": "@moisesalejandro3112",
+    "usuario": "moisesalejandro3112",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     322,
+     416,
+     7,
+     0
+    ]
+   },
+   {
+    "nombre": "@alejandrogj-z7m",
+    "usuario": "alejandrogj-z7m",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     -200,
+     468,
+     8,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Vigilante"
+   },
+   {
+    "nombre": "@3ud4ld_011",
+    "usuario": "3ud4ld_011",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     196,
+     468,
+     8,
+     0
+    ]
+   },
+   {
+    "nombre": "@mabolocavando",
+    "usuario": "mabolocavando",
+    "dia": 4,
+    "casa": [
+     "oasis",
+     80,
+     35,
+     0,
+     0
+    ],
+    "oficio": "curandero",
+    "rol": "Médico"
+   },
+   {
+    "nombre": "@demon_10barou",
+    "usuario": "demon_10barou",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     -242,
+     468,
+     8,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Aspirante al trono"
+   },
+   {
+    "nombre": "@rffls__56",
+    "usuario": "rffls__56",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     238,
+     468,
+     8,
+     0
+    ]
+   },
+   {
+    "nombre": "@pilotoel",
+    "usuario": "pilotoel",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "cristal",
+     103,
+     5,
+     0,
+     0
+    ],
+    "oficio": "minero",
+    "rol": "Minero"
+   },
+   {
+    "nombre": "@matiusguspro",
+    "usuario": "matiusguspro",
+    "dia": 4,
+    "casa": [
+     "dia",
+     -32,
+     344,
+     6,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Arquitecto"
+   },
+   {
+    "nombre": "@frann.f3",
+    "usuario": "frann.f3",
+    "dia": 4,
+    "casa": [
+     "palacio",
+     280,
+     468,
+     8,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Guerrero imperial"
+   },
+   {
+    "nombre": "@alberto-o1r3e",
+    "usuario": "alberto-o1r3e",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "palacio",
+     322,
+     468,
+     8,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Vigilante"
+   },
+   {
+    "nombre": "@juan_pi7773",
+    "usuario": "juan_pi7773",
+    "dia": 4,
+    "casa": [
+     "dia",
+     28,
+     344,
+     6,
+     0
+    ],
+    "oficio": "imperial",
+    "rol": "Jinete"
+   },
+   {
+    "nombre": "@zyro_elyx",
+    "usuario": "zyro_elyx",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "noche",
+     -32,
+     136,
+     2,
+     1
+    ],
+    "oficio": "explorador",
+    "rol": "Explorador"
+   },
+   {
+    "nombre": "@im_so_excit3d",
+    "usuario": "im_so_excit3d",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     -74,
+     344,
+     6,
+     0
+    ],
+    "oficio": "guardia",
+    "rol": "Aspirante al trono"
+   },
+   {
+    "nombre": "@rafa.bossio",
+    "usuario": "rafa.bossio",
+    "dia": 4,
+    "casa": [
+     "noche",
+     28,
+     136,
+     2,
+     1
+    ],
+    "oficio": "guardia",
+    "rol": "Ángel"
+   },
+   {
+    "nombre": "@norway-ze",
+    "usuario": "norway-ze",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     70,
+     344,
+     6,
+     0
+    ]
+   },
+   {
+    "nombre": "@rodriguezmendietaalberto1155",
+    "usuario": "rodriguezmendietaalberto1155",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     112,
+     344,
+     6,
+     0
+    ],
+    "oficio": "comerciante",
+    "rol": "Comerciante"
+   },
+   {
+    "nombre": "@06_ianm",
+    "usuario": "06_ianm",
+    "dia": 4,
+    "casa": [
+     "ruinas",
+     -82,
+     37,
+     0,
+     0
+    ],
+    "oficio": "mercenario",
+    "rol": "Asesino a sueldo"
+   },
+   {
+    "nombre": "@anaisdelosmilagrosreyesval5145",
+    "usuario": "anaisdelosmilagrosreyesval5145",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "noche",
+     -74,
+     136,
+     2,
+     1
+    ],
+    "oficio": "musico",
+    "rol": "Streamer"
+   },
+   {
+    "nombre": "@perrodelchapalangozta",
+    "usuario": "perrodelchapalangozta",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "pantano",
+     -53,
+     -19,
+     0,
+     0
+    ],
+    "oficio": "cazador",
+    "rol": "Cazador"
+   },
+   {
+    "nombre": "fuerzas armadas",
+    "usuario": "agente-b6w",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "noche",
+     70,
+     136,
+     2,
+     1
+    ]
+   },
+   {
+    "nombre": "@gordurry5622",
+    "usuario": "gordurry5622",
+    "dia": 4,
+    "red": "youtube",
+    "casa": [
+     "dia",
+     154,
+     344,
+     6,
+     0
+    ],
+    "oficio": "ingeniero",
+    "rol": "Arquitecto"
+   }
   ],
-  "enlaces": {
+  "obras": [
+   {
+    "tipo": "colonia_noche",
+    "lugar": "cristal",
+    "dx": -90,
+    "dy": -50,
+    "dia": 2
+   },
+   {
+    "tipo": "estatua",
+    "lugar": "palacio",
+    "dx": -90,
+    "dy": -50,
+    "dia": 2
+   },
+   {
+    "tipo": "panaderia",
+    "lugar": "palacio",
+    "dx": 90,
+    "dy": -45,
+    "dia": 2,
+    "desde": "2026-12-22T07:42:41.057Z"
+   },
+   {
+    "tipo": "forja",
+    "lugar": "dia",
+    "dx": -60,
+    "dy": -80,
+    "dia": 3,
+    "desde": "2026-12-22T20:07:04.216Z"
+   },
+   {
+    "tipo": "hoguera_grande",
+    "lugar": "dia",
+    "dx": 60,
+    "dy": -80,
+    "dia": 3,
+    "desde": "2026-12-22T20:07:04.217Z"
+   },
+   {
+    "tipo": "hoguera_grande",
+    "lugar": "noche",
+    "dx": -60,
+    "dy": -80,
+    "dia": 3,
+    "desde": "2026-12-22T20:07:04.217Z"
+   },
+   {
+    "tipo": "colonia_dia",
+    "lugar": "puerto",
+    "dx": -90,
+    "dy": -50,
+    "dia": 3,
+    "desde": "2026-12-22T20:07:04.222Z"
+   },
+   {
+    "tipo": "torre_magia",
+    "lugar": "noche",
+    "dx": 60,
+    "dy": -80,
+    "dia": 4,
+    "desde": "2026-12-23T20:20:12.945Z"
+   },
+   {
+    "tipo": "casas",
+    "lugar": "dia",
+    "dx": -160,
+    "dy": -80,
+    "dia": 4,
+    "desde": "2026-12-23T20:20:12.946Z"
+   },
+   {
+    "tipo": "casas",
+    "lugar": "noche",
+    "dx": -160,
+    "dy": -80,
+    "dia": 4,
+    "desde": "2026-12-23T20:20:12.946Z"
+   },
+   {
+    "tipo": "capilla",
+    "lugar": "palacio",
+    "dx": -190,
+    "dy": -50,
+    "dia": 4,
+    "desde": "2026-12-23T20:20:12.953Z"
+   }
+  ],
+  "vecino": {
+   "nombre": "@dasilva.julen",
+   "dia": 4
+  },
+  "ultimo_turno": "2026-12-23",
+  "tesoro": {
+   "monedas": 445,
+   "gastado": 180
+  },
+  "fijos": {
+   "cuartel": [
+    -421,
+    -7
+   ],
+   "cueva": [
+    352,
+    -6
+   ],
+   "campo_super": [
+    547,
+    -20
+   ],
+   "doma": [
+    -1128,
+    852
+   ]
+  },
+  "caidos_k": 261163,
+  "muro": 35,
+  "aspecto": {
+   "4lukita": {
+    "careta": "cerdo"
+   },
+   "oikkotz": {
+    "mujer": true,
+    "oficio": "pretendiente",
+    "rol": "Pretendienta del Emperador"
+   },
+   "izarvdn": {
+    "mujer": true,
+    "oficio": "boticaria",
+    "rol": "Boticaria"
+   },
+   "grande_xd_5": {
+    "oficio": "herrero",
+    "rol": "Herrero"
+   },
+   "unaiva": {
+    "oficio": "nigromante",
+    "rol": "Nigromante"
+   },
+   "santiago_sikosiao": {
+    "oficio": "ingeniero",
+    "rol": "Magnate de los cohetes"
+   },
+   "sanpina42": {
+    "oficio": "ingeniero",
+    "rol": "Ingeniero aeroespacial"
+   },
+   "nick.261105": {
+    "oficio": "ingeniero",
+    "rol": "Ingeniero en robótica"
+   },
+   "kolovskiiiii": {
+    "oficio": "ingeniero",
+    "rol": "Ingeniero de mechas"
+   },
+   "star_x_jav": {
+    "oficio": "imperial",
+    "rol": "Comandante imperial"
+   },
+   "jorgegonzales-e2z": {
+    "oficio": "curandero",
+    "rol": "Doctor"
+   },
+   "nico_shadow1": {
+    "oficio": "guardia",
+    "rol": "Ángel guardián"
+   },
+   "grdentraider": {
+    "oficio": "piloto",
+    "rol": "Astronauta"
+   },
+   "yaedayala-t6i": {
+    "oficio": "explorador",
+    "rol": "Geógrafo"
+   },
+   "animadortoilet56sfm": {
+    "oficio": "ingeniero",
+    "rol": "Mecánico"
+   },
+   "joel_altamira_2": {
+    "oficio": "guardia",
+    "rol": "Guardia"
+   },
+   "el_cabreee": {
+    "oficio": "comerciante",
+    "rol": "Comerciante (guiño, guiño)"
+   },
+   "adayenkk_23": {
+    "mujer": true,
+    "oficio": "imperial",
+    "rol": "Prefecto del Pretorio"
+   },
+   "yeremyquiroz": {
+    "oficio": "domador",
+    "rol": "Jefe de la finca"
+   },
+   "charly_void": {
+    "oficio": "imperial",
+    "rol": "Espartano"
+   },
+   "опсспо": {
+    "oficio": "mago",
+    "rol": "Mago de la torre"
+   }
+  },
+  "episodio": {
    "instagram": "https://www.instagram.com/reel/DhRE7GaiV-i/",
    "youtube": "https://www.youtube.com/shorts/459Q4ZtlbY0"
-  }
- },
- "nave": "2026-12-22T22:00:00.000Z"
+  },
+  "nave": "2026-12-23T22:00:00.000Z"
+ }
 }
