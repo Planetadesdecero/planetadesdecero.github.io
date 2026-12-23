@@ -4297,6 +4297,10 @@
    "monedas": 445,
    "gastado": 180
   },
+  "perros": [
+   "Chico",
+   "Ares"
+  ],
   "fijos": {
    "cuartel": [
     -421,
