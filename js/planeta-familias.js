@@ -22,8 +22,8 @@
       desc: "Los que animan el planeta: música, sesiones en la plaza, partidos y campanas." },
     aventura: { nombre: "Aventureros y Gente de Mal Vivir", corto: "Aventura", icono: "🧭", tono: 350, oficios: ["explorador", "piloto", "pirata", "mercenario", "ladron"],
       desc: "Los que van por libre: exploran, vuelan, buscan tesoros, cobran por pelear… o se llevan el pan sin pagar." },
-    corte: { nombre: "La Corte", corto: "Corte", icono: "👑", tono: 48, unica: true, oficios: ["emperador", "nigromante", "presidente", "pretendiente"],
-      desc: "Los papeles únicos, que no se reparten: el Emperador, el Nigromante, el presidente y quien corteja al Emperador." },
+    corte: { nombre: "La Corte", corto: "Corte", icono: "👑", tono: 48, unica: true, oficios: ["emperador", "nigromante", "presidente", "pretendiente", "heredero"],
+      desc: "Los papeles únicos, que no se reparten: el Emperador, el Nigromante, el presidente, quien corteja al Emperador y quien heredó una fortuna (dice)." },
   };
   const DE = {}; for (const id in FAMILIAS) for (const o of FAMILIAS[id].oficios) { if (DE[o]) throw new Error("El oficio «" + o + "» está en dos familias: " + DE[o] + " y " + id); DE[o] = id; }
   // la familia de un oficio (por su id interno); null si no es un oficio conocido
