@@ -360,7 +360,8 @@
   // ── maestro de obras (22-12-2026: «más volumen, textura… que se vean mejor y más grandes») ── fachadas de frente, con material de
   // verdad, tejados de tejas, ventanas con alféizar… (dx, dy) = esquina de abajo a la izquierda; dy = la línea del suelo.
   // el cuartel: campo ovalado con muro bajo de piedra, grada, tienda del comandante y puerta al sur. CUARTEL.dentro = 1 en el muro
-  const CUARTEL = { A: 90, B: 50, cy: -53, f: (a, b) => Math.abs(a / 90) ** 3.2 + Math.abs((b + 53) / 50) ** 3.2, puerta: 13 };
+  // 23-12-2026: más grande (90×50 → 126×62), que ya entrenan también los guardias
+  const CUARTEL = { A: 126, B: 62, cy: -65, f: (a, b) => Math.abs(a / 126) ** 3.2 + Math.abs((b + 65) / 62) ** 3.2, puerta: 13 };
   function pintaCuartel(g, x, y, M, luz) {
     const { A, B, cy, f, puerta } = CUARTEL, r = M.r, h = (i, j, k) => hash3(i + 300, j + 300, k, 9), px = (i, j, c) => { g.fillStyle = c; g.fillRect(x + i, y + j, 1, 1); };
     // 1) la tierra pisada se deshace en el terreno de alrededor: cada vez menos granos según te alejas, con senderos de botas
@@ -368,12 +369,12 @@
     for (let j = 0; j < 30; j++) { const m = 11 - j * 0.12 + Math.sin(j * 0.5) * 1.2; for (let i = Math.round(-m); i < m; i++) if (h(i, j, 335) < 1.05 - j / 34 - Math.abs(i) / m * 0.35) px(i, j, M.tn("#a07c56", (h(i, j, 336) - 0.5) * 0.36 - (Math.abs(i) > m - 2 ? 0.15 : 0))); } // el sendero de la puerta
     // 2) la arena: más clara en el centro, rastrillada en curvas, con huellas y manchas húmedas junto al muro
     for (let j = cy - B; j <= cy + B; j++) for (let i = -A; i <= A; i++) { const d = f(i, j); if (d >= 1) continue; const e = Math.sqrt(d), ras = Math.sin((Math.hypot(i * 0.62, (j - cy) * 1.15)) * 1.05), l = 0.17 - e * 0.3 + ras * 0.035 + (h(i, j, 337) - 0.5) * 0.12 + (h(i >> 3, j >> 2, 338) - 0.5) * 0.14 + (j < cy - B + 14 + Math.abs(i) * 0.04 ? -0.12 : 0); px(i, j, M.tn("#c09a6a", l)); }
-    for (let k = 0; k < 90; k++) { const a = (h(k, 1, 339) - 0.5) * A * 1.7, b = cy + (h(k, 2, 339) - 0.5) * B * 1.6; if (f(a, b) > 0.8) continue; r(a, b, 2, 1, "rgba(84,58,38,.4)"); r(a + 1, b + 2, 2, 1, "rgba(84,58,38,.32)"); if (k % 6 === 0) { r(a + 5, b + 1, 2, 2, "#8a7a6a"); r(a + 5, b + 1, 1, 1, "#c8baa6"); } }
+    for (let k = 0; k < 150; k++) { const a = (h(k, 1, 339) - 0.5) * A * 1.7, b = cy + (h(k, 2, 339) - 0.5) * B * 1.6; if (f(a, b) > 0.8) continue; r(a, b, 2, 1, "rgba(84,58,38,.4)"); r(a + 1, b + 2, 2, 1, "rgba(84,58,38,.32)"); if (k % 6 === 0) { r(a + 5, b + 1, 2, 2, "#8a7a6a"); r(a + 5, b + 1, 1, 1, "#c8baa6"); } }
     // 3) el emblema del Emperador en cal, gastado: dos círculos, la corona y las líneas de formación
     const cal = (i, j, q = 0.72) => { i = Math.round(i); j = Math.round(j); if (h(i, j, 340) < q) px(i, j, "rgba(255,246,222,.62)"); };
     for (let k = 0; k < 420; k++) { const a = k / 420 * 6.283; cal(Math.cos(a) * 34, cy + 4 + Math.sin(a) * 25); cal(Math.cos(a) * 31, cy + 4 + Math.sin(a) * 22, 0.5); }
     for (let i = -9; i <= 9; i++) for (let j = 0; j < 12; j++) { const pico = i === 0 ? 0 : Math.abs(i) >= 8 ? 1 : Math.abs(i) <= 1 ? 1 : Math.abs(i) === 5 ? 3 : Math.abs(i) < 5 ? 3 + Math.min(4, Math.abs(Math.abs(i) - 3) < 1 ? 4 : 2) : 5; if (j >= pico && (j > 8 || h(i, j, 341) < 0.8)) cal(i, cy - 2 + j, 0.6); }
-    for (const a of [-58, 52]) for (let j = -26; j < 30; j++) if (j % 7 < 4) cal(a, cy + 2 + j, 0.85);
+    for (const a of [-58, A - 32]) for (let j = -32; j < 40; j++) if (j % 7 < 4) cal(a, cy + 2 + j, 0.85);
     // 4) el muro: piedra baja con su cara, su remate claro, musgo y contrafuertes; se abre en la puerta
     const muro = (i, j) => { const d = f(i, j); return d >= 1 && d < 1.17 && !(j > cy && Math.abs(i) < puerta); }, H = 8;
     for (let j = cy - B - 4; j <= cy + B + 5; j++) for (let i = -A - 5; i <= A + 5; i++) if (muro(i, j)) { px(i + 3, j + 2, "rgba(10,6,24,.3)"); }
@@ -384,13 +385,13 @@
     { const b = cy - B + 15; for (const [q, w, k] of [[0, 62, "#8a5e38"], [1, 58, "#9c6c42"], [2, 54, "#ae7c4e"]]) { const yy = b - q * 5; r(-w / 2 - 1, yy - 6, w + 2, 8, "#160f22"); for (let i = 0; i < w; i++) { px(-w / 2 + i, yy - 5, M.tn(k, 0.34 - (i % 9 === 8 ? 0.4 : 0))); px(-w / 2 + i, yy - 4, M.tn(k, 0.12 - (i % 9 === 8 ? 0.4 : 0))); for (let e = 0; e < 4; e++) px(-w / 2 + i, yy - 3 + e, M.tn(k, -0.34 - (i % 9 === 8 ? 0.2 : 0) - e * 0.05)); } }
       for (const a of [-13, -5, 3]) { r(a, b - 18, 6, 3, "#160f22"); r(a, b - 17, 6, 2, a === -5 ? "#ffd23f" : "#c03048"); r(a, b - 17, 6, 1, a === -5 ? "#fff3a8" : "#f07088"); } for (const a of [-22, 20]) { r(a - 1, b - 38, 4, 40, "#160f22"); r(a, b - 37, 2, 38, "#9a6a3a"); r(a, b - 37, 1, 38, "#dca868"); } M.toldo(-24, b - 30, 48, 8, "#b01f35", "#f4e4c4"); r(-2, b - 42, 4, 3, "#ffd23f"); r(-1, b - 44, 2, 3, "#ffd23f"); for (const a of [-3, 0, 3]) r(a, b - 44, 1, 2, "#ffd23f"); }
     // 6) la tienda del comandante (azul y oro), a la izquierda
-    { const a = -64, b = cy - 17; M.suelo(a - 13, b, 28, 5); for (let k = 0; k <= 24; k++) { const m = k < 13 ? Math.round(k * 0.95) + 1 : 13 + (k > 21 ? 1 : 0); r(a - m - 1, b - 25 + k, m * 2 + 2, 1, "#160f22"); for (let i = -m; i < m; i++) { const ra = ((i + 60) >> 2) & 1; px(a + i, b - 25 + k, k === 13 ? (i % 4 < 2 ? "#ffd23f" : "#c9a23a") : M.tn(ra ? "#2f5fc8" : "#dfe8f8", (i < -m * 0.3 ? 0.18 : i > m * 0.45 ? -0.3 : 0) + (k < 13 ? 0.05 : -0.08 - (k - 13) * 0.012))); } } r(a - 4, b - 11, 8, 11, "#160f22"); r(a - 3, b - 10, 6, 10, "#0f1838"); r(a - 4, b - 10, 2, 9, "#4a7ae0"); r(a + 2, b - 10, 2, 9, "#1f3f90"); r(a - 1, b - 30, 2, 6, "#c9a23a"); r(a + 1, b - 30, 6, 3, "#ffd23f"); luz(a, b - 5, 16, "#ffcf7a"); }
+    { const a = -A + 27, b = cy - 17; M.suelo(a - 13, b, 28, 5); for (let k = 0; k <= 24; k++) { const m = k < 13 ? Math.round(k * 0.95) + 1 : 13 + (k > 21 ? 1 : 0); r(a - m - 1, b - 25 + k, m * 2 + 2, 1, "#160f22"); for (let i = -m; i < m; i++) { const ra = ((i + 60) >> 2) & 1; px(a + i, b - 25 + k, k === 13 ? (i % 4 < 2 ? "#ffd23f" : "#c9a23a") : M.tn(ra ? "#2f5fc8" : "#dfe8f8", (i < -m * 0.3 ? 0.18 : i > m * 0.45 ? -0.3 : 0) + (k < 13 ? 0.05 : -0.08 - (k - 13) * 0.012))); } } r(a - 4, b - 11, 8, 11, "#160f22"); r(a - 3, b - 10, 6, 10, "#0f1838"); r(a - 4, b - 10, 2, 9, "#4a7ae0"); r(a + 2, b - 10, 2, 9, "#1f3f90"); r(a - 1, b - 30, 2, 6, "#c9a23a"); r(a + 1, b - 30, 6, 3, "#ffd23f"); luz(a, b - 5, 16, "#ffcf7a"); }
     // 7) armero con lanzas, espadas y escudos; barril de agua y cajas
-    { const a = 34, b = cy - 24; M.suelo(a, b, 26, 4); r(a - 1, b - 11, 28, 13, "#160f22"); r(a, b - 10, 26, 2, "#b07a42"); r(a, b - 10, 26, 1, "#e8bc78"); r(a, b - 1, 26, 2, "#7a4f28"); for (const q of [a, a + 24]) r(q, b - 10, 2, 11, "#9a6a3a"); for (let k = 0; k < 5; k++) { const q = a + 3 + k * 5; r(q, b - 20, 1, 19, "#c89058"); r(q - 1, b - 24, 3, 5, "#160f22"); r(q, b - 24, 1, 4, "#f4f8ff"); r(q - 1, b - 22, 3, 1, "#aab4cc"); } for (const [q, k] of [[a + 5, "#b01f35"], [a + 16, "#2f5fc8"]]) { r(q - 1, b - 8, 8, 8, "#160f22"); r(q, b - 7, 6, 5, k); r(q + 1, b - 2, 4, 1, k); r(q, b - 7, 6, 1, M.tn(k, 0.4)); r(q + 2, b - 6, 2, 4, "#ffd23f"); } M.barril(a + 31, b + 2, 7, 9); r(a + 32, b - 7, 5, 1, "#6ac8f0"); }
+    { const a = 40, b = cy - B + 25; M.suelo(a, b, 26, 4); r(a - 1, b - 11, 28, 13, "#160f22"); r(a, b - 10, 26, 2, "#b07a42"); r(a, b - 10, 26, 1, "#e8bc78"); r(a, b - 1, 26, 2, "#7a4f28"); for (const q of [a, a + 24]) r(q, b - 10, 2, 11, "#9a6a3a"); for (let k = 0; k < 5; k++) { const q = a + 3 + k * 5; r(q, b - 20, 1, 19, "#c89058"); r(q - 1, b - 24, 3, 5, "#160f22"); r(q, b - 24, 1, 4, "#f4f8ff"); r(q - 1, b - 22, 3, 1, "#aab4cc"); } for (const [q, k] of [[a + 5, "#b01f35"], [a + 16, "#2f5fc8"]]) { r(q - 1, b - 8, 8, 8, "#160f22"); r(q, b - 7, 6, 5, k); r(q + 1, b - 2, 4, 1, k); r(q, b - 7, 6, 1, M.tn(k, 0.4)); r(q + 2, b - 6, 2, 4, "#ffd23f"); } M.barril(a + 31, b + 2, 7, 9); r(a + 32, b - 7, 5, 1, "#6ac8f0"); }
     // 8) muñecos de paja con armadura vieja y una diana
     const muneco = (a, b, k) => { M.suelo(a - 4, b + 1, 9, 3); r(a - 1, b - 9, 3, 11, "#160f22"); r(a, b - 9, 1, 10, "#9a6a3a"); r(a - 9, b - 17, 19, 4, "#160f22"); r(a - 8, b - 16, 17, 2, "#b07a42"); r(a - 8, b - 16, 17, 1, "#e8bc78"); r(a - 5, b - 19, 11, 12, "#160f22"); for (let j = 0; j < 10; j++) for (let i = 0; i < 9; i++) px(a - 4 + i, b - 18 + j, M.tn("#dcb458", (i < 3 ? 0.2 : i > 6 ? -0.24 : 0) + ((i + j * 2) % 5 === 0 ? -0.24 : 0) + (h(i, j, 347 + k) - 0.5) * 0.2)); r(a - 4, b - 12, 9, 1, "#7a4a28"); r(a - 2, b - 17, 5, 4, k === 1 ? "#8a94ac" : "#b01f35"); r(a - 2, b - 17, 5, 1, k === 1 ? "#dce4f4" : "#f07088"); r(a, b - 16, 1, 2, "#ffffff"); r(a - 4, b - 28, 9, 9, "#160f22"); for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) px(a - 3 + i, b - 27 + j, M.tn("#e8c878", (i < 2 ? 0.2 : i > 4 ? -0.2 : 0) + (h(i, j, 349 + k) - 0.5) * 0.2)); r(a - 2, b - 25, 1, 1, "#3a2618"); r(a + 2, b - 25, 1, 1, "#3a2618"); r(a - 4, b - 29, 9, 3, "#160f22"); r(a - 3, b - 29, 7, 2, k ? "#8a94ac" : "#a8743a"); r(a - 3, b - 29, 7, 1, k ? "#e0e8f8" : "#dca868"); for (const q of [-9, 9]) r(a + q, b - 15, 1, 3, "#f0d890"); };
-    muneco(70, cy - 8, 0); muneco(72, cy + 15, 1);
-    { const a = 58, b = cy + 36; r(a - 5, b - 3, 2, 6, "#160f22"); r(a + 4, b - 3, 2, 6, "#160f22"); for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) { const d = Math.hypot(i, j * 1.05); if (d < 8.6) px(a + i, b - 11 + j, d > 7.6 ? "#160f22" : d > 5.4 ? "#f4ead4" : d > 3.4 ? "#c83048" : d > 1.4 ? "#f4ead4" : "#ffd23f"); } r(a + 1, b - 13, 7, 1, "#8a5a2b"); r(a + 7, b - 14, 2, 3, "#ffffff"); }
+    muneco(A - 20, cy - 10, 0); muneco(A - 18, cy + 30, 1);
+    { const a = -A + 34, b = cy + 34; r(a - 5, b - 3, 2, 6, "#160f22"); r(a + 4, b - 3, 2, 6, "#160f22"); for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) { const d = Math.hypot(i, j * 1.05); if (d < 8.6) px(a + i, b - 11 + j, d > 7.6 ? "#160f22" : d > 5.4 ? "#f4ead4" : d > 3.4 ? "#c83048" : d > 1.4 ? "#f4ead4" : "#ffd23f"); } r(a + 1, b - 13, 7, 1, "#8a5a2b"); r(a + 7, b - 14, 2, 3, "#ffffff"); }
     // 9) la puerta: dos pilares con leones de bronce y cadena
     for (const a of [-puerta - 5, puerta - 2]) { M.suelo(a, 1, 8, 5); r(a - 1, -20, 9, 22, "#160f22"); for (let j = 0; j < 19; j++) for (let i = 0; i < 7; i++) px(a + i, -j, M.tn("#a8a0bc", (i < 2 ? 0.24 : i > 4 ? -0.26 : 0) + (j % 5 === 4 ? -0.3 : (h(i >> 1, j, 351) - 0.5) * 0.12))); r(a - 2, -22, 11, 4, "#160f22"); r(a - 1, -21, 9, 2, "#e4dcf4"); r(a + 1, -27, 6, 6, "#160f22"); r(a + 2, -26, 4, 4, "#e0a83a"); r(a + 2, -26, 4, 1, "#fff0a0"); r(a + 2, -24, 1, 1, "#3a2010"); r(a + 2, -10, 3, 5, "#b01f35"); r(a + 3, -9, 1, 2, "#ffd23f"); }
   }
@@ -899,9 +900,9 @@
       case "torre_magia": return [[-24, -44, 24, 4]];
       case "faro": return [[-22, -44, 23, 6]];
       case "nave_varada": return [[-50, -20, 42, 11]];
-      case "cuartel": { const { A, B, cy, puerta } = CUARTEL, R = []; for (let k = 0; k < 96; k++) { const a = k / 96 * 6.283, c = Math.cos(a), q = Math.sin(a), X = Math.sign(c) * Math.abs(c) ** 0.625 * (A + 2), Y = cy + Math.sign(q) * Math.abs(q) ** 0.625 * (B + 2); if (Y > cy && Math.abs(X) < puerta + 3) continue; R.push([X - 1, Y - 3, X + 1, Y + 1]); }
-        for (let X = -72; X <= 72; X += 6) { R.push([X, cy - B - 4, X + 4, cy - B + 1]); if (Math.abs(X + 2) > puerta + 4) R.push([X, cy + B - 1, X + 4, cy + B + 2]); }
-        return [...R, [-28, cy - B, 28, cy - B + 16], [-75, cy - 26, -53, cy - 17], [36, cy - 32, 72, cy - 22], [68, cy - 11, 72, cy - 7], [70, cy + 12, 74, cy + 16], [54, cy + 33, 62, cy + 37]]; }
+      case "cuartel": { const { A, B, cy, puerta } = CUARTEL, R = []; for (let k = 0; k < 140; k++) { const a = k / 140 * 6.283, c = Math.cos(a), q = Math.sin(a), X = Math.sign(c) * Math.abs(c) ** 0.625 * (A + 2), Y = cy + Math.sign(q) * Math.abs(q) ** 0.625 * (B + 2); if (Y > cy && Math.abs(X) < puerta + 3) continue; R.push([X - 1, Y - 3, X + 1, Y + 1]); }
+        for (let X = -A + 18; X <= A - 18; X += 6) { R.push([X, cy - B - 4, X + 4, cy - B + 1]); if (Math.abs(X + 2) > puerta + 4) R.push([X, cy + B - 1, X + 4, cy + B + 2]); }
+        return [...R, [-28, cy - B, 28, cy - B + 16], [-A + 16, cy - 26, -A + 38, cy - 17], [42, cy - B + 17, 78, cy - B + 27], [A - 22, cy - 13, A - 18, cy - 9], [A - 20, cy + 27, A - 16, cy + 31], [-A + 30, cy + 31, -A + 38, cy + 35]]; }
       case "aliens": { const F = ALIEN_FASE, R = [[-84, -12, 0, 23], [15, 20, 29, 28], [33, 12, 47, 20]]; // la nave estrellada y las cápsulas; lo demás según lo que ya han levantado
         if (F >= 1) R.push([-16, -46, 40, -15]);
         if (F >= 2) R.push([57, -4, 71, 2]);
@@ -1050,7 +1051,7 @@
     const OBRAS_Y = [...OBRAS].sort((a, b) => a.y - b.y); // las de atrás primero
     // el museo con sus vitrinas y la fila de monumentos no son obras: su sitio también va limpio (22-12: «hay un árbol por debajo»)
     const PAL_T = LUGARES_T.find((L) => L.id === "palacio"), enMuseo = (tx, ty) => { const dx = ((tx * T - PAL_T.tx * T + PW * 1.5) % PW) - PW / 2, dy = ty * T - PAL_T.ty * T; return (dx > MUSEO_DX - 60 && dx < MUSEO_DX + 60 && dy > -58 && dy < 78) || (dx < -48 && dx > -120 - PASO_MON * 6 && dy > -8 && dy < 82); };
-    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < 112 && ty * T - o.y > -152 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
+    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < CUARTEL.A + 22 && ty * T - o.y > -2 * CUARTEL.B - 52 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
     const cache = new Map(), orden = [];
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
     // el color de una baldosa de tierra, fundido con los biomas de alrededor (2 baldosas): las lindes son degradados, no cortes
@@ -1140,7 +1141,7 @@
       for (const o of OBRAS_Y) for (const off of [-PW, 0, PW]) {
         if (o.viva) continue; // se está levantando: la pinta obraViva, según lo que lleva
         const x = o.x + off, y = o.y;
-        if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - (o.tipo === "cuartel" ? 150 : 90) > Y0 + CH) continue;
+        const mx = o.tipo === "cuartel" ? CUARTEL.A + 30 : 120; if (x + mx < X0 || x - mx > X0 + CH || y + 80 < Y0 || y - (o.tipo === "cuartel" ? 2 * CUARTEL.B + 52 : 90) > Y0 + CH) continue;
         edificios(g, lucesObj, { id: o.tipo, o }, x, y); yield;
       }
       for (const l of lucesObj) if (l.x >= X0 && l.x < X0 + CH && l.y >= Y0 && l.y < Y0 + CH) luces.push(l);
@@ -1329,6 +1330,9 @@
     // papel especial (pedido en un comentario: «quiero ser la mujer del emperador»): le corteja a diario; él aún no ha contestado
     pretendiente: { lugar: "palacio", radio: 40, gorro: "flores", tareas: [["recoge flores para el Emperador", "🌸"], ["ensaya un poema de amor", "📜"], ["suspira mirando el palacio", "💭"], ["se arregla el pelo", "🪞"]],
       frases: ["¿Me mirará hoy el Emperador?", "Le he escrito otro poema", "Algún día seré emperatriz", "¡Qué guapo está con la corona!", "Mañana le llevo más flores"] },
+    // superhéroe (pedido en un comentario): traje y emblema propios (una estrella), nada de héroes que ya existan; va volando a todas partes
+    superheroe: { lugar: "palacio", radio: 260, gorro: "superheroe", tareas: [["posa con la capa al viento", "🦸"], ["vigila desde lo alto", "👀"], ["baja a un gato de un árbol", "🐈"], ["ensaya su aterrizaje", "💥"], ["plancha la capa", "🧺"]],
+      frases: ["¡Al rescate!", "La capa es para el frío", "¿Alguien ha pedido ayuda?", "Mi identidad es secreta… salvo por el cartel", "Hoy ya he salvado a tres gatos"] },
     // presidente (pedido en un comentario: «Macuto soy presidente»; el creador: «él quiso ser presidente, pues lo será»): solo hay uno, el primero que lo pidió
     presidente: { lugar: "palacio", radio: 50, gorro: "presidente", tareas: [["ensaya su próximo discurso", "🎙️"], ["firma papeles importantes", "🖋️"], ["estrecha manos", "🤝"], ["se ajusta la corbata", "👔"], ["corta una cinta", "✂️"]],
       frases: ["¡Vecinos y vecinas!", "El Emperador tiene corona. Yo, corbata", "Lo estudiaremos en comisión", "¡Más pan y menos bichos!", "Mi primer decreto: siesta para todos"] },
@@ -1921,8 +1925,8 @@
     }
     { // ⚔️ el cuartel (si hay guerreros): fuera de la muralla, en tierra firme, sin tapar nada ni cortar la avenida
       if ((estado.habitantes || []).some((h) => h && h.nombre && h.oficio === "imperial")) { const P0 = LUGARES.palacio; let ya = null;
-        for (let d = 150; d < 640 && !ya; d += 12) for (let k = 0; k < 40 && !ya; k++) { const a = k / 40 * 6.283, x = Math.round(envolver(P0.x + Math.cos(a) * d, PW)), y = Math.round(P0.y + 40 + Math.sin(a) * d * 0.7), r = { cx: x, x0: -108, x1: 108, y0: y - 122, y1: y + 30 }; if (y > P0.y + 26 && y < P0.y + 210) continue; // la avenida y los caminos grandes
-          let ok = !choca(r); for (let u = -104; u <= 104 && ok; u += 8) for (let w = -118; w <= 26 && ok; w += 8) if (!firme(envolver(x + u, PW), y + w)) ok = false; if (ok && ANILLO.some((w) => distX(w.x, x, PW) < 122 && w.y > y - 128 && w.y < y + 52)) ok = false; if (ok) ya = { x, y, r }; }
+        for (let d = 150; d < 640 && !ya; d += 12) for (let k = 0; k < 40 && !ya; k++) { const a = k / 40 * 6.283, x = Math.round(envolver(P0.x + Math.cos(a) * d, PW)), y = Math.round(P0.y + 40 + Math.sin(a) * d * 0.7), CA = CUARTEL.A, CB = CUARTEL.B * 2, r = { cx: x, x0: -CA - 18, x1: CA + 18, y0: y - CB - 22, y1: y + 30 }; if (y > P0.y + 26 && y < P0.y + 210) continue; // la avenida y los caminos grandes
+          let ok = !choca(r); for (let u = -CA - 14; u <= CA + 14 && ok; u += 8) for (let w = -CB - 18; w <= 26 && ok; w += 8) if (!firme(envolver(x + u, PW), y + w)) ok = false; if (ok && ANILLO.some((w) => distX(w.x, x, PW) < CA + 32 && w.y > y - CB - 28 && w.y < y + 52)) ok = false; if (ok) ya = { x, y, r }; }
         if (ya) { ocupado.push(ya.r); obras.push({ tipo: "cuartel", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
     const CAMINOS = { lista: [], faroles: [], tiles: new Uint8Array(MW * MH), paso: new Uint8Array(MW * MH) }; // se llena más abajo, cuando ya se sabe por dónde no se pasa
     CAMINOS.claros = ANILLO.slice(HECHOS, HECHOS + HOY_T);
@@ -2183,14 +2187,19 @@
     // reloj: lanza, combate por parejas, marcha y saludo. Si hay ataque o llueve, cada uno a lo suyo. Más guerreros, más filas.
     const TROPA = gente.filter((p) => p.apuntado && p.oficio === "imperial"), JEFE = TROPA.find((p) => /comandante|general|capit[aá]n/i.test(p.rol || "")) || null, SOLDADOS = TROPA.filter((p) => p !== JEFE);
     TROPA.forEach((p) => { p.armadura = p === JEFE ? "comandante" : "guerrero"; p.gorro = null; p.sombrero2 = false; p.capa = p === JEFE ? "#2f6fe0" : "#b01f35"; p._spr = null; if (p === JEFE) { p.escala = 1.12; p.frases = ["¡Firmes!", "¡Más alto esa lanza!", "¡El Emperador os mira!", "¡Otra vez, desde el principio!"]; } else p.frases = ["¡A sus órdenes!", "Hoy no se me cae la lanza", "¡Por el Emperador!", "Este yelmo da calor", "¿Has visto mi escudo?"]; });
-    const CUA = obras.find((o) => o.tipo === "cuartel"), CAMPO = TROPA.length && CUA ? { x: CUA.x, y: CUA.y + CUARTEL.cy, an: CUARTEL.A, al: CUARTEL.B, filas: Math.min(4, Math.max(3, Math.ceil(SOLDADOS.length / 4))) } : null;
+    // los guardias también entrenan (idea del creador, 23-12-2026), por turnos: la mitad por la mañana y la otra mitad por la tarde; así siempre queda alguien de ronda
+    const RECLUTAS = gente.filter((p) => p.apuntado && p.oficio === "guardia"); RECLUTAS.forEach((p, i) => { p.recluta = i % 2 ? "tarde" : "manana"; if (/^guardia$/i.test(p.rol || "")) { p.gorro = null; p.sombrero2 = false; p.casco = p.lanza = true; p._spr = null; }
+      else { p.disfraz = /[aá]ngel/i.test(p.rol) ? "angel" : /androide|robot/i.test(p.rol) ? "androide" : /polic[ií]a/i.test(p.rol) ? "policia" : null; p.gorro = null; p._spr = null; } }); // quien pide algo concreto lo es de verdad, no un guardia con casco de obra
+    const FORMAN = SOLDADOS.length + Math.ceil(RECLUTAS.length / 2), puestoDe = (p) => (p.recluta ? SOLDADOS.length + (RECLUTAS.indexOf(p) >> 1) : SOLDADOS.indexOf(p));
+    TROPA.forEach((p) => { if (/duende|goblin|trasgo/i.test(p.rol || "")) { p.duende = /mutante/i.test(p.rol) ? "mutante" : "duende"; p.capa = null; p.escala = 1.12; p.frases = ["Grrr… ¡digo, buenos días!", "Este ojo ve por la noche. Este, por el día. Este, lo que cenaste", "¡Protejo el imperio! Y también muerdo", "No me cabe el yelmo por las orejas", "¿Eso era un alien o un aperitivo?"]; } });
+    const CUA = obras.find((o) => o.tipo === "cuartel"), CAMPO = TROPA.length && CUA ? { x: CUA.x, y: CUA.y + CUARTEL.cy, an: CUARTEL.A, al: CUARTEL.B, filas: Math.min(5, Math.max(3, Math.ceil(FORMAN / 5))) } : null;
     const instruccion = () => { const h = horaAhora(); return Boolean(CAMPO) && !LLEGADA && ((h >= 9 && h < 13.5) || (h >= 16.5 && h < 20) || (h >= 21 && h < 23)) && !faseAtaque() && !(clima().tipo === "lluvia" && !clima().pedido); };
     const EJERCICIO = () => { const t = reloj % 40; return t < 12 ? ["lanza", t] : t < 24 ? ["combate", t - 12] : t < 36 ? ["marcha", t - 24] : ["saludo", t - 36]; };
     const ORDENES = { lanza: ["¡Lanzas… arriba!", "¡Uno! ¡Dos!"], combate: ["¡Por parejas!", "¡Esa guardia, más alta!"], marcha: ["¡En marcha!", "¡Paso firme!"], saludo: ["¡Por el Emperador!", "¡Por el Emperador!"] };
     function instruye(p) {
-      if (!instruccion()) { if (p.instru) { p.instru = false; p.estado = "tarea"; p.espera = 1; p.tarea = "pule su armadura"; p.icono = "✨"; } return false; }
-      const jefe = p === JEFE, k = SOLDADOS.indexOf(p), n = CAMPO.filas, col = Math.floor(k / n), fila = k % n, enFila = Math.min(n, SOLDADOS.length - col * n);
-      const x = envolver(CAMPO.x + (jefe ? -44 : -14 + col * 17), PW), y = CAMPO.y + 5 + (jefe ? 0 : (fila - (enFila - 1) / 2) * 16);
+      if (!instruccion() || (p.recluta && (horaAhora() >= 20.5 || p.recluta !== (horaAhora() < 15 ? "manana" : "tarde")))) { if (p.instru) { p.instru = false; p.estado = "tarea"; p.espera = 1; p.tarea = "pule su armadura"; p.icono = "✨"; } return false; }
+      const jefe = p === JEFE, k = puestoDe(p), n = CAMPO.filas, col = Math.floor(k / n), fila = k % n, enFila = Math.min(n, FORMAN - col * n), sep = Math.min(17, 126 / Math.max(1, Math.ceil(FORMAN / n) - 1));
+      const x = envolver(CAMPO.x + (jefe ? -70 : -42 + col * sep), PW), y = CAMPO.y + 5 + (jefe ? 0 : (fila - (enFila - 1) / 2) * 16);
       if (!p.instru) { // por los caminos hasta su puesto; luego ya no se mueve de la formación
         if (Math.hypot(distX(p.x, x, PW), p.y - y) > 3 && reloj > 0.5) { if (p.estado !== "anda" || p.va !== "instruccion") { p.job = null; p.carga = null; p.ruta = recorrido(p.x, p.y, x, y) || [[x, y]]; [p.tx, p.ty] = p.ruta.shift(); p.estado = "anda"; p.va = "instruccion"; p.tarea = jefe ? "va a pasar revista" : "corre a formar"; p.icono = "⚔️"; } return false; }
         p.instru = true; p.ruta = null; p.va = null; if (reloj <= 0.5) { p.x = x; p.y = y; } }
@@ -2209,7 +2218,7 @@
       const estandarte = (a, b, col, claro, osc) => { R(a - 1, b - 35, 4, 36, "#160f22"); R(a, b - 34, 2, 34, "#9a6a3a"); R(a, b - 34, 1, 34, "#dca868"); R(a - 1, b - 38, 4, 3, "#ffd23f"); R(a, b - 40, 2, 2, "#fff3a8"); for (let k = 0; k < 15; k++) { const o = Math.round(Math.sin(t * 3.2 - k * 0.55 + a) * 1.3 * (k / 15) * 2) / 2, l = 17 - (k > 10 ? Math.abs(12.5 - k) * -1.4 + 3.5 : 0); R(a + 2 + k, b - 34 + o, 1.05, l + 1.6, "#160f22"); R(a + 2 + k, b - 33 + o, 1.05, l - 0.4, Math.sin(t * 3.2 - k * 0.55 + a) > 0.45 ? claro : Math.sin(t * 3.2 - k * 0.55 + a) < -0.45 ? osc : col); if (k > 3 && k < 10) R(a + 2 + k, b - 28 + o, 1.05, k === 4 || k === 9 ? 3 : 5, "#ffd23f"); } };
       estandarte(-an + 14, -al + 12, "#b01f35", "#d84058", "#7a1426"); estandarte(-40, -al + 5, "#2f5fc8", "#5a8af0", "#1c3a86"); estandarte(38, -al + 5, "#2f5fc8", "#5a8af0", "#1c3a86"); estandarte(an - 26, -al + 12, "#b01f35", "#d84058", "#7a1426");
       for (const [a, b] of [[-an + 4, 6], [an - 5, -14], [-54, al - 3], [44, al - 3], [-18, al + 26 - 53 + 27 - 27], [14, al + 26 - 53 + 27 - 27]].slice(0, 4)) { R(a - 1, b - 14, 4, 12, "#160f22"); R(a, b - 13, 2, 10, "#8a5a2b"); R(a - 2, b - 16, 6, 3, "#160f22"); R(a - 1, b - 15, 4, 2, "#6a7088"); if (!noche) continue; const f = Math.sin(t * 9 + a) * 0.8; ctx.globalCompositeOperation = "lighter"; const rr = 34 * z, G = ctx.createRadialGradient(x + a * z, y + (b - 16) * z, 0, x + a * z, y + (b - 16) * z, rr); G.addColorStop(0, "rgba(255,160,60,.4)"); G.addColorStop(1, "rgba(255,120,30,0)"); ctx.fillStyle = G; ctx.fillRect(x + a * z - rr, y + (b - 16) * z - rr, rr * 2, rr * 2); ctx.globalCompositeOperation = "source-over"; R(a - 1, b - 20 - f, 4, 5 + f, "#ff7a2a"); R(a, b - 22 - f, 2, 6 + f, "#ffb23f"); R(a, b - 18 - f, 2, 3, "#fff3c0"); }
-      if (z >= 1.3) cartel(ctx, x, y - (al + 34) * z, `⚔️ Cuartel imperial · ${TROPA.length}`, z, null);
+      if (z >= 1.3) cartel(ctx, x, y - (al + 34) * z, `⚔️ Cuartel imperial · ${TROPA.length + RECLUTAS.length}`, z, null);
     }
     // ── 🎙️ el presidente: dos mítines al día (12:00 y 20:00, media hora). Sube a la tarima, los vecinos se acercan y el Emperador opina ──
     const PRESI = TRIB ? gente.find((p) => p.apuntado && p.oficio === "presidente") || null : null; if (PRESI) PRESI.escala = 1.08;
@@ -2331,7 +2340,7 @@
       const los = gente.filter((q) => q.lugar === A.lugar && !q.especial && q.id !== "emperador" && q.id !== "forastero");
       const i = los.indexOf(p), n = los.length, k = (i + A.k) % Math.max(1, n);
       if (A.fase === "reparar") return k < 2 && n >= 4 ? "herido" : (p.oficio === "curandero" || k === 2) ? "cura" : "repara";
-      return ["imperial", "guardia", "mercenario", "cazador"].includes(p.oficio) || k % 2 === 0 ? "defiende" : "esconde";
+      return ["imperial", "guardia", "mercenario", "cazador", "superheroe"].includes(p.oficio) || k % 2 === 0 ? "defiende" : "esconde";
     };
     // constructores: los más cercanos a cada obra en marcha (4, y hasta 8 cuando hay muchos)
     for (const o of enObras) {
@@ -2513,7 +2522,7 @@
               p.tx = c[0]; p.ty = c[1]; p.estado = "anda"; p.tarea = "lleva el tronco a casa"; p.icono = "🪵"; p.va = "soltar"; p.dice = "¡Árbol va!"; p.hasta = reloj + 2.5; } }
         }
         if (p.alien && entrena(p)) continue;
-        if (p.armadura && instruye(p)) continue;
+        if ((p.armadura || p.recluta) && instruye(p)) continue;
         if (p === PRESI && discursea(p)) continue;
         if (p.carga === "piedra" && !p.cantero && p.estado === "anda" && p.va !== "mpone") p.carga = null; // le ha llamado otra cosa
         if (p.estado === "anda") {
@@ -2652,11 +2661,11 @@
         for (let x = 0; x < SW; x++) { const o = x * 4; if (d2[o + 3] && d2[o] < 60 && d2[o + 1] < 60 && d2[o + 2] < 60) { g.fillStyle = piel; g.fillRect(x, y, 1, 1); g.fillStyle = "rgba(40,24,16,.85)"; g.fillRect(x, y + 0.5, 1, 0.5); } } }
       return (p._spr[key] = cv);
     }
-    function postura(p, paso, dir) {
-      const key = (paso ? "p" : "q") + (dir < 0 ? "i" : "d");
+    function postura(p, paso, dir, vuela) {
+      const key = (vuela ? "v" : "") + (paso ? "p" : "q") + (dir < 0 ? "i" : "d");
       p._spr = p._spr || {}; if (p._spr[key]) return p._spr[key];
       const D = p.id === "emperador" && (DISENOS_EMPERADOR[p.diseno] || DISENOS_EMPERADOR.imperial);
-      const filas = D ? D.filas : p.sprite || (paso ? PASO : CUERPO), pal = { ...BASE, ...(D ? D.pal : p.pal) };
+      const filas = D ? D.filas : p.sprite || (paso && !vuela ? PASO : CUERPO), pal = { ...BASE, ...(D ? D.pal : p.pal) };
       const cel = Array.from({ length: SH }, () => new Array(SW).fill(null));
       const R = (i, j, w, h, c) => { for (let yy = 0; yy < Math.ceil(h); yy++) for (let xx = 0; xx < Math.ceil(w); xx++) { const X = Math.round(i + PAD_X + xx), Y = Math.round(j + PAD_Y + yy); if (X >= 0 && Y >= 0 && X < SW && Y < SH) cel[Y][X] = c; } };
       if (p.id === "emperador") (DISENOS_EMPERADOR[p.diseno] || DISENOS_EMPERADOR.imperial).extra(R, dir);
@@ -2683,7 +2692,22 @@
         R(1, 6, 6, 3, "#c8ccd6"); R(2, 7, 4, 1, "#dde0ea"); R(3, 7, 2, 2, "#d4af37");
         const ex = dir > 0 ? -2 : 7; R(ex, 6, 3, 5, "#2f4f9f"); R(ex, 6, 3, 1, "#d4af37"); R(ex + 1, 7, 1, 3, "#ffd23f"); R(ex, 10, 3, 1, "#d4af37");
       }
-      if (p.armadura) { // armadura completa: guerrero, acero y carmesí con lanza y escudo; comandante, noche y oro con espada en alto
+      if (p.disfraz) { const X = (i, w = 1) => (dir > 0 ? i : 8 - i - w), Q = (i, j, w, h, k) => R(X(i, w), j, w, h, k);
+        if (p.disfraz === "angel") { Q(1, 6, 6, 5, "#f4f0ff"); Q(1, 6, 1, 5, "#ffffff"); Q(6, 6, 1, 5, "#c4bce0"); Q(1, 9, 6, 1, "#ffd23f"); for (const [a, k1, k2] of [[-3, "#ffffff", "#cfd8f4"], [8, "#e4e8fa", "#b0bce4"]]) { const e = a < 0 ? 0 : 1; Q(a, 4, 3, 3, k1); Q(a, 7, 3, 1, k2); Q(a + (e ? 0 : 1), 8, 2, 1, k1); Q(a + (e ? 0 : 2), 9, 1, 1, k2); Q(a + (e ? 2 : 0), 3, 1, 1, k1); } Q(1, -4, 6, 1, "#ffe98a"); Q(1, -3, 1, 1, "#ffd23f"); Q(6, -3, 1, 1, "#d4a020"); Q(2, -3, 4, 1, "#fff8d0"); } // túnica, alas y aureola
+        else if (p.disfraz === "androide") { Q(1, 0, 6, 6, "#aab4c8"); Q(1, 0, 6, 1, "#e4eaf6"); Q(1, 0, 1, 6, "#d0d8e8"); Q(6, 1, 1, 5, "#7a849c"); Q(2, 2, 5, 2, "#141a2c"); Q(3, 2, 1, 2, "#5fe8ff"); Q(5, 2, 1, 2, "#5fe8ff"); Q(3, 5, 3, 1, "#4a5468"); Q(4, -3, 1, 3, "#7a849c"); Q(4, -4, 1, 1, "#ff5a6a"); Q(1, 6, 6, 4, "#8a94ac"); Q(1, 6, 1, 4, "#c8d0e0"); Q(6, 6, 1, 4, "#5a6480"); Q(3, 7, 2, 2, "#5fe8ff"); Q(3, 7, 1, 1, "#e0fcff"); Q(0, 6, 1, 3, "#c8d0e0"); Q(7, 6, 1, 3, "#5a6480"); if (!paso) { Q(2, 10, 1, 2, "#aab4c8"); Q(5, 10, 1, 2, "#7a849c"); } }
+        else { Q(1, -1, 6, 2, "#1f3a7a"); Q(1, -2, 6, 1, "#3558a8"); Q(4, 1, 5, 1, "#0f1a38"); Q(4, -1, 1, 1, "#ffd23f"); Q(1, 6, 6, 4, "#1f3a7a"); Q(1, 6, 1, 4, "#3558a8"); Q(6, 6, 1, 4, "#142650"); Q(2, 7, 1, 1, "#ffd23f"); Q(4, 6, 1, 3, "#0f1a38"); Q(1, 9, 6, 1, "#0f0c14"); Q(4, 9, 1, 1, "#e8ecf6"); Q(0, 6, 1, 2, "#3558a8"); Q(7, 6, 1, 2, "#142650"); } } // gorra de plato, uniforme y placa
+      if (p.duende) { // duende: piel verde con verrugas, orejas enormes, colmillos, chepa y garrote; el mutante, con tres ojos y un brazo gigante. Lleva la banda carmesí del imperio
+        const X = (i, w = 1) => (dir > 0 ? i : 8 - i - w), Q = (i, j, w, h, k) => R(X(i, w), j, w, h, k), V = p.renacido ? [pal.p, "#e8fff4", tonos(pal.p)[1], "#2a4a3a"] : ["#5fae3a", "#94dc5a", "#3a7a2a", "#235020"], mu = p.duende === "mutante";
+        Q(0, 0, 8, 6, V[0]); Q(1, -1, 6, 1, V[0]); Q(1, -1, 3, 1, V[1]); Q(0, 0, 1, 5, V[1]); Q(7, 1, 1, 5, V[2]); Q(1, 5, 6, 1, V[2]); // cabezón
+        Q(-3, 0, 3, 2, V[0]); Q(-3, 0, 2, 1, V[1]); Q(-2, 2, 2, 1, V[2]); Q(-1, 1, 1, 1, "#d88a7a"); Q(8, 0, 2, 2, V[2]); Q(9, -1, 1, 1, V[0]); Q(8, 1, 1, 1, "#b06a5a"); // orejas
+        Q(2, 2, 2, 2, "#fff2a0"); Q(5, 2, 2, 2, "#fff2a0"); Q(3, 3, 1, 1, "#a01020"); Q(6, 3, 1, 1, "#a01020"); Q(2, 1, 2, 1, V[3]); Q(5, 1, 2, 1, V[3]);
+        if (mu) { Q(3, -1, 3, 2, "#ff7ae0"); Q(4, -1, 1, 2, "#3a0a4a"); Q(1, -3, 1, 2, V[2]); Q(6, -3, 1, 2, "#b04ad0"); Q(6, -4, 1, 1, "#ff9af0"); Q(1, -4, 1, 1, "#ff9af0"); } // tercer ojo y bultos que brillan
+        Q(2, 5, 5, 1, "#2a0a14"); Q(2, 4, 1, 2, "#fffbe8"); Q(6, 4, 1, 2, "#fffbe8"); Q(4, 4, 2, 1, V[1]); Q(1, 4, 1, 1, V[3]); // boca, colmillos y nariz
+        Q(-1, 5, 2, 3, V[2]); Q(1, 6, 6, 4, "#6a4630"); Q(1, 6, 1, 4, "#946544"); Q(6, 6, 1, 4, "#46301f"); for (let k = 0; k < 4; k++) Q(2 + k, 6 + Math.min(3, k), 2, 1, "#c42a3f"); Q(1, 9, 6, 1, "#2e2018"); Q(3, 9, 2, 1, "#ffd23f"); // chepa, cuero, banda y hebilla
+        if (mu) { Q(-3, 6, 4, 4, V[0]); Q(-3, 6, 3, 1, V[1]); Q(-3, 6, 1, 4, V[1]); Q(-1, 9, 2, 1, V[2]); Q(-3, 10, 4, 2, V[0]); Q(-3, 11, 1, 1, "#fffbe8"); Q(-1, 11, 1, 1, "#fffbe8"); Q(-2, 8, 1, 1, "#ff7ae0"); } else Q(0, 6, 1, 4, V[0]); // brazo gigante con garras
+        Q(7, 6, 2, 2, V[0]); Q(8, 7, 1, 1, V[1]); Q(8, 0, 2, 8, "#7a4f28"); Q(8, -4, 3, 5, "#94623a"); Q(8, -4, 1, 5, "#c08a54"); Q(10, -3, 1, 1, "#e8ecf6"); Q(7, -2, 1, 1, "#e8ecf6"); Q(9, -5, 1, 1, "#e8ecf6"); // garrote con clavos
+        Q(1, 10, 2, 1, V[0]); Q(5, 10, 2, 1, V[2]); if (!paso) { Q(0, 11, 3, 1, V[1]); Q(5, 11, 3, 1, V[0]); } }
+      else if (p.armadura) { // armadura completa: guerrero, acero y carmesí con lanza y escudo; comandante, noche y oro con espada en alto
         const J = p.armadura === "comandante", A = J ? ["#24305e", "#4a63b8", "#141b3a", "#ffd23f", "#fff0a0"] : ["#aeb6c8", "#eef2fb", "#6d7690", "#d4af37", "#ffe98a"], X = (i, w = 1) => (dir > 0 ? i : 8 - i - w), Q = (i, j, w, h, k) => R(X(i, w), j, w, h, k);
         Q(0, 5, 8, 1, A[2]); Q(1, 0, 6, 5, A[0]); Q(1, 0, 2, 5, A[1]); Q(5, 1, 2, 4, A[2]); Q(2, -1, 4, 1, A[1]); Q(1, 2, 6, 1, A[3]); Q(3, 3, 4, 1, "#0c0818"); Q(4, 3, 1, 1, J ? "#7af0ff" : "#ffcf6a"); Q(6, 3, 1, 1, J ? "#7af0ff" : "#ffcf6a"); Q(4, 4, 1, 1, A[2]); Q(6, 4, 1, 1, A[2]); // yelmo cerrado con ojos que brillan
         if (J) { Q(3, -4, 2, 3, "#ffffff"); Q(1, -5, 4, 2, "#9fd0ff"); Q(-1, -4, 3, 2, "#5f9ff0"); Q(-2, -2, 2, 3, "#2f6fe0"); Q(0, 0, 1, 2, A[3]); Q(7, 0, 1, 2, A[3]); Q(2, -2, 1, 1, A[3]); Q(5, -2, 1, 1, A[3]); }
@@ -2735,6 +2759,16 @@
         Q(0, 6, 8, 3, "#26315a"); Q(0, 6, 1, 3, "#3f4f86"); Q(7, 6, 1, 3, "#182040"); Q(1, 6, 6, 4, "#26315a"); Q(1, 9, 6, 1, "#182040"); Q(2, 10, 1, 1, "#1c2548"); Q(5, 10, 1, 1, "#1c2548"); Q(2, 11, 1, 1, "#0f0c14"); Q(5, 11, 1, 1, "#0f0c14");
         Q(3, 6, 3, 1, "#ffffff"); Q(3, 7, 1, 1, "#ffffff"); Q(5, 7, 1, 1, "#ffffff"); Q(4, 6, 1, 3, "#d8283c"); Q(4, 6, 1, 1, "#ff5a6a"); Q(2, 7, 1, 1, "#ffd23f"); Q(1, 7, 1, 1, "#d4a020"); Q(1, 8, 2, 1, "#ffe98a"); // camisa, corbata y medalla
         Q(1, 0, 6, 1, pal.h); Q(1, -1, 5, 1, pal.h); Q(4, -1, 2, 1, tonos(pal.h)[0]); } // peinado hacia atrás
+      if (p.gorro === "superheroe") { // malla con volumen, capa al viento, antifaz, estrella en el pecho, cinturón, guantes y botas. Tres juegos de colores
+        const X = (i, w = 1) => (dir > 0 ? i : 8 - i - w), Q = (i, j, w, h, k) => R(X(i, w), j, w, h, k), T = [["#12a093", "#3fd0c0", "#0b6e68", "#f0642a", "#c2441a"], ["#6a35c8", "#9468ea", "#46208c", "#f0a81e", "#c07a10"], ["#d83c7c", "#f472a8", "#94205a", "#2a7fd8", "#1a559c"]][[...String(p.nombre || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % 3];
+        const o = paso ? 1 : 0, L = vuela ? 2 : 0; // la capa ondea; en vuelo, más larga
+        Q(-1, 5, 2, 6, T[3]); Q(-2, 7 + o, 1, 4 + L, T[3]); Q(-3, 9 + o, 1, 2 + L, T[4]); Q(-1, 11, 1, L, T[4]); Q(0, 7, 1, 4, T[4]);
+        Q(1, 6, 6, 4, T[0]); Q(1, 6, 1, 3, T[1]); Q(6, 6, 1, 4, T[2]); Q(0, 6, 1, 2, T[0]); Q(7, 6, 1, 2, T[2]); Q(0, 8, 1, 1, T[3]); Q(7, 8, 1, 1, T[3]); // malla y guantes
+        Q(4, 6, 1, 3, "#fff3b0"); Q(3, 7, 3, 1, "#fff3b0"); Q(1, 9, 6, 1, T[3]); Q(4, 9, 1, 1, "#fff0a0"); // estrella y cinturón
+        if (!paso || vuela) { Q(1, 10, 2, 1, T[0]); Q(5, 10, 2, 1, T[2]); Q(1, 11, 2, 1, T[3]); Q(5, 11, 2, 1, T[4]); } // piernas y botas
+        Q(1, 0, 6, 1, pal.h); Q(1, -1, 6, 1, pal.h); Q(5, -2, 2, 1, pal.h); // tupé
+        Q(1, 1, 6, 4, pal.p); Q(1, 1, 1, 3, pal.h); Q(1, 2, 6, 2, T[2]); Q(3, 3, 1, 1, "#ffffff"); Q(5, 3, 1, 1, "#ffffff"); Q(0, 2, 1, 1, T[2]); // cara y antifaz con nudo
+        if (vuela) { Q(7, 0, 2, 7, T[0]); Q(8, 0, 1, 7, T[2]); Q(7, -3, 2, 3, T[3]); Q(7, -3, 1, 1, "#ffffff"); } } // puño por delante
       if (p.gorro === "cocinero") { R(1, -3, 6, 3, "#ffffff"); R(2, -4, 4, 1, "#ffffff"); }
       if (p.careta === "cerdo") { // careta de cerdo (pedida por el creador para un amigo): cara rosa, orejas, morro con agujeros y ojillos
         const f = dir > 0 ? 1 : -1, m = (i) => (f > 0 ? i : 7 - i);
@@ -2809,6 +2843,11 @@
         ctx.fillStyle = "#8a5a2b"; ctx.fillRect(Math.round(hx - 0.5 * z), Math.round(hy), Math.round(z), Math.round(4 * z)); ctx.fillStyle = "#9aa4b8"; ctx.fillRect(Math.round(hx - 1.5 * z), Math.round(hy - 0.5 * z), Math.round(3 * z), Math.round(1.5 * z)); }
       if (p.vela && /despide/.test(p.tarea)) { const vx = sx + (p.dir || 1) * 5 * z, vy = sy - 7 * z; ctx.fillStyle = "#f4f0e4"; ctx.fillRect(Math.round(vx), Math.round(vy), Math.ceil(1.2 * z), Math.ceil(3 * z)); ctx.fillStyle = "#ffd23f"; ctx.fillRect(Math.round(vx), Math.round(vy - (1.6 + 0.4 * Math.sin(reloj * 11 + p.x)) * z), Math.ceil(1.2 * z), Math.ceil(1.6 * z)); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5; const q = 5 * z; ctx.drawImage(halo("#ffb23f"), vx - q, vy - q, q * 2, q * 2); ctx.restore(); } // vela del entierro
       if (sentado) { ctx.fillStyle = "#6a4520"; ctx.fillRect(Math.round(sx - 4 * z), Math.round(sy - 3 * z), Math.round(8 * z), Math.round(2 * z)); ctx.fillStyle = "#8a5a2b"; ctx.fillRect(Math.round(sx - 4 * z), Math.round(sy - 3 * z), Math.round(8 * z), Math.round(0.6 * z)); } // un tronco para sentarse
+      if (p.gorro === "superheroe") { // de un sitio a otro va volando: despega, se tumba hacia delante y aterriza
+        const va = p.estado === "anda" && !p.carga, dt = Math.min(0.1, Math.max(0, reloj - (p.vueloT ?? reloj))); p.vueloT = reloj; p.vuelo = Math.max(0, Math.min(1, (p.vuelo || 0) + (va ? dt * 2 : -dt * 3)));
+        if (p.vuelo > 0.02) { const v = p.vuelo, u = v * v * (3 - 2 * v), d = p.dir || 1, alto = (6 + Math.sin(reloj * 3 + p.x * 0.02) * 1.1) * u;
+          ctx.save(); ctx.globalAlpha = 0.55 * u; ctx.fillStyle = "#dff6ff"; for (let q = 0; q < 3; q++) { const f = (reloj * 1.8 + q / 3) % 1; ctx.fillRect(Math.round(sx - d * (9 + f * 9) * z - 2 * z), Math.round(sy - (alto + 3 + q * 2.6) * z), Math.round(4 * z * (1 - f)), Math.max(1, Math.round(0.6 * z))); } ctx.restore(); // estela
+          ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - (6 + alto) * z)); ctx.rotate(d * 1.15 * u); ctx.drawImage(postura(p, Math.floor(reloj * 7) % 2, p.dir, true), Math.round(-(4 + PAD_X) * z * k), Math.round(-(6 + PAD_Y) * z * k), Math.round(SW * z * k), Math.round(SH * z * k)); ctx.restore(); return; } }
       ctx.drawImage(postura(p, paso, p.dir), Math.round(sx - (4 + PAD_X) * z * k), Math.round(sy - (12 + PAD_Y) * z * k - bote + boteT), Math.round(SW * z * k), Math.round(SH * z * k));
       if (p.lleva && reloj < p.lleva.hasta && !p.carga) cosita(ctx, p.lleva.i, sx + ((p.dir || 1) * 4 - 2) * z, sy - (9 + (reloj > p.lleva.hasta - 42 ? 0 : 6)) * z - bote, z * 0.8);
       if (p.paga != null && p.pagaA) { const u2 = p.paga, mx = haciaX(p.pagaA[0], p.x, PW) * z * u2, my = (p.pagaA[1] - p.y) * z * u2 - Math.sin(u2 * 3.14) * 9 * z; ctx.fillStyle = "#6a4a00"; ctx.fillRect(sx + mx - 1.4 * z, sy - 8 * z + my - 1.4 * z, 2.8 * z, 2.8 * z); ctx.fillStyle = "#ffd23f"; ctx.fillRect(sx + mx - z, sy - 8 * z + my - z, 2 * z, 2 * z); ctx.fillStyle = "#fff6c0"; ctx.fillRect(sx + mx - z, sy - 8 * z + my - z, z, z); }
@@ -3669,7 +3708,7 @@
       if (EFECTO && t >= EFECTO.a && t <= EFECTO.b) efectos(ctx, EFECTO, t, W, H, pant, z);
       cielo(ctx, cam, W, H, z, t, pant);
       // iconos de lo que hacen, bocadillos y nombres de los lugares
-      ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : 15.5); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
+      ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : 15.5 + (p.vuelo || 0) * 3); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - (techo(p) + 0.5) * zp); }
       if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.raza ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
       // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
@@ -3724,7 +3763,7 @@
       { const n = (estado.habitantes || []).length, l = METAS.filter((m) => n >= m); for (let i = 0; i < l.length; i++) if (en(P0.x - monX(i), P0.y + 44, -11, -46, 12, 6)) return { x: P0.x - monX(i), y: P0.y + 34, titulo: `🏅 Monumento a los ${l[i]}`, linea: `Se levantó al llegar a ${l[i]} habitantes`, texto: "" }; }
       if (en(P0.x, P0.y, -40, -60, 44, 4)) { const n = (estado.habitantes || []).filter((h) => h && h.nombre).length, sig = [30, 120, 300, 700].find((k) => k > n); return { x: P0.x, y: P0.y - 40, titulo: "🏰 Palacio del Emperador", linea: ["De los primeros colonos", "De los primeros colonos", "Era del pueblo: cuatro torres nuevas", "Era industrial: chapa, reloj y vapor", "Era de neón: rascacielos imperial", "Imperio espacial: el palacio flota"][NIVEL_PUEBLO], texto: sig ? `Crece con todos: cambia al llegar a ${sig} vecinos (somos ${n}).` : "Ha llegado a lo más alto." }; }
       if (TRIB && en(TRIB.x, TRIB.y, -26, -34, 26, 5)) return { x: TRIB.x, y: TRIB.y - 34, titulo: "🎙️ Tribuna del presidente", linea: PRESI ? `Preside ${PRESI.nombre}` : "", texto: mitin() ? "Está dando un discurso ahora mismo. El Emperador escucha… y toma nota." : "Discurso a las 12 y a las 20. Lo pidió en un comentario antes que nadie, y el puesto es suyo." };
-      if (CAMPO && en(CAMPO.x, CAMPO.y, -CAMPO.an, -CAMPO.al - 10, CAMPO.an, CAMPO.al)) return { x: CAMPO.x, y: CAMPO.y - CAMPO.al, titulo: "⚔️ Cuartel imperial", linea: `${SOLDADOS.length} ${SOLDADOS.length === 1 ? "guerrero" : "guerreros"}${JEFE ? ` a las órdenes de ${JEFE.nombre}` : ""}`, texto: instruccion() ? "Están entrenando ahora mismo. ¿Quieres unirte? Comenta «quiero ser guerrero»." : "Entrenan de 9 a 13:30, de 16:30 a 20 y de 21 a 23. ¿Quieres unirte? Comenta «quiero ser guerrero»." };
+      if (CAMPO && en(CAMPO.x, CAMPO.y, -CAMPO.an, -CAMPO.al - 10, CAMPO.an, CAMPO.al)) return { x: CAMPO.x, y: CAMPO.y - CAMPO.al, titulo: "⚔️ Cuartel imperial", linea: `${SOLDADOS.length} ${SOLDADOS.length === 1 ? "guerrero" : "guerreros"}${RECLUTAS.length ? ` y ${RECLUTAS.length} ${RECLUTAS.length === 1 ? "guardia" : "guardias"}` : ""}${JEFE ? ` a las órdenes de ${JEFE.nombre}` : ""}`, texto: instruccion() ? "Están entrenando ahora mismo. ¿Quieres unirte? Comenta «quiero ser guerrero»." : "Entrenan de 9 a 13:30, de 16:30 a 20 y de 21 a 23. ¿Quieres unirte? Comenta «quiero ser guerrero»." };
       if (hayCementerio() && en(CEM.x, CEM.y, -54, -40, 54, 38)) { const C = caidos(), n = (estado.habitantes || []).filter((h) => h && h.renacido).length; return { x: CEM.x, y: CEM.y - 34, titulo: "🪦 Cementerio", linea: C?.fase === "ritual" ? `Descansa ${C.lista.map((c) => c.nombre).join(", ")} · ritual al ${Math.floor(C.u * 100)} %` : n ? `${n} ${n > 1 ? "vecinos murieron y volvieron" : "vecino murió y volvió"}` : "", texto: "Quien cae defendiendo el planeta descansa aquí hasta que el Nigromante lo revive. Pero vuelve con otro aspecto." }; }
       { const A = LUGARES.aliens; for (const o of horda()) if (en(A.x + o.x, A.y + o.y, -o.w / 2, -(RAZAS[o.k] || BASE_M[o.k]).h, o.w / 2, 2)) { const q = RAZAS[o.k] || BASE_M[o.k]; return { x: A.x + o.x, y: A.y + o.y - q.h, titulo: `${q.i} ${q.n}`, linea: o.base ? (o.hecho < 1 ? `Lo están levantando: ${Math.round(o.hecho * 100)} %` : "De la base alien") : "De la horda alien", texto: q.d }; } }
       { const A = LUGARES.aliens, V = invasion(); if (en(A.x, A.y, -80, -60, 80, 40)) return { x: A.x, y: A.y - 40, titulo: "👽 Base alienígena", linea: V?.fase === "cuenta" ? `${V.naves} naves y ${horda().filter((o) => !o.base).length} criaturas · atacan el 31` : `${horda().filter((o) => !o.base).length} criaturas. Y siguen llegando`, texto: V?.fase === "cuenta" ? `Somos ${V.n} de ${V.meta}. Con ${V.meta} vecinos, el palacio aguanta.` : "Nadie sabe a qué han venido." }; }
