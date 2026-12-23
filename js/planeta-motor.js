@@ -3653,9 +3653,9 @@
       if (EFECTO && t >= EFECTO.a && t <= EFECTO.b) efectos(ctx, EFECTO, t, W, H, pant, z);
       cielo(ctx, cam, W, H, z, t, pant);
       // iconos de lo que hacen, bocadillos y nombres de los lugares
-      ctx.textAlign = "center";
-      if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - 16 * zp); }
-      if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.escala ? 24 : 17) * zp, p.dice, zp);
+      ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : 15.5); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
+      if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - (techo(p) + 0.5) * zp); }
+      if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.raza ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
       // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
       if (zp >= 3.4 && !cam.sinNombres) {
         const fsN = Math.round(Math.max(12, Math.min(18, 1.6 * zp + W / 160)) * LETRA); ctx.font = `700 ${fsN}px sans-serif`; ctx.lineJoin = "round";
@@ -3663,7 +3663,7 @@
         const puestos = [], prio = (p) => (p.vecino ? 100 : 0) + (p.especial ? 50 : 0) + (p.rango || 0) * 5 + (p.apuntado ? 2 : 0);
         for (const [p, x, y] of [...vis].sort((a, b) => prio(b[0]) - prio(a[0]))) {
           if (p.id === "emperador" || p.oculto || (p.dice && reloj < p.hasta)) continue;
-          const txt = (p.rango ? PlanetaMotor_RANGOS[p.rango][1] + " " : "") + p.nombre, yy = y - 15.5 * zp, w2 = ctx.measureText(txt).width / 2 + 3;
+          const txt = (p.rango ? PlanetaMotor_RANGOS[p.rango][1] + " " : "") + p.nombre, yy = y - techo(p) * zp, w2 = ctx.measureText(txt).width / 2 + 3;
           if (puestos.some((q) => Math.abs(q[0] - x) < q[2] + w2 && Math.abs(q[1] - yy) < fsN + 2)) continue; puestos.push([x, yy, w2]);
           ctx.globalAlpha = p.apuntado || p.especial ? 1 : 0.7; ctx.lineWidth = 5 * LETRA; ctx.strokeStyle = "rgba(12,8,30,.85)"; ctx.strokeText(txt, x, yy);
           ctx.fillStyle = p.apuntado ? RANGO_COL[p.rango || 0] : p.alien ? "#7affc8" : p.especial ? "#ffd23f" : "#cfc8ff"; ctx.fillText(txt, x, yy);
@@ -3721,8 +3721,8 @@
       let mejor = null, md = 1e9;
       for (const p of gente) {
         if (p._sx == null) continue;
-        const z = p._z, dx = x - p._sx, dy = y - (p._sy - 6 * z);
-        if (Math.abs(dx) < Math.max(5 * z, 8) && Math.abs(dy) < Math.max(8 * z, 10)) { const d = dx * dx + dy * dy; if (d < md) { md = d; mejor = p; } }
+        const z = p._z, mh = p.raza ? RAZAS[p.raza].h / 2 : 6, mw = p.raza ? RAZAS[p.raza].w * 0.4 : 5, dx = x - p._sx, dy = y - (p._sy - mh * z); // a los aliens se les toca en todo el cuerpo
+        if (Math.abs(dx) < Math.max(mw * z, 8) && Math.abs(dy) < Math.max((mh + 2) * z, 10)) { const d = dx * dx + dy * dy; if (d < md) { md = d; mejor = p; } }
       }
       return mejor;
     }
