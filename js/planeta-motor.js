@@ -1939,20 +1939,30 @@
     // cimientos (y tala lo que había), al día siguiente la levanta y al tercero ya es una cabaña (por los días que lleva aquí)
     const BARRIO = new Map(), LIBRES = Object.fromEntries(Object.keys(PLANO).map((id) => [id, PARCELAS.slice()]));
     const otroSitio = (h) => Boolean(h?.vive && h.vive !== "palacio" && h.vive !== "aliens" && LUGARES[h.vive]);
+    // cada casa se queda donde está para siempre: el turno la apunta en h.casa = [pueblo, dx, dy, fila] (fijarCasas, más abajo) y aquí se
+    // reparten primero las apuntadas. Antes, al llegar gente, se corrían las parcelas y cambiaban de sitio (23-12-2026). Lo mismo el cuartel y la cueva.
+    const FIJOS = estado.fijos || {}; for (const [t, m] of [["cuartel", [CUARTEL.A + 18, 2 * CUARTEL.B + 22, 30]], ["cueva", [70, 76, 34]]]) if (FIJOS[t]) { const x = envolver(LUGARES.palacio.x + FIJOS[t][0], PW), y = LUGARES.palacio.y + FIJOS[t][1], q = { cx: x, x0: -m[0], x1: m[0], y0: y - m[1], y1: y + m[2] }; if (choca(q)) delete FIJOS[t]; else ocupado.push(q); }
     const tipoCasa = (h) => { const lleva = (Number(estado.dia) || 1) - (Number(h.dia) || Number(estado.dia) || 1); return lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana"; };
     function parcela(id, tipo) { // la siguiente parcela libre del barrio de esa ciudad (las que caen en agua o encima de algo se saltan)
       const L = LUGARES[id], Q = LIBRES[id]; while (Q.length) { const [dx, dy, fila] = Q.shift(), x = L.x + dx, y = L.y + PLANO[id].av + dy; if (!cabe("cabana", x, y) || !cabe(tipo, x, y)) continue;
         ocupar("cabana", x, y); const o = { tipo, lugar: id, x, y, auto: true, fila }; obras.push(o); return o; } return null; }
+    for (const h of estado.habitantes || []) { if (!h?.nombre || !Array.isArray(h.casa) || !LUGARES[h.casa[0]] || (otroSitio(h) && h.vive !== h.casa[0])) continue; /* si ha pedido vivir en otro sitio, se muda */ const [id, dx, dy, fila, gratis] = h.casa, x = envolver(LUGARES[id].x + dx, PW), y = LUGARES[id].y + dy; if (!cabe("cabana", x, y)) continue; // si le han puesto un edificio encima, busca otra
+      ocupar("cabana", x, y); const o = { tipo: gratis ? "cabana" : tipoCasa(h), lugar: id, x, y, auto: true, dueno: h.nombre, ...(fila ? { fila } : {}), ...(gratis ? { gratis: true } : {}) }; obras.push(o); BARRIO.set(h.nombre, o); }
     {
       // en el barrio del palacio, los que no tienen oficio y los que trabajan en el palacio; los demás, junto a su trabajo (abajo)
       // y quien pidió vivir en otro sitio (h.vive: «quiero vivir en la Aldea de Cristal»), allí (23-12-2026)
       const sinOficio = (estado.habitantes || []).filter((h) => h && h.nombre && !otroSitio(h) && !(h.oficio && OFICIOS[h.oficio] && OFICIOS[h.oficio].lugar !== "palacio"));
-      for (const h of sinOficio) { const o = parcela("palacio", tipoCasa(h)); if (o) { o.dueno = h.nombre; BARRIO.set(h.nombre, o); } }
+      for (const h of sinOficio) { if (BARRIO.has(h.nombre)) continue; const o = parcela("palacio", tipoCasa(h)); if (o) { o.dueno = h.nombre; BARRIO.set(h.nombre, o); } }
     }
     { // los que tienen oficio fuera del palacio también tienen su casa, en un corro junto a donde trabajan (21-12: «¿no tienen casa?»)
       const hoy = Number(estado.dia) || 1, porLugar = {};
-      for (const h of estado.habitantes || []) { const OF = h && h.nombre && (otroSitio(h) ? { lugar: h.vive } : h.oficio && OFICIOS[h.oficio]); if (!OF || OF.lugar === "palacio" || BARRIO.has(h.nombre)) continue;
-        if (PLANO[OF.lugar]) { const c = parcela(OF.lugar, tipoCasa(h)); if (c) { c.dueno = h.nombre; BARRIO.set(h.nombre, c); continue; } }
+      // las casas libres (las de adorno, sin dueño) se las quedan, ya terminadas, los que llegan a ese pueblo desde el día 4 (idea del
+      // creador, 23-12-2026). Las que había la víspera están justo en las parcelas siguientes; se cuentan con la gente de entonces.
+      const libresDe = {}, van = {}; const libre = (h, id) => { const d = Number(h.dia) || hoy; if (d < 4) return false; const k = `${id}|${d}`; libresDe[k] ??= (() => { const n = Math.min(160, Math.floor((estado.habitantes || []).filter((q) => q && (Number(q.dia) || hoy) < d).length / 3)); return Math.ceil(n / 2) - (id === "noche" && n % 2 ? 1 : 0); })(); van[k] = (van[k] || 0) + 1; return van[k] <= libresDe[k]; };
+      let sobra = 0;
+      for (const h of estado.habitantes || []) { if (!h || !h.nombre || BARRIO.has(h.nombre)) continue; let OF = otroSitio(h) ? { lugar: h.vive } : h.oficio && OFICIOS[h.oficio];
+        if (!OF || OF.lugar === "palacio") OF = { lugar: sobra++ % 2 ? "noche" : "dia" }; // el barrio del palacio está lleno: casa en un campamento
+        if (PLANO[OF.lugar]) { const gratis = libre(h, OF.lugar), c = parcela(OF.lugar, gratis ? "cabana" : tipoCasa(h)); if (c) { if (gratis) c.gratis = true; c.dueno = h.nombre; BARRIO.set(h.nombre, c); continue; } }
         const o = OF.obra && obras.find((b) => b.tipo === OF.obra), base = o ? { x: o.x, y: o.y + 20 } : LUGARES[OF.lugar]; if (!base) continue;
         const lleva = hoy - (Number(h.dia) || hoy), tipo = lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana", clave = OF.obra || OF.lugar;
         for (let k = porLugar[clave] || 0; k < 600; k++) { const a = k * 2.39996 + 1.3, rr = 46 + 6 * Math.sqrt(k), cx = envolver(base.x + Math.cos(a) * rr * 1.2, PW), cy = base.y + Math.sin(a) * rr * 0.7;
@@ -1991,15 +2001,15 @@
       for (const m of ANILLO.slice(0, HECHOS)) { obras.push({ tipo: "muro", lugar: "palacio", x: m.x, y: m.y, bx: m.bx, by: m.by, auto: true }); if (m.torre) obras.push({ tipo: "torre_muro", lugar: "palacio", x: m.x, y: m.y + 1, auto: true }); }
     }
     { // ⚔️ el cuartel (si hay guerreros): fuera de la muralla, en tierra firme, sin tapar nada ni cortar la avenida
-      if ((estado.habitantes || []).some((h) => h && h.nombre && h.oficio === "imperial")) { const P0 = LUGARES.palacio; let ya = null;
+      if ((estado.habitantes || []).some((h) => h && h.nombre && h.oficio === "imperial")) { const P0 = LUGARES.palacio; let ya = null; if (FIJOS.cuartel) ya = { x: envolver(P0.x + FIJOS.cuartel[0], PW), y: P0.y + FIJOS.cuartel[1] };
         for (let d = 150; d < 640 && !ya; d += 12) for (let k = 0; k < 40 && !ya; k++) { const a = k / 40 * 6.283, x = Math.round(envolver(P0.x + Math.cos(a) * d, PW)), y = Math.round(P0.y + 40 + Math.sin(a) * d * 0.7), CA = CUARTEL.A, CB = CUARTEL.B * 2, r = { cx: x, x0: -CA - 18, x1: CA + 18, y0: y - CB - 22, y1: y + 30 }; if (y > P0.y + 26 && y < P0.y + 210) continue; // la avenida y los caminos grandes
           let ok = !choca(r); for (let u = -CA - 14; u <= CA + 14 && ok; u += 8) for (let w = -CB - 18; w <= 26 && ok; w += 8) if (!firme(envolver(x + u, PW), y + w)) ok = false; if (ok && ANILLO.some((w) => distX(w.x, x, PW) < CA + 32 && w.y > y - CB - 28 && w.y < y + 52)) ok = false; if (ok) ya = { x, y, r }; }
-        if (ya) { ocupado.push(ya.r); obras.push({ tipo: "cuartel", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
+        if (ya) { if (ya.r) ocupado.push(ya.r); obras.push({ tipo: "cuartel", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
     { // 🕳️ la cueva de las incursiones: cuando ya hay guerreros, fuera de la muralla y en tierra firme
-      if ((estado.habitantes || []).some((h) => h && h.nombre && h.oficio === "imperial")) { const P0 = LUGARES.palacio; let ya = null;
+      if ((estado.habitantes || []).some((h) => h && h.nombre && h.oficio === "imperial")) { const P0 = LUGARES.palacio; let ya = null; if (FIJOS.cueva) ya = { x: envolver(P0.x + FIJOS.cueva[0], PW), y: P0.y + FIJOS.cueva[1] };
         for (let d = 260; d < 760 && !ya; d += 14) for (let k = 0; k < 40 && !ya; k++) { const a = k / 40 * 6.283 + 0.6, x = Math.round(envolver(P0.x + Math.cos(a) * d, PW)), y = Math.round(P0.y + 40 + Math.sin(a) * d * 0.7), q = { cx: x, x0: -70, x1: 70, y0: y - 76, y1: y + 34 }; if (y > P0.y + 10 && y < P0.y + 210) continue;
           let ok = !choca(q); for (let u = -64; u <= 64 && ok; u += 8) for (let w = -64; w <= 30 && ok; w += 8) if (!firme(envolver(x + u, PW), y + w)) ok = false; if (ok && ANILLO.some((w) => distX(w.x, x, PW) < 84 && w.y > y - 84 && w.y < y + 60)) ok = false; if (ok) ya = { x, y, q }; }
-        if (ya) { ocupado.push(ya.q); obras.push({ tipo: "cueva", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
+        if (ya) { if (ya.q) ocupado.push(ya.q); obras.push({ tipo: "cueva", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
     const CAMINOS = { lista: [], faroles: [], tiles: new Uint8Array(MW * MH), paso: new Uint8Array(MW * MH) }; // se llena más abajo, cuando ya se sabe por dónde no se pasa
     CAMINOS.claros = ANILLO.slice(HECHOS, HECHOS + HOY_T);
     const pint = typeof document !== "undefined" ? pintor(mapa, semilla, obras, CAMINOS) : null;
@@ -3907,8 +3917,10 @@
       if (hayCementerio() && en(CEM.x, CEM.y, -54, -40, 54, 38)) { const C = caidos(), n = (estado.habitantes || []).filter((h) => h && h.renacido).length; return { x: CEM.x, y: CEM.y - 34, titulo: "🪦 Cementerio", linea: C?.fase === "ritual" ? `Descansa ${C.lista.map((c) => c.nombre).join(", ")} · ritual al ${Math.floor(C.u * 100)} %` : n ? `${n} ${n > 1 ? "vecinos murieron y volvieron" : "vecino murió y volvió"}` : "", texto: "Quien cae defendiendo el planeta descansa aquí hasta que el Nigromante lo revive. Pero vuelve con otro aspecto." }; }
       { const A = LUGARES.aliens; for (const o of horda()) if (en(A.x + o.x, A.y + o.y, -o.w / 2, -(RAZAS[o.k] || BASE_M[o.k]).h, o.w / 2, 2)) { const q = RAZAS[o.k] || BASE_M[o.k]; return { x: A.x + o.x, y: A.y + o.y - q.h, titulo: `${q.i} ${q.n}`, linea: o.base ? (o.hecho < 1 ? `Lo están levantando: ${Math.round(o.hecho * 100)} %` : "De la base alien") : "De la horda alien", texto: q.d }; } }
       { const A = LUGARES.aliens, V = invasion(); if (en(A.x, A.y, -80, -60, 80, 40)) return { x: A.x, y: A.y - 40, titulo: "👽 Base alienígena", linea: V?.fase === "cuenta" ? `${V.naves} naves y ${horda().filter((o) => !o.base).length} criaturas · atacan el 31` : `${horda().filter((o) => !o.base).length} criaturas. Y siguen llegando`, texto: V?.fase === "cuenta" ? `Somos ${V.n} de ${V.meta}. Con ${V.meta} vecinos, el palacio aguanta.` : "Nadie sabe a qué han venido." }; }
-      let m = null, md = 1e9; for (const o of obras) { if (/muro|^casa_(dia|noche)|^tienda_|^bloque_/.test(o.tipo)) continue; const [a, b, c, d] = caja(o); if (!en(o.x, o.y, a - 3, b - 6, c + 3, d + 4)) continue; const q = Math.abs(haciaX(wx, o.x, PW)) + Math.abs(wy - o.y); if (q < md) { md = q; m = o; } }
+      let m = null, md = 1e9; for (const o of obras) { if (/muro/.test(o.tipo)) continue; const [a, b, c, d] = caja(o); if (!en(o.x, o.y, a - 3, b - 6, c + 3, d + 4)) continue; const q = Math.abs(haciaX(wx, o.x, PW)) + Math.abs(wy - o.y); if (q < md) { md = q; m = o; } }
       if (!m) return null; const alto = m.y - 14;
+      if (/^(casa|tienda|bloque)_(dia|noche)/.test(m.tipo)) return { x: m.x, y: alto, titulo: { casa: "🏠 Casa libre", tienda: "⛺ Tienda libre", bloque: "🏢 Pisos libres" }[m.tipo.split("_")[0]], linea: "Todavía no tiene dueño", texto: "Comenta «ME APUNTO» en un vídeo y puede ser tuya. Está lista para entrar a vivir." };
+      if (m.gratis) return { x: m.x, y: alto, titulo: `🏠 Casa de ${m.dueno}`, linea: "Terminada", texto: "Era una de las casas libres: llegó y se la encontró hecha. Hay quien nace con estrella." };
       if (m.dueno) return { x: m.x, y: alto, titulo: `🏠 Casa de ${m.dueno}${((d) => d?.usuario && d.nombre !== "@" + d.usuario ? ` (@${d.usuario})` : "")(gente.find((p) => p.apuntado && p.nombre === m.dueno))}`, linea: { cimientos: "Día 1: suelo y postes", casa_obra: "Día 2: paredes y tejado", cabana: "Terminada" }[m.tipo] || "", texto: m.tipo === "cabana" ? "" : "Se construye de 9:00 a 20:00. En dos días estará lista." };
       const pg = progresoObra(), E = EDIFICIO[m.tipo] || ["🏗️ " + (INDUSTRIA[m.tipo]?.n || m.tipo.replace(/_/g, " ")), ""]; return { x: m.x, y: alto, titulo: E[0], linea: enObras.includes(m) && pg < 1 ? `En obras: ${Math.round(pg * 100)} %` : `Construido el día ${m.dia || 1}`, texto: E[1] };
     }
@@ -4002,5 +4014,8 @@
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillStyle = luz; ctx.fillRect(a * (w / 2 - F * 0.32) - F * 0.09, b * (h / 2 - F * 0.32) - F * 0.09, F * 0.18, F * 0.18); } // remaches
       ctx.font = `800 ${Math.round(F * 0.5)}px Ubuntu, system-ui, sans-serif`; ctx.fillStyle = "#ffffff"; ctx.fillText("EMPIEZA UNA NUEVA ÉPOCA", 0, -F * 0.66); ctx.font = `900 ${F}px Ubuntu, system-ui, sans-serif`; ctx.strokeStyle = "#120c20"; ctx.lineWidth = F * 0.14; ctx.strokeText(nombre, 0, F * 0.34); ctx.fillStyle = luz; ctx.fillText(nombre, 0, F * 0.34); ctx.restore(); }
   }
-  window.PlanetaMotor = { spriteEmperador, PIEZAS_EMP, equipoEmp, nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
+  // para el turno: apunta en el estado dónde ha quedado cada casa, el cuartel y la cueva
+  function fijarCasas(estado) { const m = crear({ estado, semilla: estado.semilla }), L = m.LUGARES, dx = (x, id) => Math.round(haciaX(x, L[id].x, m.PW)); let n = 0;
+    for (const o of m.obras) { if (o.tipo === "cuartel" || o.tipo === "cueva") { estado.fijos = estado.fijos || {}; estado.fijos[o.tipo] ??= [dx(o.x, "palacio"), Math.round(o.y - L.palacio.y)]; continue; } if (!o.dueno) continue; const h = estado.habitantes.find((q) => q && q.nombre === o.dueno); if (h) { h.casa = [o.lugar, dx(o.x, o.lugar), Math.round(o.y - L[o.lugar].y), o.fila || 0, o.gratis ? 1 : 0]; n++; } } return n; }
+  window.PlanetaMotor = { fijarCasas, spriteEmperador, PIEZAS_EMP, equipoEmp, nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
 })();
