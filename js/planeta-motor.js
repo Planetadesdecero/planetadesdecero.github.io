@@ -3076,7 +3076,7 @@
     }
     const REPARTE = PANADERIA ? gente.find((p) => p.apuntado && p.oficio === "panadero") || gente.find((p) => p.apuntado && p.trabajo?.oficio === "panadero") || gente.find((p) => p.id === "panadero") : null;
     function paso(dt) {
-      reloj += dt;
+      reloj += dt; if (LLEGADA?.viva && reloj > LLEGADA.fin + 4) LLEGADA = null; // la nave se ha ido: el planeta sigue con lo suyo
       pasoFauna(dt);
       for (let i = DICHOS.length - 1; i >= 0; i--) { const [t, q, txt] = DICHOS[i]; if (reloj >= t) { q.dice = txt; q.hasta = reloj + 2.7; DICHOS.splice(i, 1); } }
       if ((segEq += dt) > (ceremonia() ? 0.05 : 1)) { segEq = 0; equipa(); }
@@ -4706,6 +4706,7 @@
       talados: TALADOS,
       efecto(tipo, a = 0, b = 1e9) { EFECTO = tipo ? { tipo, a, b } : null; },
       // llegada(a, usuarios): en el instante a aterriza una nave en la plaza del palacio y de ella salen, uno a uno, esos habitantes
+      llegadaViva(falta, usuarios, dura) { const L = this.llegada(reloj + falta, usuarios, reloj + falta + dura); L.viva = true; return L; }, // la de la web a las 23:00: «falta» segundos (puede ser negativo si entras tarde)
       llegada(a, usuarios, hasta = null) { // hasta: en ese instante ya han bajado todos y la nave se va
         const P = LUGARES.palacio; let sx = P.x, sy = P.y + 46;
         for (let r2 = 0, ok = false; r2 < 60 && !ok; r2 += 3) for (let g = 0; g < 12 && !ok; g++) { const x = P.x + Math.cos(g / 12 * 6.283) * r2, y = P.y + 46 + Math.sin(g / 12 * 6.283) * r2 * 0.6; if (andable(x, y) && andable(x, y + 4)) { sx = x; sy = y; ok = true; } }

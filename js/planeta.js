@@ -76,8 +76,20 @@
     const q = new URLSearchParams(location.hash.split("?")[1] || ""), P = motor.LUGARES[q.get("ir")] || motor.LUGARES.palacio;
     cam = { x: P.x, y: P.y, z: Number(q.get("z")) || (innerWidth < 760 ? 4.5 : 6) };
     montar(el);
+    if (!prueba && llegaNave(el)) return;
     if (!prueba && !q.get("seguir") && !q.get("ir")) verEpoca(q.get("epoca")); // #planeta?epoca=1 la repite
     const sg = q.get("seguir"); if (sg) { seguir = motor.gente.find((p) => p.nombre === sg) || null; if (seguir) { cam.x = seguir.x; cam.y = seguir.y; cam.z = Math.max(cam.z, 8); } }
+  }
+
+  // 🚀 a las 23:00, la nave en directo: aterriza a los 12 s y bajan todos los nuevos en un minuto largo (datos.nave la pone planeta-web.mjs)
+  const NAVE = { espera: 12, dura: 75 };
+  function llegaNave(el) {
+    const t0 = Date.parse(datos.nave || ""); if (!t0) return false; const falta = NAVE.espera - (Date.now() - t0) / 1000; if (falta > NAVE.espera || falta < -NAVE.dura) return false;
+    const los = (datos.habitantes || []).filter((h) => h.dia === datos.dia).map((h) => h.usuario || h.nombre); if (!los.length || !motor.llegadaViva) return false;
+    const L = motor.llegadaViva(falta, los, NAVE.dura); cam.x = L.x; cam.y = L.y + 18; cam.z = Math.max(2.2, Math.min(innerWidth / 190, innerHeight / 230));
+    const c = document.createElement("div"); c.setAttribute("role", "status"); c.style.cssText = "position:absolute;left:50%;top:172px;transform:translateX(-50%);z-index:6;padding:9px 14px;background:#160f22;color:#fff;border:3px solid #ffd23f;font-weight:700;font-size:15px;text-align:center;pointer-events:none;white-space:nowrap";
+    c.textContent = `🚀 ¡Llega la nave! ${App.num(los.length)} ${los.length === 1 ? "vecino nuevo" : "vecinos nuevos"}`; (el.querySelector("canvas")?.parentElement || el).append(c); setTimeout(() => c.remove(), Math.max(3, falta + NAVE.dura) * 1000);
+    return true;
   }
 
   // 🏭 si la ciudad ha cambiado de época desde la última visita, se ve el cambio al entrar (una vez; tocar la pantalla lo salta)

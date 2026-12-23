@@ -309,6 +309,7 @@
   }).catch(() => {});
   const yo = new URLSearchParams(location.search).get("yo");
   let visto = true; try { visto = Boolean(localStorage.getItem("pdc_visto")); } catch {}
+  if (falta().s > 86400 - 110) visto = true; // está llegando la nave: que nada la tape (la bienvenida saldrá en la próxima visita)
   if (yo) buscar(yo);
   else if (!visto && !/seguir=|ir=/.test(location.hash)) setTimeout(() => { if (!cerrarAhora) entrar(true); }, 1400); // primero se ve el planeta; luego, qué es
   window.Carnet = { buscar, pedir, entrar, carnet: async (u) => { await cargar(); const p = dePersona(limpio(u)); return p && carnet(p); } };

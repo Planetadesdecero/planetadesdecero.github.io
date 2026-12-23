@@ -137,10 +137,16 @@
   // Lo poco del panel que necesita la sección Planeta (planeta.js es el mismo archivo que en el panel).
   // Los datos se piden una sola vez: los usan el planeta, la cabecera, el buscador y el carnet.
   let pedido = null;
+  // 🚀 Hasta las 23:00 se ve el planeta de ayer; a esa hora la página cambia sola al día nuevo y llega la nave (planeta-web.mjs, «siguiente»).
+  function estreno(d) {
+    const s = d && d.siguiente; if (!s) return d; const falta = Date.parse(s.nave) - Date.now(); if (falta <= 0) return s;
+    if (!estreno.puesto) { estreno.puesto = true; const mira = setInterval(() => { if (Date.now() >= Date.parse(s.nave) + 1500) { clearInterval(mira); location.reload(); } }, 1000); }
+    return d;
+  }
   window.App = {
     esc: (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
     num: (n) => Number(n || 0).toLocaleString("es-ES"),
-    api: () => (pedido ||= fetch("datos.json?v=" + Date.now()).then((r) => { if (!r.ok) throw new Error("No se han podido cargar los datos"); return r.json(); }).catch((e) => { pedido = null; throw e; })),
+    api: () => (pedido ||= fetch("datos.json?v=" + Date.now()).then((r) => { if (!r.ok) throw new Error("No se han podido cargar los datos"); return r.json(); }).then(estreno).catch((e) => { pedido = null; throw e; })),
     ui: { vacio: ({ titulo, texto }) => `<div class="vacio"><h2>${titulo}</h2><p>${texto}</p><p><button class="px oro" onclick="location.reload()">Probar otra vez</button></p></div>` },
     seccion: (s) => { const el = document.getElementById("app"); s.pintar(el, { nueva: true }); },
   };
