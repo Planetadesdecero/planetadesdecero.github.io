@@ -42,16 +42,20 @@
     // En una historia, Instagram tapa la franja de arriba (foto y nombre) y la de abajo (responder): todo lo que hay que leer va
     // entre y≈250 y y≈1700. Si el nombre lleva su @ debajo o las chapas no caben en una fila, la foto encoge para que quepa todo.
     const rg = PlanetaMotor.RANGOS[p.rango || 0] || PlanetaMotor.RANGOS[0];
-    const chA = `${rg[1]} ${rg[0]}`, chB = p.oficio ? `🛠️ ${p.rol}` : p.obrero ? "🧱 Constructor" : "🧑‍🚀 Habitante";
+    const chA = `${rg[1]} ${rg[0]}`, chB = p.oficio || p.trabajo ? `🛠️ ${p.rol}` : p.obrero ? "🧱 Constructor" : "🧑‍🚀 Habitante";
     g.font = F(800, 44); const wa = g.measureText(chA).width + 72, wb = g.measureText(chB).width + 72, dosFilas = wa + wb + 24 > W - 100;
     const conArroba = !!(p.usuario && limpio(p.nombre) !== p.usuario);
     const S = 700 - (conArroba ? 48 : 0) - (dosFilas ? 100 : 0), X = (W - S) / 2, Y = 372, Z = 16, vista = document.createElement("canvas"); vista.width = S; vista.height = S;
-    const antes = { estado: p.estado, dice: p.dice, hasta: p.hasta }; p.estado = "quieto"; p.dice = "";
-    const vg = vista.getContext("2d"), cam = { x: p.x, y: p.y - 6, z: Z, todo: true };
-    try { motor.dibujar(vg, cam, S, S); if (!propio) motor.dibujar(vg, cam, S, S); } finally { Object.assign(p, antes); }
+    // La foto se hace en la puerta de su casa, sin bocadillos ni gente por medio (creador, 23-12-2026: «los bocadillos tapan al personaje»).
+    // Es solo para la foto: enseguida todo vuelve a donde estaba. Quien aún no tiene casa sale donde esté.
+    const antes = { estado: p.estado, dice: p.dice, hasta: p.hasta, x: p.x, y: p.y, dir: p.dir, oculto: p.oculto, vuelo: p.vuelo }, hogar = motor.obras.find((o) => o.dueno === p.nombre), alto = hogar ? 15 : 6;
+    if (hogar) { p.x = hogar.x; p.y = hogar.y + 11; } p.estado = "quieto"; p.dice = ""; p.dir = 1; p.oculto = false; p.vuelo = 0;
+    const lejos = (q) => { const d = Math.abs(q.x - p.x); return Math.min(d, motor.PW - d) > 30 || Math.abs(q.y - p.y + 8) > 34; }, fueraFoto = motor.gente.filter((q) => q !== p && !q.oculto && !lejos(q)); fueraFoto.forEach((q) => { q.oculto = true; });
+    const vg = vista.getContext("2d"), cam = { x: p.x, y: p.y - alto, z: Z, todo: true, sinNombres: true };
+    try { motor.dibujar(vg, cam, S, S); if (!propio) motor.dibujar(vg, cam, S, S); } finally { Object.assign(p, antes); fueraFoto.forEach((q) => { q.oculto = false; }); }
     caja(X - 12, Y - 12, S + 24, S + 24, 52, "#ffd23f", { sombra: 14, luz: "rgba(255,255,255,.6)" });
     g.save(); g.beginPath(); g.roundRect(X, Y, S, S, 42); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(vista, X, Y); g.restore();
-    const fy = Y + S / 2 + 6 * Z - 13 * Z * 0.6 - 18; g.fillStyle = "#120c20"; g.beginPath(); g.moveTo(W / 2 - 32, fy - 48); g.lineTo(W / 2 + 32, fy - 48); g.lineTo(W / 2, fy + 4); g.fill(); g.fillStyle = "#ffd23f"; g.beginPath(); g.moveTo(W / 2 - 24, fy - 44); g.lineTo(W / 2 + 24, fy - 44); g.lineTo(W / 2, fy - 4); g.fill(); // flecha: «este eres tú»
+    const fy = Y + S / 2 + alto * Z - 13 * Z * 0.6 * (hogar ? 1.45 : 1) - 18; g.fillStyle = "#120c20"; g.beginPath(); g.moveTo(W / 2 - 32, fy - 48); g.lineTo(W / 2 + 32, fy - 48); g.lineTo(W / 2, fy + 4); g.fill(); g.fillStyle = "#ffd23f"; g.beginPath(); g.moveTo(W / 2 - 24, fy - 44); g.lineTo(W / 2 + 24, fy - 44); g.lineTo(W / 2, fy - 4); g.fill(); // flecha: «este eres tú»
 
     // nombre y datos
     let y = Y + S + 106;
