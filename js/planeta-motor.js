@@ -1329,6 +1329,9 @@
     // papel especial (pedido en un comentario: «quiero ser la mujer del emperador»): le corteja a diario; él aún no ha contestado
     pretendiente: { lugar: "palacio", radio: 40, gorro: "flores", tareas: [["recoge flores para el Emperador", "🌸"], ["ensaya un poema de amor", "📜"], ["suspira mirando el palacio", "💭"], ["se arregla el pelo", "🪞"]],
       frases: ["¿Me mirará hoy el Emperador?", "Le he escrito otro poema", "Algún día seré emperatriz", "¡Qué guapo está con la corona!", "Mañana le llevo más flores"] },
+    // presidente (pedido en un comentario: «Macuto soy presidente»; el creador: «él quiso ser presidente, pues lo será»): solo hay uno, el primero que lo pidió
+    presidente: { lugar: "palacio", radio: 50, gorro: "presidente", tareas: [["ensaya su próximo discurso", "🎙️"], ["firma papeles importantes", "🖋️"], ["estrecha manos", "🤝"], ["se ajusta la corbata", "👔"], ["corta una cinta", "✂️"]],
+      frases: ["¡Vecinos y vecinas!", "El Emperador tiene corona. Yo, corbata", "Lo estudiaremos en comisión", "¡Más pan y menos bichos!", "Mi primer decreto: siesta para todos"] },
     musico: { lugar: "noche", tareas: [["toca el laúd", "🎶"], ["canta junto al fuego", "🎤"]] },
   };
   // 🛠️ trabajos que reparte el turno (turno/herramientas/planeta.mjs, asignarTrabajos): dónde, con qué gorro y qué hacen
@@ -1713,6 +1716,7 @@
     const FRANJAS = [[0, 7, "dormir"], [7, 9, "despertar"], [9, 14, "trabajo"], [14, 16, "comida"], [16, 21, "trabajo"], [21, 24, "fiesta"]];
     const franja = () => { const h = horaAhora(); return (FRANJAS.find(([a, b]) => h >= a && h < b) || FRANJAS[2])[2]; };
     const QUE_HACE = {
+      mitin: [["escucha al presidente", "🎙️"], ["aplaude el discurso", "👏"], ["bosteza en el discurso", "🥱"], ["aplaude el discurso", "👏"]],
       despertar: [["desayuna", "☕"], ["se despereza", "🥱"], ["saluda a los vecinos", "👋"], ["abre las ventanas", "🪟"]],
       comida: [["come con los vecinos", "🍲"], ["comparte su pan", "🍞"], ["cuenta lo que ha hecho hoy", "💬"], ["pide más guiso", "🥣"]],
       hornea: [["saca el pan del horno", "🍞"], ["amasa", "🥖"]], dj: [["pincha música en la fiesta", "🎧"], ["sube el volumen", "🔊"], ["mezcla dos canciones", "🎚️"]], compra: [["compra pan recién hecho", "🥖"], ["se lleva una hogaza", "🍞"]], taberna: [["brinda con los vecinos", "🍺"], ["canta en la taberna", "🎶"], ["juega a los dados", "🎲"]],
@@ -1918,6 +1922,9 @@
       [10, 25, 50, 100, 250, 500, 1000].filter((m) => nH >= m).forEach((_, i) => SOLIDOS.push({ cx: P0.x - monX(i), x0: -13, x1: 14, y0: P0.y + 30, y1: P0.y + 47 }));
       let hay = false; try { hay = hallazgosHasta().length > 0; } catch {} if (hay) { SOLIDOS.push({ cx: P0.x + MUSEO_DX, x0: -44, x1: 46, y0: P0.y - 26, y1: P0.y + 20 }); for (let i = 0; i < fuera4(hallazgosHasta()).length; i++) { const [ax, ay] = VITRINA(i); SOLIDOS.push({ cx: P0.x + MUSEO_DX + ax, x0: -12, x1: 13, y0: P0.y + 16 + ay - 5, y1: P0.y + 16 + ay + 2 }); } }
     }
+    // 🎙️ la tribuna del presidente: tarima en la plaza del palacio (a la derecha; a la izquierda, a la misma distancia, está el primer monumento). 
+    const TRIB = (estado.habitantes || []).some((h) => h && h.nombre && h.oficio === "presidente") ? { x: envolver(LUGARES.palacio.x + 82, PW), y: LUGARES.palacio.y + 47 } : null;
+    if (TRIB) SOLIDOS.push({ t: "tribuna", cx: TRIB.x, x0: -30, x1: 30, y0: TRIB.y - 14, y1: TRIB.y + 6 }); // solo sube el presidente, por detrás
     let FILAS_S = null, nFil = -1; // los sólidos, repartidos en franjas de 16 px de alto para no mirarlos todos en cada paso
     const andable = (x, y) => {
       if (nFil !== SOLIDOS.length) { FILAS_S = new Map(); nFil = SOLIDOS.length; for (const s of SOLIDOS) for (let f = Math.floor(s.y0 / 16); f <= Math.floor(s.y1 / 16); f++) { const q = FILAS_S.get(f); if (q) q.push(s); else FILAS_S.set(f, [s]); } }
@@ -2189,6 +2196,34 @@
       for (const [a, b] of [[-an + 4, 6], [an - 5, -14], [-54, al - 3], [44, al - 3], [-18, al + 26 - 53 + 27 - 27], [14, al + 26 - 53 + 27 - 27]].slice(0, 4)) { R(a - 1, b - 14, 4, 12, "#160f22"); R(a, b - 13, 2, 10, "#8a5a2b"); R(a - 2, b - 16, 6, 3, "#160f22"); R(a - 1, b - 15, 4, 2, "#6a7088"); if (!noche) continue; const f = Math.sin(t * 9 + a) * 0.8; ctx.globalCompositeOperation = "lighter"; const rr = 34 * z, G = ctx.createRadialGradient(x + a * z, y + (b - 16) * z, 0, x + a * z, y + (b - 16) * z, rr); G.addColorStop(0, "rgba(255,160,60,.4)"); G.addColorStop(1, "rgba(255,120,30,0)"); ctx.fillStyle = G; ctx.fillRect(x + a * z - rr, y + (b - 16) * z - rr, rr * 2, rr * 2); ctx.globalCompositeOperation = "source-over"; R(a - 1, b - 20 - f, 4, 5 + f, "#ff7a2a"); R(a, b - 22 - f, 2, 6 + f, "#ffb23f"); R(a, b - 18 - f, 2, 3, "#fff3c0"); }
       if (z >= 1.3) cartel(ctx, x, y - (al + 34) * z, `⚔️ Cuartel imperial · ${TROPA.length}`, z, null);
     }
+    // ── 🎙️ el presidente: dos mítines al día (12:00 y 20:00, media hora). Sube a la tarima, los vecinos se acercan y el Emperador opina ──
+    const PRESI = TRIB ? gente.find((p) => p.apuntado && p.oficio === "presidente") || null : null; if (PRESI) PRESI.escala = 1.08;
+    const mitin = () => { const h = horaAhora(); return Boolean(PRESI) && !LLEGADA && ((h >= 12 && h < 12.5) || (h >= 20 && h < 20.5)) && !faseAtaque() && !(clima().tipo === "lluvia" && !clima().pedido); };
+    const DISCURSO = ["¡Vecinos y vecinas del planeta!", "Hoy vengo a prometer cosas", "¡Una casa para cada uno!", "¡Y pan caliente dos veces al día!", "El Emperador tiene corona…", "…¡pero yo tengo corbata!", "¡Defenderemos la plaza!", "Yo dirigiré. Desde lejos", "¡Una nave en cada garaje!", "¿Que quién va a pagarlo?", "Siguiente pregunta", "¡Gracias, gracias!"], RESPUESTA = ["¡Bravo!", "¿Y las obras, para cuándo?", "¡Presidente!", "Eso dijo ayer", "¡Más pan!", "👏👏👏", "¿Quién le ha votado?", "¡Bien dicho!"], CELOS = ["¿Y ese quién es?", "Aquí mando yo", "Bonita corbata. ¿Y la corona?", "Que hable. Que hable…"];
+    function discursea(p) { // true = ya está movido
+      const atras = TRIB.y - 18, arriba = TRIB.y - 9, va = (y) => { const dx = haciaX(TRIB.x, p.x, PW), dy = y - p.y, d = Math.hypot(dx, dy), m = d > 0 ? Math.min(1, 9 * DTP / d) : 0; p.x = envolver(p.x + dx * m, PW); p.y += dy * m; return d < 0.4; };
+      if (!mitin()) { if (!p.sube) return false; p.estado = "anda"; p.tarea = "baja de la tribuna"; p.icono = "👋"; if (va(atras)) { p.sube = false; p.clave = null; p.estado = "tarea"; p.espera = 1; p.dice = "¡Gracias por venir!"; p.hasta = reloj + 3; } return true; }
+      p.job = null; p.carga = null; p.charla = Math.max(p.charla, 6); if (reloj <= 0.5) { p.x = TRIB.x; p.y = arriba; p.sube = true; }
+      if (!p.sube) { if (!ponte(p, TRIB.x, atras, "va a dar un discurso", "🎙️", "tribuna")) return false; p.sube = true; }
+      p.tarea = "da un discurso"; p.icono = "🎙️"; if (!va(arriba)) { p.estado = "anda"; return true; } p.estado = "tarea"; p.ruta = null; p.va = null;
+      const k = Math.floor(reloj / 5), u = reloj % 5; p.dir = Math.sin(reloj * 0.7) > 0 ? 1 : -1; if (p.linea !== k) { p.linea = k; p.dice = DISCURSO[k % DISCURSO.length]; p.hasta = reloj + 3.6; }
+      if (u > 3.4 && p.aplauso !== k) { p.aplauso = k; const pub = gente.filter((q) => q !== p && q.apuntado && /presidente|aplaude|discurso/.test(q.tarea || "") && q.estado === "tarea"); if (pub.length) { const q = pub[(p.r() * pub.length) | 0]; q.dice = RESPUESTA[(p.r() * RESPUESTA.length) | 0]; q.hasta = reloj + 2.2; }
+        if (k % 4 === 2) { const E = gente.find((q) => q.id === "emperador"); if (E) { E.dice = CELOS[(k >> 2) % CELOS.length]; E.hasta = reloj + 3; } } }
+      return true;
+    }
+    function tribuna(ctx, x, y, z, t) { // tarima, alfombra, banderas al viento y atril con micrófonos. El atril va aparte (lo dibuja «atril», delante del presidente)
+      const R = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); };
+      R(-26, 4, 56, 4, "rgba(10,6,24,.3)"); R(-27, -14, 54, 20, "#160f22"); R(-26, -13, 52, 14, "#b98a58"); for (let k = 0; k < 7; k++) { R(-26, -13 + k * 2, 52, 0.6, "#8a6038"); R(-26, -12.4 + k * 2, 52, 0.4, "#dcb27c"); for (let q = 0; q < 4; q++) R(-26 + ((k * 7 + q * 14) % 52), -13 + k * 2, 0.6, 2, "#7a5230"); }
+      R(-9, -13, 18, 14, "#2c3f8c"); R(-9, -13, 1.2, 14, "#ffd23f"); R(7.8, -13, 1.2, 14, "#ffd23f"); for (let k = 0; k < 9; k++) R(-7 + (k * 5) % 14, -12 + k * 1.4, 1, 0.6, "#4560b8"); // alfombra
+      R(-26, 1, 52, 4, "#6e4a2c"); R(-26, 1, 52, 0.8, "#e8c48c"); for (let k = 0; k < 13; k++) R(-26 + k * 4, 1.8, 0.6, 3.2, "#4a3020"); for (let k = 0; k < 6; k++) { const a = -24 + k * 8.2; R(a, 1.6, 7, 1, k % 2 ? "#ffffff" : "#7a3fd0"); R(a + 1, 2.6, 5, 1, k % 2 ? "#dcd8ec" : "#5c2ca8"); R(a + 2.4, 3.6, 2.2, 0.8, k % 2 ? "#c0bad4" : "#45208a"); } // frente con guirnalda de tela
+    }
+    function banderaTrib(ctx, x, y, z, t, lado) { const R = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); };
+      R(-3, -1, 6, 2, "#160f22"); R(-2.4, -1.6, 4.8, 2, "#d4af37"); R(-1, -33, 2.4, 33, "#160f22"); R(-0.6, -32, 1.6, 31, "#c9ccd8"); R(-0.6, -32, 0.6, 31, "#ffffff"); R(-1.4, -35, 3, 3, "#ffd23f"); R(-1.4, -35, 1.2, 1.2, "#fff6c8");
+      for (let k = 0; k < 13; k++) { const o = Math.sin(t * 2.8 - k * 0.5 + lado) * 1.1 * (k / 13), a = lado > 0 ? 1 + k : -2 - k, luz = Math.sin(t * 2.8 - k * 0.5 + lado); R(a, -32 + o, 1.05, 11, "#160f22"); R(a, -31.4 + o, 1.05, 3.4, luz > 0.4 ? "#9a68e8" : "#7a3fd0"); R(a, -28 + o, 1.05, 3.2, luz > 0.4 ? "#ffffff" : "#e6e2f2"); R(a, -24.8 + o, 1.05, 3.2, luz > 0.4 ? "#ffe27a" : "#f0b92f"); } }
+    function atril(ctx, x, y, z, t) { const R = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); };
+      R(-6, 0, 13, 1.4, "rgba(10,6,24,.35)"); R(-5.6, -8.6, 11.2, 9.2, "#160f22"); R(-5, -8, 10, 8, "#7a4a26"); R(-5, -8, 1.4, 8, "#a86c3c"); R(3.8, -8, 1.2, 8, "#553218"); R(-6.6, -10, 13.2, 2.4, "#160f22"); R(-6, -9.6, 12, 1.6, "#b0743e"); R(-6, -9.6, 12, 0.6, "#e0aa6c");
+      R(-3, -6.6, 6, 5, "#160f22"); R(-2.6, -6.2, 5.2, 4.2, "#2c3f8c"); R(-0.5, -5.8, 1, 3.4, "#ffd23f"); R(-1.7, -4.6, 3.4, 1, "#ffd23f"); R(-1.2, -5.4, 0.8, 0.8, "#fff0a0"); // escudo inventado: una estrella
+      for (const a of [-3, 2.4]) { R(a, -12, 0.7, 2.6, "#160f22"); R(a - 0.6, -13.6, 1.9, 1.9, "#160f22"); R(a - 0.3, -13.3, 1.2, 1.2, "#9aa2b8"); } }
     // los aliens entrenan de 9 a 21: los 3 primeros disparan a muñecos del Emperador y el resto desfila delante de las naves
     const BLANCO = (k) => [30 - k * 4, 78 + k * 19], TIRADOR = (k) => [-44 + k * 4, 78 + k * 19];
     function entrena(p) {
@@ -2275,6 +2310,7 @@
       if (caidos()?.lista.some((c) => c.nombre === p.nombre) && p.apuntado && A.fase !== "reparar") return "defiende"; // cae peleando
       if (A.invasion && A.fase === "reparar" && (horaAhora() >= 21 || horaAhora() < 9)) return null; // Nochevieja: se celebra y se duerme; se repara de día
       if (p.oficio === "boticaria" && A.fase === "reparar") return "cura"; // la boticaria acude a curar vaya donde vaya el ataque
+      if (p === PRESI && A.fase !== "reparar" && p.lugar === A.lugar) return "esconde"; // «yo dirigiré. Desde lejos»
       if (p.lugar !== A.lugar || p.especial || p.id === "emperador" || p.id === "forastero") return null;
       const los = gente.filter((q) => q.lugar === A.lugar && !q.especial && q.id !== "emperador" && q.id !== "forastero");
       const i = los.indexOf(p), n = los.length, k = (i + A.k) % Math.max(1, n);
@@ -2462,6 +2498,7 @@
         }
         if (p.alien && entrena(p)) continue;
         if (p.armadura && instruye(p)) continue;
+        if (p === PRESI && discursea(p)) continue;
         if (p.carga === "piedra" && !p.cantero && p.estado === "anda" && p.va !== "mpone") p.carga = null; // le ha llamado otra cosa
         if (p.estado === "anda") {
           let dx = p.tx - p.x; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
@@ -2520,6 +2557,7 @@
             if (papel === "cura" && cerca(A.L.x - 14, A.L.y + 46, 10, "cura", "va a curar", "🩹")) continue;
             if (papel === "repara") { const RT = rotasDe(A.lugar), o = RT[(p.r() * RT.length) | 0]; if (o && cerca(o.x, o.y + 12, 22, "repara", "va a reparar", "🔨")) continue; }
             const hh2 = horaAhora();
+            if (hora == null && !A && mitin() && p.apuntado && p !== PRESI && !p.armadura && p.lugar === "palacio" && p.r() < 0.45 && cerca(TRIB.x, TRIB.y + 19, 19, "mitin", "va a escuchar al presidente", "🎙️")) continue;
             if (hora == null && fr !== "dormir" && hh2 >= 18 && hh2 < 21) { // la fiesta de cumpleaños del día: el cumpleañero en su puerta y los vecinos alrededor
               const cu = gente.find((q) => q.cumple);
               if (cu === p && cerca(p.casa[0], p.casa[1] + 6, 4, "cumple", "celebra su cumpleaños", "🎂")) { p.dice = `¡Hoy hace ${p.cumple} días que llegué!`; p.hasta = reloj + 3; continue; }
@@ -2676,6 +2714,11 @@
         R(3, 6, 2, 1, e2); R(2, 9, 4, 1, e2); R(2, 10, 1, 1, e1); R(paso ? 4 : 5, 10, 1, 1, e1); // cuello, pantalón y medias
         const bx = dir > 0 ? 8 : -2; R(bx, 9, 2, 3, "#ffffff"); R(bx - (dir > 0 ? 0 : 1), 10, 3, 1, "#ffffff"); R(bx, 10, 1, 1, "#1b1b1b"); R(bx + 1, 11, 1, 1, "#b8bcc8"); }
       if (p.gorro === "flores") { R(0, 0, 8, 1, "#3f9f4f"); R(0, -1, 2, 1, "#ff6fa8"); R(3, -1, 2, 1, "#ffd23f"); R(6, -1, 2, 1, "#ff6fa8"); R(1, -1, 1, 1, "#ffffff"); R(4, -1, 1, 1, "#ffffff"); R(7, -1, 1, 1, "#ffffff"); }
+      if (p.gorro === "presidente") { // traje azul noche, camisa, corbata roja y medalla de oro
+        const X = (i, w = 1) => (dir > 0 ? i : 8 - i - w), Q = (i, j, w, h, k) => R(X(i, w), j, w, h, k);
+        Q(0, 6, 8, 3, "#26315a"); Q(0, 6, 1, 3, "#3f4f86"); Q(7, 6, 1, 3, "#182040"); Q(1, 6, 6, 4, "#26315a"); Q(1, 9, 6, 1, "#182040"); Q(2, 10, 1, 1, "#1c2548"); Q(5, 10, 1, 1, "#1c2548"); Q(2, 11, 1, 1, "#0f0c14"); Q(5, 11, 1, 1, "#0f0c14");
+        Q(3, 6, 3, 1, "#ffffff"); Q(3, 7, 1, 1, "#ffffff"); Q(5, 7, 1, 1, "#ffffff"); Q(4, 6, 1, 3, "#d8283c"); Q(4, 6, 1, 1, "#ff5a6a"); Q(2, 7, 1, 1, "#ffd23f"); Q(1, 7, 1, 1, "#d4a020"); Q(1, 8, 2, 1, "#ffe98a"); // camisa, corbata y medalla
+        Q(1, 0, 6, 1, pal.h); Q(1, -1, 5, 1, pal.h); Q(4, -1, 2, 1, tonos(pal.h)[0]); } // peinado hacia atrás
       if (p.gorro === "cocinero") { R(1, -3, 6, 3, "#ffffff"); R(2, -4, 4, 1, "#ffffff"); }
       if (p.careta === "cerdo") { // careta de cerdo (pedida por el creador para un amigo): cara rosa, orejas, morro con agujeros y ojillos
         const f = dir > 0 ? 1 : -1, m = (i) => (f > 0 ? i : 7 - i);
@@ -3519,11 +3562,13 @@
       if (zp >= 0.9) for (const o of hueste()) { const [x, y] = pant(o.x, o.y); if (x > -60 * z && x < W + 60 * z && y > -4 * z && y < H + 70 * z) cosas.push([y, 5, o, x]); }
       if (zp >= 0.9) for (const C of caravanas()) { for (const b of C.bichos) { const [x, y] = pant(b.x, b.y); if (x > -40 * z && y > -40 * z && x < W + 40 * z && y < H + 40 * z) cosas.push([y, 3, { b, C }, x]); } if (C.puesto) { const [x, y] = pant(C.puesto.x, C.puesto.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) cosas.push([y + 2 * z, 4, C, x]); } }
       if (zp >= 0.9) for (const id of VIAS) if (RUTA_M[id]) { const c = RUTA_M[id].corral, [x, y] = pant(c.x, c.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) corral(ctx, c, x, y, z); }
+      if (TRIB && z >= 0.6) { const [x, y] = pant(TRIB.x, TRIB.y); if (x > -60 * z && y > -20 * z && x < W + 60 * z && y < H + 60 * z) { tribuna(ctx, x, y, z, t); cosas.push([y - 9 * z, 6, -1, x - 20 * z], [y - 9 * z, 6, 1, x + 20 * z], [y, 6, 0, x]); if (z >= 1.3) cartel(ctx, x, y - 38 * z, mitin() ? "🎙️ Discurso del presidente" : "🎙️ Tribuna del presidente", z, null); } }
       if (zp >= 0.7) campoImperial(ctx, pant, W, H, z, t);
       if (z >= 0.5) pintaObras(ctx, pant, W, H, z, zp);
       if (zp >= 0.9) cementerio(ctx, pant, W, H, z, false); // el suelo, debajo de la gente
       cosas.sort((a, b) => a[0] - b[0]);
       for (const [y, tipo, c, x] of cosas) {
+        if (tipo === 6) { if (c) banderaTrib(ctx, x, y, z, t, c); else atril(ctx, x, y, z, t); continue; }
         if (tipo === 5) { monstruo(ctx, c, x, y, zp, t); continue; }
         if (tipo === 4) { puesto(ctx, c, x, y - 2 * z, z); continue; }
         if (tipo === 3) { const { b, C } = c, S = SF.trotador[C.anda ? Math.floor(t * 7 + b.i) % SF.trotador.length : 0]; ctx.fillStyle = "rgba(10,6,24,.3)"; ctx.fillRect(x - 6 * zp, y, 12 * zp, 1.5 * zp); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (b.d < 0) ctx.scale(-1, 1); ctx.drawImage(S.cv, Math.round(-S.ax * zp), Math.round(-S.ay * zp), Math.round(S.cv.width * zp), Math.round(S.cv.height * zp));
@@ -3662,6 +3707,7 @@
       if (TESORO > 0 && en(P0.x, P0.y, 57, -16, 104, 20)) return { x: P0.x + 75, y: P0.y - 2, titulo: "💰 Tesoro Imperial", linea: `${TESORO} monedas`, texto: "Cada «me gusta» en un vídeo es una moneda. Al llenarse el cofre, se construye también lo que perdió una votación." };
       { const n = (estado.habitantes || []).length, l = METAS.filter((m) => n >= m); for (let i = 0; i < l.length; i++) if (en(P0.x - monX(i), P0.y + 44, -11, -46, 12, 6)) return { x: P0.x - monX(i), y: P0.y + 34, titulo: `🏅 Monumento a los ${l[i]}`, linea: `Se levantó al llegar a ${l[i]} habitantes`, texto: "" }; }
       if (en(P0.x, P0.y, -40, -60, 44, 4)) { const n = (estado.habitantes || []).filter((h) => h && h.nombre).length, sig = [30, 120, 300, 700].find((k) => k > n); return { x: P0.x, y: P0.y - 40, titulo: "🏰 Palacio del Emperador", linea: ["De los primeros colonos", "De los primeros colonos", "Era del pueblo: cuatro torres nuevas", "Era industrial: chapa, reloj y vapor", "Era de neón: rascacielos imperial", "Imperio espacial: el palacio flota"][NIVEL_PUEBLO], texto: sig ? `Crece con todos: cambia al llegar a ${sig} vecinos (somos ${n}).` : "Ha llegado a lo más alto." }; }
+      if (TRIB && en(TRIB.x, TRIB.y, -26, -34, 26, 5)) return { x: TRIB.x, y: TRIB.y - 34, titulo: "🎙️ Tribuna del presidente", linea: PRESI ? `Preside ${PRESI.nombre}` : "", texto: mitin() ? "Está dando un discurso ahora mismo. El Emperador escucha… y toma nota." : "Discurso a las 12 y a las 20. Lo pidió en un comentario antes que nadie, y el puesto es suyo." };
       if (CAMPO && en(CAMPO.x, CAMPO.y, -CAMPO.an, -CAMPO.al - 10, CAMPO.an, CAMPO.al)) return { x: CAMPO.x, y: CAMPO.y - CAMPO.al, titulo: "⚔️ Cuartel imperial", linea: `${SOLDADOS.length} ${SOLDADOS.length === 1 ? "guerrero" : "guerreros"}${JEFE ? ` a las órdenes de ${JEFE.nombre}` : ""}`, texto: instruccion() ? "Están entrenando ahora mismo. ¿Quieres unirte? Comenta «quiero ser guerrero»." : "Entrenan de 9 a 13:30, de 16:30 a 20 y de 21 a 23. ¿Quieres unirte? Comenta «quiero ser guerrero»." };
       if (hayCementerio() && en(CEM.x, CEM.y, -54, -40, 54, 38)) { const C = caidos(), n = (estado.habitantes || []).filter((h) => h && h.renacido).length; return { x: CEM.x, y: CEM.y - 34, titulo: "🪦 Cementerio", linea: C?.fase === "ritual" ? `Descansa ${C.lista.map((c) => c.nombre).join(", ")} · ritual al ${Math.floor(C.u * 100)} %` : n ? `${n} ${n > 1 ? "vecinos murieron y volvieron" : "vecino murió y volvió"}` : "", texto: "Quien cae defendiendo el planeta descansa aquí hasta que el Nigromante lo revive. Pero vuelve con otro aspecto." }; }
       { const A = LUGARES.aliens; for (const o of horda()) if (en(A.x + o.x, A.y + o.y, -o.w / 2, -(RAZAS[o.k] || BASE_M[o.k]).h, o.w / 2, 2)) { const q = RAZAS[o.k] || BASE_M[o.k]; return { x: A.x + o.x, y: A.y + o.y - q.h, titulo: `${q.i} ${q.n}`, linea: o.base ? (o.hecho < 1 ? `Lo están levantando: ${Math.round(o.hecho * 100)} %` : "De la base alien") : "De la horda alien", texto: q.d }; } }
@@ -3700,7 +3746,7 @@
         return LLEGADA;
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
-      reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, cuartel: CAMPO, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
       irA(t) { while (reloj < t - 1e-6) paso(Math.min(1 / 30, t - reloj)); },
