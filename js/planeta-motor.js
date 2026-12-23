@@ -2973,6 +2973,18 @@
       let n = Math.min(L.length, Math.floor(26 + Math.max(0, Math.min(1, (ms - t0) / (t1 - t0))) * (Math.max(26, L.length) - 26))); if (V?.fase === "batalla" && hora == null) n = 8; else if (I && ms > t1 && hora == null) n = 14; // atacando, o lo que quedó
       const l = L.slice(0, n); if (ms < t1 || V?.fase === "cuenta") l.push(...L.base.filter((o) => { o.hecho = V?.fase === "cuenta" && hora != null ? 1 : Math.min(1, Math.max(0, ((ms - t0) / (t1 - t0) - o.u) / (o.k === "colmillo" ? 0.004 : 0.09) + (o.u < 0.03 ? 0.45 : 0))); return o.hecho > 0; })); else l.push(...L.base); if (L.reina && (V?.fase === "cuenta" || V?.fase === "vispera")) l.push(L.reina); cacheHorda = { t: ms, v: l }; return l;
     }
+    // ⚔️ la noche del 31, la horda también viene andando: cada uno por su camino, sin atravesar casas, y la Reina la última.
+    // Con la meta cumplida van cayendo; si no, se retiran por donde vinieron cuando acaba el ataque.
+    let HUESTE_ = null;
+    function hueste() {
+      const V = invasion(); if (V?.fase !== "batalla") return []; const b = V.u, gana = V.fuerza >= 1, P0 = LUGARES.palacio;
+      if (!HUESTE_) { HUESTE_ = []; const puestos = [], entradas = [[-430, 150], [430, 150], [-300, 420], [300, 420], [-420, 20], [420, 20]].map(([dx, dy]) => { for (let q = 0; q < 160; q += 8) for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, x = envolver(P0.x + dx + Math.cos(a) * q, PW), y = P0.y + dy + Math.sin(a) * q; if (andable(x, y)) return [x, y]; } return null; }).filter(Boolean);
+        const hueco = (w, h, min, max, i) => { for (let k = 0; k < 90; k++) { const a = hash3(k, i, 451, semilla) * 6.283, d = min + hash3(k, i, 452, semilla) * (max - min), x = Math.cos(a) * d, y = 30 + Math.sin(a) * d * 0.8; let ok = !(Math.abs(x) < 78 && y < 0) && !(Math.abs(x - MUSEO_DX) < 84 && y < 0) && !(Math.abs(Math.abs(x) - 92) < 40 && y < -40); for (let p2 = -w / 2; p2 <= w / 2 && ok; p2 += 6) for (const q2 of [-h, 0, 3]) if (!andable(envolver(P0.x + x + p2, PW), P0.y + y + q2)) ok = false; if (!ok || puestos.some((q) => Math.abs(q[0] - x) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - y) < 12)) continue; puestos.push([x, y, w]); return [envolver(P0.x + x, PW), P0.y + y]; } return null; };
+        const una = (k, i, min, max, sale, dura) => { const q = RAZAS[k], a = hueco(q.w, k === "reina" ? 18 : 6, min, max, i), de = a && [...entradas].sort((m, n) => Math.hypot(distX(m[0], a[0], PW), m[1] - a[1]) - Math.hypot(distX(n[0], a[0], PW), n[1] - a[1]))[i % 2]; if (!a || !de) return; const x0 = envolver(de[0] + (hash3(i, 3, 453, 1) - 0.5) * 40, PW), pts = recorrido(de[0], de[1], a[0], a[1]); if (!pts) return; const ruta = [de, ...pts]; HUESTE_.push({ k, w: q.w, v: i % 3, fa: hash3(i, 7, 414, 1), ruta, L: largoDe(ruta), sale, dura, muere: 0.4 + hash3(i, 8, 454, 1) * 0.4, x0 }); };
+        una("reina", 0, 70, 260, 0.3, 0.2); for (let i = 1; i <= 46; i++) una(MEZCLA_M[i % 12], i, 78, 330, 0.02 + i * 0.004, 0.16 + hash3(i, 9, 455, 1) * 0.06); }
+      const out = []; for (const o of HUESTE_) { const u1 = (b - o.sale) / o.dura; if (u1 <= 0) continue; const huye = gana ? 0 : Math.max(0, (b - 0.88) / 0.12); if (huye >= 1) continue; const f = gana && b > o.muere ? (b - o.muere) / 0.02 : 0; if (f >= 1) continue; const s2 = Math.max(0, Math.min(1, u1)) * (1 - huye) * o.L, [x, y, d] = enLinea(o.ruta, s2); out.push({ ...o, x, y, dir: (huye ? -1 : 1) * (d || 1), anda: u1 < 1 || huye > 0, cae: f }); }
+      return out;
+    }
     function construccion(ctx, o, x, y, z, t) { // se levanta poco a poco, de abajo arriba
       const f = o.k === "portal" ? Math.floor(t * 5) & 3 : o.k === "torre" ? (Math.sin(t * 0.8 + o.x) > 0.97 ? 1 : 0) : Math.sin(t * 2.4 + o.x) > 0 ? 1 : 0, S = spriteBase(o.k, o.k === "totem" || o.k === "colmillo" ? 0 : f, o.v), hc = o.hecho ?? 1, H2 = S.cv.height, vis = Math.max(5, Math.round(H2 * (0.12 + 0.88 * hc)));
       ctx.fillStyle = "rgba(6,10,20,.34)"; ctx.fillRect(Math.round(x - o.w * 0.44 * z), Math.round(y - 2 * z), Math.round(o.w * 1.02 * z), Math.round((o.k === "colmillo" ? 2 : 4) * z));
@@ -2983,11 +2995,13 @@
     }
     function monstruo(ctx, o, x, y, z, t) {
       if (o.base) return construccion(ctx, o, x, y, z, t);
-      const paso = invasion()?.fase === "cuenta" && horaAhora() >= 9 && horaAhora() < 21, f = paso ? (Math.floor(t * 1.7 + (o.x > 0 ? 0.5 : 0)) & 1) : Math.sin(t * 0.9 + o.fa * 40) > 0.35 ? 1 : 0, S = spriteMonstruo(o.k, f, o.v), flota = o.k === "mente" ? (7 + Math.sin(t * 1.3 + o.fa * 9) * 2.5) * z : 0, tiembla = Math.sin(t * 0.37 + o.fa * 60) > 0.96 ? Math.sin(t * 50) * 0.5 * z : 0; // un espasmo de vez en cuando
+      if (o.cae) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - o.cae); y -= 0; for (let k = 0; k < 10; k++) { const a = k * 0.63, d = o.cae * 16 * z; ctx.fillStyle = k % 2 ? "#7aff6a" : "#ffd23f"; ctx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - o.w * 0.4 * z + Math.sin(a) * d * 0.7), Math.ceil(1.6 * z), Math.ceil(1.6 * z)); } }
+      const paso = invasion()?.fase === "cuenta" && horaAhora() >= 9 && horaAhora() < 21, f = paso ? (Math.floor(t * 1.7 + (o.x > 0 ? 0.5 : 0)) & 1) : Math.sin(t * 0.9 + o.fa * 40) > 0.35 ? 1 : 0, S = spriteMonstruo(o.k, o.anda ? Math.floor(t * 6 + o.fa * 7) & 1 : invasion()?.fase === "batalla" ? Math.floor(t * 3 + o.fa * 9) & 1 : f, o.v), flota = o.k === "mente" ? (7 + Math.sin(t * 1.3 + o.fa * 9) * 2.5) * z : 0, tiembla = Math.sin(t * 0.37 + o.fa * 60) > 0.96 ? Math.sin(t * 50) * 0.5 * z : 0; // un espasmo de vez en cuando
       ctx.fillStyle = "rgba(6,10,20,.38)"; ctx.fillRect(Math.round(x - o.w * 0.4 * z), Math.round(y - 0.5 * z), Math.round(o.w * 0.86 * z), Math.max(1, Math.round((o.k === "reina" ? 5 : 2) * z)));
       if (o.k === "reina" || o.k === "mente") { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.3 + 0.14 * Math.sin(t * 2.2 + o.fa * 9); const q = (o.k === "reina" ? 46 : 17) * z; ctx.drawImage(halo(o.k === "reina" ? "#ff3a5a" : "#5aff6a"), x - q, y - o.w * 0.5 * z - flota - q, q * 2, q * 2); ctx.restore(); }
       ctx.save(); ctx.translate(Math.round(x + tiembla), Math.round(y - flota)); if (o.dir < 0) ctx.scale(-1, 1); ctx.drawImage(S.cv, Math.round(-S.ax * z), Math.round(-S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z)); ctx.restore();
       if (o.k === "reina") { const lat = 0.5 + 0.5 * Math.sin(t * 3); ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.25 * lat; const q = 20 * z; ctx.drawImage(halo("#aaff5a"), x - q, y - 16 * z - q, q * 2, q * 2); ctx.restore(); if (z >= 1.2 && hora == null) cartel(ctx, x, y - 74 * z, "👑 La Reina", z, null); }
+      if (o.cae) ctx.restore();
     }
     const PUESTOS_NAVE = [[0, -128], [-104, -88], [108, -84], [-150, 6], [152, 2], [-88, 96], [90, 100], [-8, 138], [-190, -70]];
     function batalla(ctx, pant, W, H, z, u, t) {
@@ -3234,7 +3248,8 @@
           const llega = A.fase === "aviso" ? 0.15 * A.u : A.u < 0.35 ? 0.15 + 0.85 * (A.u / 0.35) : A.u > 0.8 ? 1 - (A.u - 0.8) / 0.2 : 1;
           const r2 = lejos * (1 - llega) + (26 + (i % 3) * 10) * llega, jit = A.fase === "ataque" && llega >= 1 ? Math.sin(t * 6 + i) * 4 : 0;
           const wx = L.x + Math.cos(ang) * r2 + jit, wy = L.y + 24 + Math.sin(ang) * r2 * 0.6, [x, y] = pant(wx, wy); if (fuera(x, y)) continue;
-          bicho(ctx, x, y, u * 1.1, t, i, Math.cos(ang) > 0 ? -1 : 1);
+          if (Date.now() >= Date.parse("2026-12-24T00:00:00+01:00")) { const k2 = ["rastrero", "rastrero", "cazador", "rastrero", "zancudo"][i % 5]; monstruo(ctx, { k: k2, w: RAZAS[k2].w, v: i % 3, fa: i * 0.13, dir: Math.cos(ang) > 0 ? -1 : 1, anda: true, x: 0 }, x, y, u, t); } // avanzadilla de la horda (desde el 24-12; el vídeo del 23 aún enseña los de antes)
+          else bicho(ctx, x, y, u * 1.1, t, i, Math.cos(ang) > 0 ? -1 : 1);
           if (A.fase === "ataque" && llega >= 1 && Math.sin(t * 5 + i * 1.7) > 0.85) { ctx.fillStyle = "#fff"; for (let k = 0; k < 4; k++) ctx.fillRect(x + (k - 1.5) * 3 * u, y - 10 * u - (k % 2) * 2 * u, 1.2 * u, 1.2 * u); } // chispazo del golpe
         }
         for (const o of rotasDe(A.lugar)) {
@@ -3501,6 +3516,7 @@
         for (const o of pint.objsDe(cx, cy)) { if (enCementerio(o[1], o[2]) || enCorral(o[1], o[2])) continue; const [x, y] = pant(o[1] + off, o[2]); if (x > -40 * z && x < W + 40 * z && y > -4 * z && y < H + 44 * z) cosas.push([y, 2, o, x]); }
       }
       { const A = LUGARES.aliens, [ax, ay] = pant(A.x, A.y); if (z >= 0.3 && ax > -420 * z && ax < W + 420 * z && ay > -340 * z && ay < H + 200 * z) for (const o of horda()) { const [x, y] = pant(A.x + o.x, A.y + o.y); if (x < -40 * z || x > W + 40 * z || y < -4 * z || y > H + 70 * z) continue; if (zp < 0.9) { ctx.fillStyle = o.base ? "#d8ceb0" : ["#2a1a3a", "#3a1a2a", "#1e2a28"][o.v]; ctx.fillRect(Math.round(x - o.w * 0.3 * z), Math.round(y - o.w * 0.6 * z), Math.ceil(o.w * 0.6 * z), Math.ceil(o.w * 0.6 * z)); } else cosas.push([y, 5, o, x]); } }
+      if (zp >= 0.9) for (const o of hueste()) { const [x, y] = pant(o.x, o.y); if (x > -60 * z && x < W + 60 * z && y > -4 * z && y < H + 70 * z) cosas.push([y, 5, o, x]); }
       if (zp >= 0.9) for (const C of caravanas()) { for (const b of C.bichos) { const [x, y] = pant(b.x, b.y); if (x > -40 * z && y > -40 * z && x < W + 40 * z && y < H + 40 * z) cosas.push([y, 3, { b, C }, x]); } if (C.puesto) { const [x, y] = pant(C.puesto.x, C.puesto.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) cosas.push([y + 2 * z, 4, C, x]); } }
       if (zp >= 0.9) for (const id of VIAS) if (RUTA_M[id]) { const c = RUTA_M[id].corral, [x, y] = pant(c.x, c.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) corral(ctx, c, x, y, z); }
       if (zp >= 0.7) campoImperial(ctx, pant, W, H, z, t);
@@ -3684,7 +3700,7 @@
         return LLEGADA;
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
-      reloj: () => reloj, horda, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, cuartel: CAMPO, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, cuartel: CAMPO, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
       irA(t) { while (reloj < t - 1e-6) paso(Math.min(1 / 30, t - reloj)); },
