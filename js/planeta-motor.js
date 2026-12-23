@@ -3100,7 +3100,21 @@
       if (!a.cria) { const p = CERCA_F.get(Math.floor(a.x / 24) * 8192 + Math.floor(a.y / 24)); if (p && a.tipo !== "babosa" && a.tipo !== "caracol") { if (a.miedosa) a.susto = 2.5; else if (!(a.huye > 0)) { const dx = a.x - p.x || 1, dy = a.y - p.y, d = Math.hypot(dx, dy) || 1; a.huye = 1.4; a.fx = a.x + (dx / d) * 46; a.fy = a.y + (dy / d) * 28; } } }
       if (a.susto > 0) { a.susto -= dt; a.pose = "_duerme"; a.mueve = false; return true; }
       a.pose = !a.mueve && COME[a.tipo] && (a.guia?.bebe || Math.sin(a.fase * 0.7) > 0.45) ? "_come" : ""; return false; }
-    const andaAnimal = (a) => { if (enCiudad(a.x, a.y)) return false; const b = bioEn(mapa, Math.floor(a.x / T), Math.floor(a.y / T)); return b !== "agua" && b !== "hondo" && b !== "roca"; };
+    // 🚧 dónde no entran los animales sueltos: el cuartel, el campo de superhombres, el de doma, el cementerio, los corrales, la cueva y todo lo que sea
+    // edificio, casa o muro (creador, 23-12-2026: «los animales se meten en los campos de entrenamiento»). Un mapa por casillas: mirarlo no cuesta nada.
+    const VEDADO = new Uint8Array(MW * MH), veda = (cx, x0, x1, y0, y1) => { for (let y = Math.max(0, Math.floor(y0 / T)); y <= Math.min(MH - 1, Math.floor(y1 / T)); y++) for (let x = Math.floor((cx + x0) / T); x <= Math.floor((cx + x1) / T); x++) VEDADO[y * MW + envolver(x, MW)] = 1; };
+    for (const s of SOLIDOS) veda(s.cx, s.x0 - 3, s.x1 + 3, s.y0 - 1, s.y1 + 5);
+    if (CAMPO) veda(CAMPO.x, -CAMPO.an - 22, CAMPO.an + 22, CAMPO.y - CAMPO.al - 16, CAMPO.y + CAMPO.al + 24);
+    if (CAMPOS) veda(CAMPOS.x, -CAMPO_S.A - 34, CAMPO_S.A + 22, CAMPOS.y - CAMPO_S.B * 2 - 16, CAMPOS.y + 20);
+    if (DOMA) veda(DOMA.x, -CAMPO_D.A - 14, CAMPO_D.A + 14, DOMA.y + CAMPO_D.cy - CAMPO_D.B - 14, DOMA.y + 16);
+    if (hayCementerio()) veda(CEM.x, -66, 66, CEM.y - 48, CEM.y + 56); for (const v of Object.values(RUTA_M)) if (v?.corral) veda(v.corral.x, -46, 46, v.corral.y - 30, v.corral.y + 22);
+    const vedado = (x, y) => VEDADO[Math.max(0, Math.min(MH - 1, Math.floor(y / T))) * MW + envolver(Math.floor(x / T), MW)] === 1;
+    const viaVedada = (x0, y0, x1, y1) => { const dx = haciaX(x1, x0, PW), n = Math.ceil(Math.hypot(dx, y1 - y0) / 12) || 1; for (let k = 1; k <= n; k++) if (vedado(x0 + (dx * k) / n, y0 + ((y1 - y0) * k) / n)) return true; return false; };
+    { // quien había nacido dentro se va a la orilla más cercana de fuera, y su casa (y la de su manada) también
+      const fuera = (x, y) => { if (!vedado(x, y)) return [x, y]; for (let q = 1; q < 60; q++) for (let g = 0; g < 16; g++) { const a = (g / 16) * 6.283, X = envolver(x + Math.cos(a) * q * T, PW), Y = y + Math.sin(a) * q * T, b = bioEn(mapa, Math.floor(X / T), Math.floor(Y / T)); if (Y > 8 && Y < PH - 8 && !vedado(X, Y) && !enCiudad(X, Y) && b !== "agua" && b !== "hondo" && b !== "roca") return [X, Y]; } return [x, y]; };
+      const guiasV = new Set(); for (const a of fauna) { if (a.guia) guiasV.add(a.guia); if (a.vuela) continue; const [x, y] = fuera(a.x, a.y); if (x !== a.x || y !== a.y) { a.x = a.tx = x; a.y = a.ty = y; } a.casa = fuera(a.casa[0], a.casa[1]); }
+      for (const gd of guiasV) { [gd.x, gd.y] = fuera(gd.x, gd.y); [gd.tx, gd.ty] = [gd.x, gd.y]; gd.casa = fuera(gd.casa[0], gd.casa[1]); } }
+    const andaAnimal = (a) => { if (enCiudad(a.x, a.y) || vedado(a.x, a.y)) return false; const b = bioEn(mapa, Math.floor(a.x / T), Math.floor(a.y / T)); return b !== "agua" && b !== "hondo" && b !== "roca"; };
     // 🐕 los perros del Emperador: le guardan los lados, duermen a sus pies de noche, juegan a perseguirse, saludan a quien pasa y ladran si atacan.
     // Si él se mueve, van por donde ha ido él (su rastro), así no atraviesan nada. Nombres: estado.perros = ["…", "…"] (primero el sabueso).
     const NOM_P = Array.isArray(estado.perros) ? estado.perros : [], PERROS = EMP ? ["sabueso", "pastor"].map((raza, i) => ({ raza, i, l: i ? 1 : -1, nombre: String(NOM_P[i] || ""), x: envolver(EMP.x + (i ? 15 : -15), PW), y: EMP.y + 8, dir: i ? -1 : 1, pose: "sienta", t: 6 + i * 5, hace: "guarda", fase: i * 1.7, r: rngDe(semilla * 7 + i * 911) })) : [], RASTRO_E = [];
@@ -3156,7 +3170,7 @@
       }
       for (const gd of guias) { if (DUERMEN) continue;
         const dx = gd.tx - gd.x, dy = gd.ty - gd.y, d = Math.hypot(dx, dy);
-        if (d < 2) { gd.espera -= dt; if (gd.espera <= 0) { const a = rf() * Math.PI * 2, r2 = rf() * gd.radio; const nx = gd.casa[0] + Math.cos(a) * r2, ny = gd.casa[1] + Math.sin(a) * r2 * 0.6, b = bioEn(mapa, Math.floor(nx / T), Math.floor(ny / T)); if (b !== "agua" && b !== "hondo" && b !== "roca" && !enCiudad(nx, ny)) { gd.tx = nx; gd.ty = ny; gd.bebe = mapa.alto[Math.max(0, Math.min(MH - 1, Math.floor(ny / T))) * MW + envolver(Math.floor(nx / T), MW)] < 0.445; } gd.espera = (gd.bebe ? 10 : 5) + rf() * 10; } }
+        if (d < 2) { gd.espera -= dt; if (gd.espera <= 0) { const a = rf() * Math.PI * 2, r2 = rf() * gd.radio; const nx = gd.casa[0] + Math.cos(a) * r2, ny = gd.casa[1] + Math.sin(a) * r2 * 0.6, b = bioEn(mapa, Math.floor(nx / T), Math.floor(ny / T)); if (b !== "agua" && b !== "hondo" && b !== "roca" && !enCiudad(nx, ny) && !viaVedada(gd.x, gd.y, nx, ny)) { gd.tx = nx; gd.ty = ny; gd.bebe = mapa.alto[Math.max(0, Math.min(MH - 1, Math.floor(ny / T))) * MW + envolver(Math.floor(nx / T), MW)] < 0.445; } gd.espera = (gd.bebe ? 10 : 5) + rf() * 10; } }
         else { const v = Math.min(d, gd.vel * dt); gd.x += (dx / d) * v; gd.y += (dy / d) * v; }
       }
     }
@@ -4837,7 +4851,7 @@
         return LLEGADA;
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
-      PERROS, reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, doma: DOMA, cueva: CUEVA, incursion, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      PERROS, fauna, vedado, reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, doma: DOMA, cueva: CUEVA, incursion, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       campoSuper: CAMPOS, supers: SUPERS, entrenoSuper: () => (entrenoS() ? EJERCICIO_S()[0] : null),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       escena: () => escenaInv(), escenasInvasion: ESCENAS_INV, eventoVivo: (o) => { if (o && typeof o === "object") estado.evento_vivo = { ...(estado.evento_vivo || {}), ...o }; return estado.evento_vivo || null; }, // 🎬 la invasión por escenas: cuál toca y lo que elige el chat
