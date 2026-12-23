@@ -14,6 +14,7 @@
 .pl-ficha b { font-size: 15px; }
 .pl-ficha span { font-size: 13px; color: #d9d2ff; }
 .pl-ficha .pl-tag, .pl-fila .pl-tag { color: #2a1c00; font-size: 11px; }
+.pl-ficha .pl-tag { align-self: flex-start; }
 .pl-ficha small { font-size: 12px; color: #aaa3cc; }
 .pl-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #ffd23f; color: #2a1c00; font-size: 11px; font-weight: 700; }
 @media (max-width: 760px) { .pl-marco { height: calc(100dvh - 170px); border-radius: 12px; } .pl-mini { width: 150px; height: 71px; } .pl-ir { max-width: calc(100% - 175px); } .pl-ir .boton { font-size: 12px; } .pl-sel { max-width: 100%; min-width: 0; } }

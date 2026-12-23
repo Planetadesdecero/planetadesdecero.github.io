@@ -58,6 +58,8 @@
     cargar(el);
   }
 
+  // en la web hay una cabecera encima del mapa: la ficha no se mete debajo (y al seguir a alguien en el móvil, se le deja un poco más abajo)
+  const techoF = () => { const c = document.querySelector("header.cab"); return c ? Math.round(c.getBoundingClientRect().bottom) - 8 : 8; };
   async function cargar(el) {
     const yo = (cargar.n = (cargar.n || 0) + 1); // si la sección se pinta dos veces seguidas, solo monta la última carga
     try { datos = await App.api("/api/planeta"); if (yo !== cargar.n) return; }
@@ -138,7 +140,7 @@
       ficha.hidden = false;
       const r = cv.getBoundingClientRect(), fw = ficha.offsetWidth;
       ficha.style.left = `${Math.min(r.width - fw - 8, Math.max(8, mx / dpr - fw / 2))}px`;
-      ficha.style.top = `${Math.max(8, my / dpr - 16 * cam.z / dpr - ficha.offsetHeight - 6)}px`;
+      ficha.style.top = `${Math.max(techoF(), my / dpr - 16 * cam.z / dpr - ficha.offsetHeight - 6)}px`;
     };
 
     // la ficha de una cosa (vitrina, museo, cofre, casa, edificio), clavada en su sitio del mapa
@@ -146,7 +148,7 @@
     const mostrarCosa = () => { const c = cosaF; let dx = c.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; const mx = cv.width / 2 + dx * cam.z, my = cv.height / 2 + (c.y - cam.y) * cam.z;
       if (mx < 0 || my < 0 || mx > cv.width || my > cv.height) { cosaF = null; ficha.hidden = true; return; }
       ficha.innerHTML = `<b>${esc(c.titulo)}</b>${c.linea ? `<span>${esc(c.linea)}</span>` : ""}${c.texto ? `<small>${esc(c.texto)}</small>` : ""}`; ficha.hidden = false;
-      ficha.style.left = `${Math.min(cv.getBoundingClientRect().width - ficha.offsetWidth - 8, Math.max(8, mx / dpr - ficha.offsetWidth / 2))}px`; ficha.style.top = `${Math.max(8, my / dpr - ficha.offsetHeight - 8)}px`; };
+      ficha.style.left = `${Math.min(cv.getBoundingClientRect().width - ficha.offsetWidth - 8, Math.max(8, mx / dpr - ficha.offsetWidth / 2))}px`; ficha.style.top = `${Math.max(techoF(), my / dpr - ficha.offsetHeight - 8)}px`; };
 
     // arrastrar, pellizcar y rueda
     const punteros = new Map(); let arr = null, pellizco = null, movido = 0, raton = null;
@@ -324,7 +326,7 @@
       if (ahora - ultimo < 30 && ahora - toque > 700 && zObjetivo == null) { raf = requestAnimationFrame(bucle); return; }
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
       motor.paso(dt); zoomSuave(dt);
-      if (seguir) { let dx = seguir.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; cam.x += dx * Math.min(1, dt * 4); cam.y += (seguir.y - cam.y) * Math.min(1, dt * 4); }
+      if (seguir) { let dx = seguir.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; cam.x += dx * Math.min(1, dt * 4); cam.y += (seguir.y - (fijado && techoF() > 8 && cv.width / dpr < 760 ? 52 * dpr / cam.z : 0) - cam.y) * Math.min(1, dt * 4); }
       if (epoca) { try { pintarEpoca(g, cv.width, cv.height, dt); } catch { epoca = null; } if ((mini_t += dt) > 0.15) { mini_t = 0; pintarMini(); } raf = requestAnimationFrame(bucle); return; }
       motor.dibujar(g, cam, cv.width, cv.height);
       if (SEC) niebla(g, cv.width, cv.height, ahora / 1000);
