@@ -3187,8 +3187,17 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/DhRE7GaiV-i/",
-  "youtube": "https://www.youtube.com/shorts/459Q4ZtlbY0"
+  "instagram": "https://www.instagram.com/reel/DhTptN9Dtoh/"
+ },
+ "votacion": {
+  "dia": 4,
+  "opciones": [
+   "Mina de hierro",
+   "Oasis Esmeralda"
+  ],
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/DhTptN9Dtoh/"
+  }
  },
  "nave": "2026-12-23T22:00:00.000Z"
 }
