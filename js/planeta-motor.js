@@ -2305,13 +2305,49 @@
       const P0 = LUGARES.palacio, fila = [envolver(P0.x + (i % 2 ? 5 : -6), PW), P0.y + 38 + (i >> 1) * 11]; p.incu = true; p.oculto = false; p.instru = false; p.job = null; p.carga = null;
       if (I.fase === "reune") { if (reloj < 0.5) { p.x = fila[0]; p.y = fila[1]; } ponte(p, fila[0], fila[1], "se prepara para la incursión", "🔦", "incu"); return p.estado !== "anda"; }
       const en = (x, y, ...q) => { if (reloj < 0.5) { p.x = envolver(x, PW); p.y = y; } ponte(p, x, y, ...q); return p.estado !== "anda"; }; // al abrir la web a mitad, ya están en su sitio
-      const s = (I.h - (I.fase === "ida" ? 13.75 : 15.75)) * 3600 * 8 - i * 10, ida = I.fase === "ida"; p.trofeo = !ida && i === 0 && I.h < 15.85;
+      const s = (I.h - (I.fase === "ida" ? 13.75 : 15.75)) * 3600 * 8 - i * 10, ida = I.fase === "ida"; p.trofeo = !ida && i === 0 && I.h < 15.85 - 24 / 3600;
       if (s < I.largo) { if (!ida && s <= 0) { p.oculto = i < 3; if (i < 3) { p.x = CUEVA.x; p.y = CUEVA.y; } return true; } const [x, y, d] = enLinea(ida ? I.via : I.viaR, Math.max(0, s)); sigue(p, x, y); p.dir = d; p.estado = "anda"; p.ruta = null; p.va = null; p.clave = "incuva"; p.tarea = ida ? "va de incursión a la cueva" : p.trofeo ? `trae ${I.pieza[1]} para el Emperador` : "vuelve de la cueva"; p.icono = ida ? "🔦" : "🎁"; p.espera = 2; return true; }
       if (!ida) { return en(fila[0], fila[1], I.h < 15.85 ? "entrega el tesoro al Emperador" : "celebra la incursión", I.h < 15.85 ? "🎁" : "🎉", "incuf"); }
       if (i < 3) { p.oculto = true; p.x = CUEVA.x; p.y = CUEVA.y; p.estado = "tarea"; p.tarea = "explora la cueva"; p.icono = "🔦"; p.espera = 2; p.ruta = null; return true; }
       { const ya = en(envolver(CUEVA.x + (i === 3 ? -20 : 20), PW), CUEVA.y + 13, "vigila la boca de la cueva", "👀", "incub"); if (ya) p.dir = i === 3 ? 1 : -1; return ya; }
     }
-    let segEq = 0, equipoYa = equipoEmp(estado); const equipa = () => { const n = equipoEmp(estado); if (EMP) EMP.rol = n ? `Líder del planeta · equipo ${n} de ${PIEZAS_EMP.length}: ${PIEZAS_EMP[n - 1][1]}` : "Líder del planeta"; if (n > equipoYa && EMP) { EMP.brilla = reloj; EMP.dice = `¡${PIEZAS_EMP[n - 1][1]}! Me queda perfecto`; EMP.hasta = reloj + 7; EMP.charla = 14; } equipoYa = n; }; equipa();
+    // ── ✨ la ceremonia: 24 s antes de las 15:51 se abre el cofre, la pieza sube girando, el Emperador se eleva y, a la hora en punto, ¡zas! ──
+    // Va con el reloj de verdad: quien esté mirando ve lo mismo en el mismo segundo.
+    const COL_PIEZA = { nucleo: "#ff8a3a", guante: "#ffc84a", hombreras: "#ff5ac0", visor: "#ff3a4a", botas: "#5fd8ff", capa: "#a88aff", cetro: "#ffe040", corona: "#fff0a0", alas: "#ff5a3a" };
+    const ceremonia = () => { if (hora != null || !EMP) return null; const I = incursion(); if (I?.fase !== "vuelta") return null; const s = (horaDe() - 15.85) * 3600; return s > -24 && s < 15 ? { s, pieza: I.pieza, col: COL_PIEZA[I.pieza[0]] || "#ffb060" } : null; };
+    const suave = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, elevado = () => { const C = ceremonia(); return C ? 13 * suave((C.s + 13) / 9) * (1 - suave((C.s - 7) / 5)) : 0; };
+    function pintaCeremonia(ctx, pant, W, H, z, t) {
+      const C = ceremonia(); if (!C || z < 0.8) return; const { s, col } = C, [ex, ey] = pant(EMP.x, EMP.y), cx = ex, cy = ey + 13 * z; if (ex < -W * 0.5 || ex > W * 1.5 || ey < -H * 0.5 || ey > H * 1.5) return;
+      const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(a), Math.round(b), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }, H0 = (x, y, q, c, al) => { ctx.globalAlpha = Math.max(0, Math.min(1, al)); ctx.drawImage(halo(c), x - q, y - q, q * 2, q * 2); };
+      const pecho = ey - (15 + elevado()) * z, oscuro = suave((s + 22) / 8) * (1 - suave((s - 6) / 6)); ctx.save();
+      { const G = ctx.createRadialGradient(ex, pecho, 26 * z, ex, pecho, 130 * z); G.addColorStop(0, "rgba(8,3,20,0)"); G.addColorStop(1, `rgba(8,3,20,${0.72 * oscuro})`); ctx.fillStyle = G; ctx.fillRect(0, 0, W, H); } // el mundo se apaga alrededor
+      // el círculo de runas, bajo sus pies
+      ctx.globalCompositeOperation = "lighter"; const ru = suave((s + 18) / 6) * (1 - suave((s - 8) / 5)); if (ru > 0) for (const [rr, n, v] of [[26, 26, 0.5], [20, 18, -0.8]]) for (let k = 0; k < n; k++) { const a = k / n * 6.283 + t * v; ctx.globalAlpha = ru * (0.45 + 0.45 * Math.sin(t * 5 + k * 1.9)); R(ex + Math.cos(a) * rr * z, ey + Math.sin(a) * rr * 0.4 * z, z * (k % 3 ? 1.1 : 2), z * (k % 3 ? 1.1 : 2), k % 4 ? col : "#ffffff"); }
+      // columna de luz
+      const co = suave((s + 11) / 9) * (1 - suave((s - 2) / 6)); if (co > 0) for (let k = 0; k < 7; k++) { const a = (k - 3) * 4.6 * z, w = (5 - Math.abs(k - 3)) * 1.2 * z; const G = ctx.createLinearGradient(0, ey - 150 * z, 0, ey); G.addColorStop(0, "rgba(255,255,255,0)"); G.addColorStop(1, col); ctx.globalAlpha = co * (0.13 + 0.07 * Math.sin(t * 7 + k * 2)); ctx.fillStyle = G; ctx.fillRect(ex + a - w / 2, ey - 150 * z, w, 150 * z); }
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1 - suave((s - 9) / 4);
+      // el cofre, que tiembla y se abre
+      const ab = suave((s + 19) / 1.4), tb = s < -19 ? Math.round(Math.sin(t * 38)) * 0.5 * z : 0, X = cx + tb, q = (a, b, w, h, c) => R(X + a * z, cy + b * z, w * z, h * z, c);
+      q(-7, 0, 15, 1.4, "rgba(10,6,24,.4)"); q(-6.6, -7.6, 13.2, 8, "#160f22"); q(-6, -7, 12, 6.8, "#8a5a2b"); q(-6, -7, 3, 6.8, "#b07a42"); q(3.6, -7, 2.4, 6.8, "#5e3a1c"); q(-6, -4, 12, 1, "#ffd23f"); q(-1, -5, 2, 2.6, "#fff0a0");
+      { const y0 = -7 - ab * 6; q(-6.6, y0 - 4.6, 13.2, 5 - ab * 1.6, "#160f22"); q(-6, y0 - 4, 12, 3.8 - ab * 1.6, "#a8703a"); q(-6, y0 - 4, 12, 1, "#dca868"); q(-1, y0 - 4, 2, 3.8 - ab * 1.6, "#ffd23f"); if (ab > 0.3) q(-5.4, -7.6, 10.8, 1.4, "#fff6d0"); }
+      ctx.globalCompositeOperation = "lighter"; if (ab > 0) { H0(cx, cy - 9 * z, (12 + Math.sin(t * 9) * 1.5) * z, col, ab * 0.8 * (1 - suave((s - 1) / 4))); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * 0.32 + Math.sin(t + k) * 0.06; ctx.save(); ctx.translate(cx, cy - 8 * z); ctx.rotate(a + Math.PI / 2); ctx.globalAlpha = 0.16 * ab * (1 - suave(s / 3)); ctx.fillStyle = "#fff0c0"; ctx.fillRect(-1.6 * z, -40 * z, 3.2 * z, 40 * z); ctx.restore(); } }
+      // la pieza: sale, da tres vueltas a su alrededor y entra en el pecho
+      if (s > -18 && s < 0) { const pos = (v) => { if (v < 0.24) { const u = suave(v / 0.24); return [cx, cy - (8 + 34 * u) * z]; } const u = (v - 0.24) / 0.76, rr = 30 * (1 - suave((u - 0.62) / 0.38)) * z, a = u * u * 6.283 * 4 + Math.PI / 2; return [ex + Math.cos(a) * rr * suave(u * 6), (cy - 42 * z) * (1 - suave(u * 3)) + (pecho + Math.sin(a) * rr * 0.45) * suave(u * 3)]; }, v = (s + 18) / 18;
+        for (let k = 14; k >= 0; k--) { const [x, y] = pos(Math.max(0, v - k * 0.0065)), g = (3.2 - k * 0.17) * z; ctx.globalAlpha = 0.75 - k * 0.045; R(x - g / 2, y - g / 2, g, g, k ? col : "#ffffff"); } const [x, y] = pos(v); H0(x, y, (11 + Math.sin(t * 12) * 2) * z, col, 1); H0(x, y, 5 * z, "#ffffff", 1); }
+      // motas que acuden a su pecho antes del golpe
+      if (s > -9 && s < 0) for (let k = 0; k < 26; k++) { const u = (t * 0.7 + k * 0.137) % 1, a = k * 2.4, d = (1 - u) * 52 * z; ctx.globalAlpha = u * suave((s + 9) / 5); R(ex + Math.cos(a) * d, pecho + Math.sin(a) * d * 0.8, z * 1.2, z * 1.2, k % 3 ? col : "#ffffff"); }
+      if (s >= 0) { // ¡zas!: fogonazo, tres ondas, rayos y lluvia de chispas
+        ctx.globalAlpha = Math.max(0, 1 - s / 0.9) * 0.95; ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+        for (let k = 0; k < 3; k++) { const u = (s - k * 0.28) / 1.9; if (u <= 0 || u >= 1) continue; ctx.globalAlpha = (1 - u) * 0.9; ctx.strokeStyle = k % 2 ? "#ffffff" : col; ctx.lineWidth = (7 * (1 - u) + 1) * z; ctx.beginPath(); ctx.ellipse(ex, pecho + 4 * z, 150 * z * Math.sqrt(u), 90 * z * Math.sqrt(u), 0, 0, 7); ctx.stroke(); }
+        const ra = 1 - suave((s - 1) / 6); if (ra > 0) for (let k = 0; k < 12; k++) { ctx.save(); ctx.translate(ex, pecho); ctx.rotate(k / 12 * 6.283 + t * 0.35); const GR = ctx.createLinearGradient(0, 0, 130 * z, 0); GR.addColorStop(0, k % 2 ? "#ffffff" : col); GR.addColorStop(1, "rgba(0,0,0,0)"); ctx.globalAlpha = ra * 0.42; ctx.fillStyle = GR; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(130 * z, -10 * z); ctx.lineTo(130 * z, 10 * z); ctx.fill(); ctx.restore(); }
+        H0(ex, pecho, (30 + 8 * Math.sin(t * 6)) * z, col, ra * 0.9);
+        for (let k = 0; k < 70; k++) { const a = hash3(k, 1, 601, 5) * 6.283, v0 = 20 + hash3(k, 2, 601, 5) * 52, u = s / (2.2 + hash3(k, 3, 601, 5) * 3.4); if (u >= 1) continue; const d = v0 * (1 - (1 - u) ** 2.4) * z; ctx.globalAlpha = 1 - u * u; const w = (k % 4 ? 1.2 : 2) * z; R(ex + Math.cos(a) * d, pecho + Math.sin(a) * d * 0.75 + u * u * 34 * z, w, w, ["#ffffff", "#ffe066", col][k % 3]); } }
+      ctx.globalCompositeOperation = "source-over";
+      if (s > 0.8 && s < 12) { // el rótulo
+        const a = suave((s - 0.8) / 0.5) * (1 - suave((s - 10) / 1.6)), n = Math.round(Math.min(W / 13, Math.max(20, 9 * z)) * (1 + 0.5 * (1 - suave((s - 0.8) / 0.45)))); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.lineJoin = "round"; const yy = Math.max(n * 2.6, pecho - 40 * z); ctx.font = `900 ${n}px sans-serif`; ctx.lineWidth = n * 0.22; ctx.strokeStyle = "#160810"; const txt = C.pieza[1].toUpperCase(); ctx.strokeText(txt, ex, yy); ctx.fillStyle = "#ffd23f"; ctx.fillText(txt, ex, yy); ctx.font = `700 ${Math.round(n * 0.45)}px sans-serif`; ctx.lineWidth = n * 0.14; const t2 = `Pieza ${equipoEmp(estado)} de ${PIEZAS_EMP.length} del Emperador`; ctx.strokeText(t2, ex, yy + n * 0.72); ctx.fillStyle = "#ffffff"; ctx.fillText(t2, ex, yy + n * 0.72); }
+      ctx.restore();
+    }
+    let segEq = 0, equipoYa = equipoEmp(estado); const equipa = () => { const n = equipoEmp(estado); if (EMP) EMP.rol = n ? `Líder del planeta · equipo ${n} de ${PIEZAS_EMP.length}: ${PIEZAS_EMP[n - 1][1]}` : "Líder del planeta"; if (n > equipoYa && EMP) { EMP.brilla = reloj; EMP.dice = null; EMP.charla = 26; DICHOS.push([reloj + 11, EMP, "Me queda perfecto"], [reloj + 14, EMP, "¿Mañana qué me traéis?"]); const I = incursion(); (I?.van || []).forEach((p, i) => { p.charla = 18; DICHOS.push([reloj + 2.5 + i * 0.7, p, ["¡Ooooh!", "¡Larga vida!", "¡Cómo brilla!", "Yo quería uno", "¡Qué pasada!"][i % 5]]); }); } equipoYa = n; }; equipa();
     function rotuloCueva(ctx, pant, W, H, z, t) { if (!CUEVA || z < 1) return; const [x, y] = pant(CUEVA.x, CUEVA.y); if (x < -90 * z || x > W + 90 * z || y < -40 * z || y > H + 90 * z) return; const I = incursion(), dentro = I?.fase === "ida" && I.h > 13.8;
       if (dentro) { ctx.save(); ctx.globalCompositeOperation = "lighter"; const f = Math.max(0, Math.sin(t * 5.3) * Math.sin(t * 2.1)); ctx.globalAlpha = 0.25 + 0.6 * f; const q = 17 * z; ctx.drawImage(halo(Math.floor(t / 3) % 2 ? "#ff9a3a" : "#5fe8ff"), x - q, y - 12 * z - q, q * 2, q * 2); ctx.restore(); } // fogonazos dentro
       if (z >= 1.3) cartel(ctx, x, y - 66 * z, dentro ? `🔦 Incursión · ${Math.floor(I.u * 100)} %` : "🕳️ Cueva perdida", z, dentro ? I.u : null, "#7af0ff"); }
@@ -2570,7 +2606,7 @@
       reloj += dt;
       pasoFauna(dt);
       for (let i = DICHOS.length - 1; i >= 0; i--) { const [t, q, txt] = DICHOS[i]; if (reloj >= t) { q.dice = txt; q.hasta = reloj + 2.7; DICHOS.splice(i, 1); } }
-      if ((segEq += dt) > 1) { segEq = 0; equipa(); }
+      if ((segEq += dt) > (ceremonia() ? 0.05 : 1)) { segEq = 0; equipa(); }
       DTP = dt; const CAE = caidos(); mueveMercaderes(dt);
       for (const p of gente) {
         if (p.sale != null) { // llega en la nave: escondido dentro hasta su momento; luego baja y se aleja unos pasos
@@ -2923,7 +2959,7 @@
         ctx.drawImage(postura(p, 0, 1), Math.round(-(4 + PAD_X) * z), Math.round(-(12 + PAD_Y) * z), Math.round(SW * z), Math.round(SH * z)); ctx.restore();
         ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(sx + (p.dir || 1) * 7 * z - 1.5 * z), Math.round(sy - 4 * z), Math.round(3 * z), Math.round(2 * z)); return;
       }
-      if (p.id === "emperador" && !p.diseno) { const n = equipoEmp(estado), S = spriteEmperador(NIVEL_PUEBLO, n, Math.floor(reloj * (p.estado === "anda" ? 5 : 1.6)) % 2), q = z * TAM_EMP[NIVEL_PUEBLO], vuela = n > 4 ? (2.2 + Math.sin(reloj * 1.7) * 0.8) * z : Math.abs(p.estado === "anda" ? Math.sin(p.fase * 6) * 0.7 * z : 0);
+      if (p.id === "emperador" && !p.diseno) { const n = equipoEmp(estado), S = spriteEmperador(NIVEL_PUEBLO, n, Math.floor(reloj * (p.estado === "anda" ? 5 : 1.6)) % 2), q = z * TAM_EMP[NIVEL_PUEBLO], vuela = (n > 4 ? (2.2 + Math.sin(reloj * 1.7) * 0.8) * z : Math.abs(p.estado === "anda" ? Math.sin(p.fase * 6) * 0.7 * z : 0)) + elevado() * z;
         const u = p.brilla != null ? 1 - (reloj - p.brilla) / 5 : 0, aura = n * 0.03 + Math.max(0, u) * 0.8; if (aura > 0) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, aura + 0.04 * Math.sin(reloj * 2)); const w = (20 + Math.max(0, u) * 26) * z; ctx.drawImage(halo("#ff6a4a"), sx - w, sy - 12 * z - w, w * 2, w * 2); if (u > 0) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, d = (1 - u) * 34 * z; ctx.fillStyle = k % 2 ? "#ffffff" : "#ffe066"; ctx.fillRect(sx + Math.cos(a) * d, sy - 12 * z + Math.sin(a) * d, z * 1.4 * u + 1, z * 1.4 * u + 1); } ctx.restore(); }
         ctx.fillStyle = "rgba(10,6,24,.32)"; ctx.fillRect(Math.round(sx - 36 * q), Math.round(sy - z * 0.4), Math.round(72 * q), Math.ceil(1.8 * z)); // sombra a su medida
         ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - vuela)); if ((p.dir || 1) < 0) ctx.scale(-1, 1); ctx.drawImage(S.cv, Math.round(-S.ax * q), Math.round(-(S.ay - 1) * q), Math.round(S.cv.width * q), Math.round(S.cv.height * q)); ctx.restore(); return; }
@@ -3763,7 +3799,7 @@
         if (!(p.tarea === "duerme" && p.estado === "tarea")) { ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); }
         sprite(ctx, p, x, y, zp);
       }
-      TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF); rotuloCueva(ctx, pant, W, H, z, t);
+      TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF); rotuloCueva(ctx, pant, W, H, z, t); pintaCeremonia(ctx, pant, W, H, zp, t);
       if (zp >= 0.9 && TAPAN.length) for (const [p, x, y] of vis) { // quien está delante de algo que se acaba de pintar, otra vez encima
         if (!TAPAN.some((r2) => y >= r2.yb - 0.5 * zp && y - 16 * zp < r2.yb && Math.abs(x - r2.x) < r2.w / 2 + 5 * zp && y - 14 * zp < r2.yb && y > r2.yb - r2.h - 30 * zp)) continue;
         ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); sprite(ctx, p, x, y, zp); }
@@ -3812,7 +3848,8 @@
       // iconos de lo que hacen, bocadillos y nombres de los lugares
       ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : p.id === "emperador" && !p.diseno ? 72 * TAM_EMP[NIVEL_PUEBLO] + 3 : p.trofeo ? 23 : 15.5 * Math.max(1, (p.escala || 1) * 0.94) + (p.vuelo || 0) * 3); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - (techo(p) + 0.5) * zp); }
-      if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.raza || p.id === "emperador" ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
+      const CEREM = ceremonia(), callan = CEREM && CEREM.s < 11; // en la ceremonia solo se oye a los del cortejo y al Emperador
+      if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta && (!callan || (CEREM.s > 0 && (p.incu || p === EMP)))) bocadillo(ctx, x, y - (p.raza || p.id === "emperador" ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
       // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
       if (zp >= 3.4 && !cam.sinNombres) {
         const fsN = Math.round(Math.max(12, Math.min(18, 1.6 * zp + W / 160)) * LETRA); ctx.font = `700 ${fsN}px sans-serif`; ctx.lineJoin = "round";
@@ -3841,7 +3878,7 @@
         const s2 = Math.max(2.5, zp * 1.1), yy = y - 15 * zp; ctx.save(); ctx.translate(x, yy); ctx.rotate(Math.PI / 4);
         ctx.fillStyle = "#120c20"; ctx.fillRect(-s2 - 1, -s2 - 1, 2 * s2 + 2, 2 * s2 + 2); ctx.fillStyle = RANGO_COL[p.rango]; ctx.fillRect(-s2, -s2, 2 * s2, 2 * s2); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(-s2, -s2, s2, s2 * 0.6); ctx.restore();
       }
-      for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp)) * LETRA}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - (techo(p) + 1) * zp); }
+      for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !callan && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp)) * LETRA}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - (techo(p) + 1) * zp); }
       if (z <= 3 && !SIN) for (const L of LUGARES_T) {
         if (L.id === "aliens" && hora != null && (estado.dia || 1) < 5) continue; // en los vídeos, la base alien no se nombra hasta que el misterio se desvela (día 5)
         const [x, y] = pant(L.tx * T, L.ty * T - (L.id === "palacio" ? [70, 70, 108, 106, 146, 160][NIVEL_PUEBLO] : 40)); if (x < -150 || x > W + 150 || y < -40 || y > H + 40) continue;
