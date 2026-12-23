@@ -1416,50 +1416,48 @@
   // sumando el equipo que le traen de la cueva, una pieza al día desde el 23-12. Con dibujo propio, al doble de detalle que los vecinos.
   const PIEZAS_EMP = [["nucleo", "Núcleo estelar", "Late solo. Nadie sabe quién lo dejó en la cueva."], ["guante", "Guantelete de titán", "Es de la mano izquierda. ¿Dónde estará el titán?"], ["hombreras", "Hombreras de plasma", "Calientan bastante en invierno."], ["visor", "Visor del vacío", "Ve a los aliens antes que ellos a él."], ["botas", "Botas de gravedad", "Ya no pisa el suelo. Dice que está sucio."], ["capa", "Capa de luz", "Se lava sola."], ["cetro", "Cetro del rayo", "No tocar. En serio."], ["corona", "Corona de estrellas", "Flota. Él hace como si nada."], ["alas", "Alas de energía", "Justo a tiempo para la invasión."]];
   const equipoEmp = (estado) => { if (estado.equipo != null) return Math.max(0, Math.min(PIEZAS_EMP.length, estado.equipo)); const d = new Date(), dias = Math.round((Date.parse(d.toLocaleDateString("sv") + "T12:00Z") - Date.parse("2026-12-23T12:00Z")) / 864e5); return Math.max(0, Math.min(PIEZAS_EMP.length, dias + (d.getHours() + d.getMinutes() / 60 >= 15.85 ? 1 : 0))); };
-  const TAM_EMP = [0.44, 0.44, 0.46, 0.55, 0.62, 0.7], SPR_E = {};
+  // Modelo elegido por el creador entre cinco (23-12-2026): «como el 2 pero con los rojos». Señor de manto carmesí, capucha con cuernos,
+  // pieles, cristales que flotan y un orbe en cada mano. Ancho e imponente; crece y suma detalles en cada época.
+  const TAM_EMP = [0.34, 0.34, 0.38, 0.43, 0.48, 0.54], SPR_E = {};
   function spriteEmperador(nivel, n, f = 0) {
     const cl = nivel + "|" + n + "|" + f; if (SPR_E[cl]) return SPR_E[cl]; const hay = (k) => PIEZAS_EMP.findIndex((q) => q[0] === k) < n;
-    const N = Math.max(2, nivel), ORO = ["#d8a830", "#ffe890", "#94681a"], NEG = "#140e22";
-    const [ARM, TELA, LUZ, CAPA] = { 2: [["#4a4068", "#7a6ca4", "#2a2242"], ["#6a2fa0", "#9a5ad8", "#42186c"], "#ff5a6a", ["#b8283e", "#e85a68", "#74142a"]], // manto y yelmo
-      3: [["#8a7a78", "#c8b8ac", "#4e4248"], ["#5c2a92", "#8a50c8", "#38145e"], "#ffb03a", ["#a82438", "#dc5060", "#661226"]], // coraza de acero y vapor
-      4: [["#2a2c44", "#565c8a", "#161728"], ["#3a1a5e", "#6a38a0", "#220c3c"], "#3fe8ff", ["#6a1a7a", "#c03fd0", "#3a0a4a"]], // neón
-      5: [["#d8dcf0", "#ffffff", "#8a90b4"], ["#24307a", "#4a62c8", "#141c4e"], "#7af0ff", ["#1e2668", "#4a5cc0", "#0e1238"]] }[N]; // imperio espacial
-    return (SPR_E[cl] = pixelSprite(48, 54, (R0) => { const R = (x, y, w, h, c) => R0(x + 6, y + 4, w, h, c), g = (x, y, w, h, c) => R(x, y, w, h, "!" + c);
-      const B = (x, y, w, h, [c, l, d]) => { R(x, y, w, h, c); R(x, y, Math.max(1, Math.round(w * 0.25)), h, l); R(x + w - Math.max(1, Math.round(w * 0.3)), y, Math.max(1, Math.round(w * 0.3)), h, d); if (h > 2) { R(x + 1, y, w - 2, 1, l); R(x + 1, y + h - 1, w - 1, 1, d); } };
-      if (hay("alas")) for (let k = 0; k < 5; k++) for (let i = 0; i < 13 - k; i++) { const yy = 18 + k * 4 - Math.round(i * (1.1 - k * 0.32)) + (f && i > 6 ? 1 : 0); g(9 - i, yy, 1, 2, i % 4 === 3 ? "#ffffff" : k % 2 ? "#5fd0ff" : "#a88aff"); if (k < 4) g(27 + i, yy, 1, 2, i % 4 === 3 ? "#ffffff" : k % 2 ? "#3f9ae0" : "#7a5ae0"); }
-      // la capa, detrás, con pliegues; la de luz lleva vetas que corren
-      for (let y = 22; y < 47; y++) { const u = (y - 22) / 25, x0 = Math.round(9 - u * 7 - (f ? u * 1.5 : 0)), x1 = 14; for (let x = x0; x < x1; x++) { const q = (x * 2 + (y >> 2)) % 7, c = hay("capa") ? ["#5a3ae0", "#8a6aff", "#3a1fa0", "#5fe0ff", "#7a50f0", "#4a2cc8", "#a88aff"][(x + y + f * 3) % 7] : q < 2 ? CAPA[2] : q === 4 ? CAPA[1] : CAPA[0]; hay("capa") ? g(x, y, 1, 1, c) : R(x, y, 1, 1, c); } R(x0, y, 1, 1, hay("capa") ? "!#dff6ff" : ORO[0]); }
-      R(Math.round(1 - (f ? 1 : 0)), 46, 13, 2, hay("capa") ? "!#dff6ff" : ORO[0]);
-      if (N === 3) for (const x of [9, 12]) { B(x, 13, 2, 10, ["#a8683a", "#e0a068", "#643a1e"]); R(x, 12, 2, 1, "#2a1a14"); } // tubos de vapor a la espalda
-      // piernas, botas y faldón
-      B(12, 42, 5, 6, ARM); B(19, 42, 5, 6, ARM); if (hay("botas")) { for (const x of [11, 18]) { B(x, 43, 7, 5, ["#c8d0e4", "#ffffff", "#7a84a4"]); g(x, 45, 7, 1, "#5fe8ff"); g(x + 1, 48, 5, 1, "#dffcff"); g(x + 2, 49, 3, f ? 1 : 2, "#5fc8ff"); } } else { B(11, 46, 6, 3, ARM); B(19, 46, 6, 3, ARM); R(11, 46, 6, 1, ORO[0]); R(19, 46, 6, 1, ORO[0]); }
-      for (let y = 33; y < 46; y++) { const a = Math.round((y - 33) * 0.28), x0 = 11 - a, w = 14 + a * 2; for (let i = 0; i < w; i++) R(x0 + i, y, 1, 1, i < 3 ? TELA[1] : i > w - 4 ? TELA[2] : (i + (y >> 3)) % 5 === 0 ? TELA[2] : TELA[0]); } R(7, 45, 22, 1, ORO[2]); R(7, 44, 22, 1, ORO[0]); R(8, 44, 7, 1, ORO[1]);
-      B(16, 33, 5, 12, ORO); R(17, 35, 3, 8, TELA[2]); for (let y = 36; y < 43; y += 3) R(18, y, 1, 2, ORO[1]); // estola bordada
-      if (N >= 3) { B(9, 33, 5, 7, ARM); B(23, 33, 5, 7, ARM); R(9, 36, 5, 1, ORO[0]); R(23, 36, 5, 1, ORO[0]); } // escarcelas
-      // coraza
-      B(10, 21, 16, 12, ARM); R(11, 26, 14, 1, ARM[2]); R(12, 30, 12, 1, ARM[2]); R(17, 22, 2, 8, ARM[2]); R(11, 22, 5, 1, ARM[1]); R(10, 32, 16, 2, ORO[2]); R(10, 32, 16, 1, ORO[0]); B(16, 31, 5, 4, ORO); R(18, 32, 1, 1, "#ff4a5a");
-      if (N === 2) { R(10, 21, 16, 5, "#f0ebe0"); for (const [x, y] of [[11, 23], [14, 22], [17, 24], [20, 22], [23, 24], [13, 25], [22, 21]]) R(x, y, 1, 2, NEG); R(10, 25, 16, 1, "#c4bcae"); }
-      if (N === 3) { for (const [x, y] of [[11, 23], [24, 23], [11, 29], [24, 29]]) R(x, y, 1, 1, ORO[1]); B(21, 34, 5, 5, ORO); R(23, 36, 1, 1, NEG); R(22, 33, 1, 1, ORO[0]); R(24, 39, 1, 1, ORO[0]); R(26, 36, 1, 1, ORO[0]); } // remaches y engranaje
-      if (N >= 4) { const L2 = N === 4 ? "#ff4fc0" : "#ffd86a"; g(11, 24, 1, 6, LUZ); g(24, 24, 1, 6, L2); g(12, 30, 4, 1, LUZ); g(20, 30, 4, 1, L2); g(9, 37, 4, 1, LUZ); g(24, 37, 4, 1, L2); }
-      if (hay("nucleo")) { g(15, 23, 6, 6, "#1f6a8a"); g(16, 22, 4, 8, "#3fc8f0"); g(14, 24, 8, 4, "#3fc8f0"); g(16, 24, 4, 4, "#c8fbff"); g(17, 25, 2, 2, "#ffffff"); R(14, 22, 1, 1, ORO[1]); R(21, 22, 1, 1, ORO[1]); R(14, 29, 1, 1, ORO[1]); R(21, 29, 1, 1, ORO[2]); } else { B(16, 24, 4, 4, ORO); R(17, 25, 2, 2, "#ff4a5a"); R(17, 25, 1, 1, "#ffb0b8"); }
-      // brazos
-      B(6, 24, 4, 9, N >= 3 ? ARM : TELA); B(26, 24, 4, 7, N >= 3 ? ARM : TELA); R(6, 31, 4, 1, ORO[0]); B(27, 29, 5, 4, ARM); R(27, 29, 5, 1, ORO[0]);
-      if (hay("guante")) { B(3, 28, 7, 9, ["#c88a2a", "#ffd87a", "#7a4a12"]); R(3, 31, 7, 1, "#5a340c"); g(5, 33, 3, 2, "#7affc8"); for (const x of [3, 5, 7]) B(x, 36, 2, 3, ["#c88a2a", "#ffd87a", "#7a4a12"]); } else B(6, 32, 4, 3, ARM);
-      // hombreras
-      if (hay("hombreras")) { for (const [x, c] of [[2, "#ff7ad8"], [24, "#ff5ac0"]]) { B(x, 18, 10, 6, ["#e4e8f4", "#ffffff", "#8a92ac"]); g(x + 1, 21, 8, 1, c); g(x + 2, 16 + (f ? 0 : 1), 1, 2, c); g(x + 5, 15 - (f ? 1 : 0), 1, 3, "#ffd0f4"); g(x + 7, 16, 1, 2, c); R(x, 23, 10, 1, ORO[0]); } } else { const w = N >= 3 ? 8 : 6; B(10 - w + 1, 20, w, 5, N >= 3 ? ARM : ORO); B(25, 20, w, 5, N >= 3 ? ARM : ORO); R(10 - w + 1, 24, w, 1, ORO[0]); R(25, 24, w, 1, ORO[0]); if (N === 5) { g(4, 22, 5, 1, LUZ); g(26, 22, 5, 1, LUZ); } }
-      // yelmo: cuello, cara en sombra y ojos que brillan
-      B(13, 19, 10, 3, ORO); B(11, 8, 14, 12, ARM); R(12, 7, 12, 1, ARM[1]); R(13, 11, 12, 6, NEG); R(13, 17, 11, 1, ARM[2]); R(17, 17, 1, 2, NEG); R(20, 17, 1, 2, NEG); R(11, 10, 14, 1, ORO[0]); R(11, 10, 5, 1, ORO[1]);
-      if (hay("visor")) { g(13, 12, 12, 4, "#6a1fd0"); g(13, 13, 12, 2, "#c08aff"); g(14 + f * 3, 13, 5, 1, "#ffffff"); R(12, 12, 1, 4, ORO[0]); } else { g(16, 13, 3, 2, LUZ); g(21, 13, 3, 2, LUZ); g(17, 13, 1, 1, "#ffffff"); g(22, 13, 1, 1, "#ffffff"); }
-      if (N >= 3) { R(11, 14, 1, 4, ORO[2]); B(9, 12, 2, 5, N === 3 ? ["#a8683a", "#e0a068", "#643a1e"] : ARM); if (N >= 4) g(9, 13, 1, 3, LUZ); }
-      // corona, cada vez más alta
-      const h = [0, 0, 5, 6, 6, 7][N]; B(11, 5, 14, 3, ORO); for (const [x, k] of [[11, 0.6], [14, 0.4], [17, 1], [21, 0.4], [24, 0.6]]) { const hh = Math.max(2, Math.round(h * k)); R(x, 5 - hh, x === 17 ? 2 : 1, hh, ORO[0]); R(x, 5 - hh, 1, hh, ORO[1]); } g(17, 5, 2, 2, "#ff4a6a"); g(13, 6, 1, 1, "#5fc8ff"); g(22, 6, 1, 1, "#5fc8ff"); g(17, 4 - h, 2, 1, N >= 4 ? LUZ : "#ff8a94");
-      if (N === 5) { g(14, 1, 1, 2, LUZ); g(21, 1, 1, 2, LUZ); }
-      if (hay("corona")) for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + f * 0.35, x = Math.round(18 + Math.cos(a) * 11), y = Math.round(3 + Math.sin(a) * 3.4); g(x, y, 1, 1, "#ffffff"); g(x - 1, y, 1, 1, "#ffe066"); g(x + 1, y, 1, 1, "#ffe066"); g(x, y - 1, 1, 1, "#ffe066"); g(x, y + 1, 1, 1, "#ffe066"); }
-      // cetro
-      if (hay("cetro")) { B(31, 14, 2, 35, ["#5a6488", "#a8b4d8", "#2e3450"]); for (let y = 18; y < 48; y += 6) g(31, y + f, 2, 1, "#fff27a"); B(28, 11, 8, 3, ORO); for (let k = 0; k < 9; k++) { const m = k < 5 ? (k >> 1) + 1 : 5 - (k >> 1); g(32 - m, 2 + k, m * 2, 1, k < 4 ? "#fffbd0" : "#ffe040"); } g(27 + f, 5, 1, 3, "#fff27a"); g(28 + f, 7, 1, 2, "#fff27a"); g(36 - f, 3, 1, 3, "#fff27a"); g(35 - f, 5, 1, 2, "#fff27a"); }
-      else { B(31, 13, 2, 36, N >= 4 ? ARM : ORO); R(29, 12, 6, 2, ORO[0]); g(30, 6, 4, 6, "#3fb8e8"); g(29, 7, 6, 4, "#5fd8ff"); g(30, 7, 2, 2, "#ffffff"); if (N === 3) { R(28, 5, 1, 8, ORO[2]); R(35, 5, 1, 8, ORO[2]); } if (N >= 4) { g(28, 9, 8, 1, LUZ); } }
-      B(29, 29, 4, 4, ARM); R(29, 29, 4, 1, ORO[1]); // la mano que lo agarra
-    }));
+    const ED = Math.max(2, nivel), W = 118, H = 84, OX = 17, OY = 13, c = Array.from({ length: H }, () => new Array(W).fill(null)), T = new Map();
+    const R = (x, y, w, hh, k) => { for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const X = Math.round(x) + i + OX, Y = Math.round(y) + j + OY; if (X >= 0 && Y >= 0 && X < W && Y < H) c[Y][X] = k; } }, g = (x, y, w, hh, k) => R(x, y, w, hh, "!" + k);
+    const tn = (k, l) => { const q = k + Math.round(l * 24); let v = T.get(q); if (!v) { v = css(l >= 0 ? mezclaA(hex(k), [255, 246, 232], Math.min(0.75, l)) : mezclaA(hex(k), OSCURO, Math.min(0.85, -l))); T.set(q, v); } return v; };
+    const F = (y0, y1, lim, col, { tx = 0.1, pl = 0, luz = 1 } = {}) => { for (let y = y0; y <= y1; y++) { const [a0, b0] = lim(y, (y - y0) / Math.max(1, y1 - y0)); for (let x = Math.round(a0); x <= Math.round(b0); x++) { const u = (x - a0) / Math.max(1, b0 - a0); R(x, y, 1, 1, tn(col, (0.42 - u) * 0.62 * luz + (hash3(x + 60, y + 60, 501, 3) - 0.5) * tx + (y === y0 ? 0.22 : y === y1 ? -0.28 : 0) + (pl ? Math.sin(u * Math.PI * 2 * pl + y * 0.07 + f * 0.5) * 0.2 : 0))); } } };
+    const O = (cx, cy, rx, ry, col, o) => F(Math.round(cy - ry), Math.round(cy + ry), (y) => { const m = Math.sqrt(Math.max(0, 1 - ((y - cy) / (ry + 0.3)) ** 2)) * rx; return [cx - m, cx + m]; }, col, o), B = (x, y, w, hh, col, o) => F(y, y + hh - 1, () => [x, x + w - 1], col, o);
+    const ORO = ["#d8a830", "#ffe890", "#8f6416"], bri = ED === 4 ? "#ff4fa0" : ED === 5 ? "#ffd86a" : "#ff5a4a";
+    const manto = hay("capa") ? "#c01838" : "#96182c";
+    if (hay("alas")) for (const q of [-1, 1]) for (let k = 0; k < 6; k++) for (let i = 0; i < 27 - k * 3; i++) { const x = 42 + q * (24 + i), y = 24 + k * 6 - Math.round(i * (1.05 - k * 0.27)) + (f && i > 12 ? 1 : 0); g(x, y, 1, i > 20 - k * 3 ? 2 : 3, i % 6 === 5 ? "#ffffff" : i > 18 - k * 3 ? "#ffe0a0" : k % 2 ? "#ff6a3a" : "#ff2f4a"); } // alas de energía
+    for (const [i, [x, y]] of [[4, 18], [79, 14], [0, 36], [83, 34], [9, 5], [74, 3]].entries()) { const yy = y + (f ? (i % 2 ? 1 : -1) : 0); F(yy - 3, yy + 3, (q) => { const m = 3 - Math.abs(q - yy); return [x - m * 0.7, x + m * 0.7]; }, "#d81e34"); g(x, yy, 1, 1, "#ffd8d0"); } // cristales
+    // el manto carmesí, con pliegues, bajo rasgado y brasas; por dentro, casi negro
+    F(20, 64, (y, u) => [17 - u * 15 + Math.sin(y * 0.9 + f), 67 + u * 15 + Math.sin(y * 0.8 + f)], manto, { pl: 9, tx: 0.14 }); for (let i = 0; i < 20; i++) R(3 + i * 4, 65, 2, 1 + (i + f) % 3, tn(manto, -0.35));
+    F(26, 64, (y, u) => [33 - u * 7, 51 + u * 7], "#30101c", { pl: 3 }); for (let k = 0; k < 30; k++) { const x = 6 + hash3(k, 1, 502, 3) * 72, y = 36 + hash3(k, 2, 502, 3) * 26; g(x, y, 1, 1, (k + f) % 3 ? (ED === 5 ? "#ffe9b0" : "#ff8a4a") : "#ffffff"); }
+    for (let k = 0; k <= 37; k++) { R(34 - k * 8 / 37, 27 + k, 2, 1, k % 5 ? ORO[0] : ORO[1]); R(49 + k * 8 / 37, 27 + k, 2, 1, k % 5 ? ORO[0] : ORO[2]); }
+    if (hay("capa")) { for (let k = 0; k < 6; k++) for (let y = 34; y < 64; y++) { const q = k < 3 ? -1 : 1, x = 42 + q * (17 + (k % 3) * 6 + (y - 34) * (0.12 + (k % 3) * 0.1)); if ((y + f * 2 + k) % 5) g(x, y, 1, 1, (y + k) % 7 < 2 ? "#ffffff" : "#ff9a5a"); } R(1, 63, 82, 2, "!#ffd0a0"); } // vetas de luz
+    if (ED >= 3) { R(3, 62, 28, 1, ORO[0]); R(55, 62, 27, 1, ORO[0]); for (let x = 5; x < 80; x += 6) if (x < 28 || x > 55) R(x, 60, 2, 1, ORO[1]); } if (ED >= 4) for (const q of [-1, 1]) for (let y = 34; y < 60; y++) g(42 + q * (20 + (y - 34) * 0.32), y, 1, 1, bri);
+    B(33, 40, 18, 3, ORO[0]); O(42, 41, 3, 3, "#c01c30"); g(41, 40, 2, 2, "#ffe0d8"); for (let k = 0; k < 14; k++) R(39 + (k % 2), 45 + k, 5, 1, k % 3 ? tn("#96182c", 0.05) : ORO[2]); R(39, 59, 6, 2, ORO[0]); // cinturón y estola
+    if (hay("nucleo")) { O(42, 32, 6, 6, ORO[0]); g(38, 29, 8, 6, "#c81e1e"); g(39, 28, 6, 8, "#ff6a2a"); g(40, 30, 4, 4, "#fff0b0"); g(41, 31, 2, 2, "#ffffff"); g(35 - f, 31, 1, 2, "#ff9a3a"); g(48 + f, 31, 1, 2, "#ff9a3a"); } else for (const y of [30, 34]) { R(38, y, 8, 1, ORO[2]); R(41, y - 1, 2, 3, ORO[0]); }
+    // hombros de piel con su cadena; con las hombreras, acero al rojo
+    for (const q of [-1, 1]) { const k0 = 42 + q * 20;
+      if (hay("hombreras")) { O(k0, 23, 15, 8, "#5a5264"); R(k0 - 14, 28, 29, 2, ORO[0]); for (const [a, b] of [[-9, 7], [0, 10], [9, 7]]) for (let k = 0; k < b; k++) g(k0 + a - (b - k > 4 ? 1 : 0), 16 - k + Math.abs(a) * 0.3, b - k > 4 ? 3 : 1, 1, k > b - 3 ? "#fff0c0" : k > b - 6 ? "#ff9a3a" : "#ff3a3a"); g(k0 - 7, 23, 15, 1, "#ff5a3a"); O(k0, 23, 3, 3, ORO[0]); g(k0 - 1, 22, 2, 2, "#fff0c0"); }
+      else { F(17, 29, (y, u) => [k0 - 13 - u * 3, k0 + 13 + u * 3], "#8c7c80", { tx: 0.5 }); for (let i = -15; i < 16; i += 3) R(k0 + i, 29, 2, 2 + ((i + 15) % 2) * 2, "#c4b4b4"); R(k0 - 5, 18, 10, 1, "#e8dcd8"); if (ED >= 3) { O(k0, 22, 4, 4, ORO[0]); g(k0 - 1, 21, 2, 2, bri); } } }
+    // la capucha, la cara en sombra y los cuernos
+    F(3, 22, (y, u) => [30 - Math.sin(u * 3) * 3, 54 + Math.sin(u * 3) * 3], "#6e1424"); F(8, 20, (y, u) => [34 + u * 2, 50 - u * 2], "#0a0408", { luz: 0, tx: 0 }); for (let y = 8; y < 21; y++) { const u = (y - 8) / 12; R(33 + u * 2, y, 1, 1, ORO[2]); R(51 - u * 2, y, 1, 1, ORO[2]); }
+    if (hay("visor")) { g(34, 11, 17, 5, "#7a0a14"); g(34, 12, 17, 3, "#ff3a2a"); g(35 + f * 5, 12, 6, 1, "#ffffff"); g(36, 13, 13, 1, "#ffb060"); } else { g(35, 12, 5, 2, "#ff3a2a"); g(45, 12, 5, 2, "#ff3a2a"); g(36, 11, 2, 1, "#ffe0a0"); g(47, 11, 2, 1, "#ffe0a0"); g(35, 14, 1, 1 + f, "#ff7a4a"); g(49, 14, 1, 1 + f, "#ff7a4a"); }
+    for (const q of [-1, 1]) for (let k = 0; k < 17; k++) { const x = 42 + q * (11 + Math.sin(k * 0.17) * 13), y = Math.round(7 - k * 0.65 + Math.max(0, 5 - k) * 0.3); B(x - (q < 0 ? 2 : 0), y, Math.max(1, 4 - (k >> 2)), 3, k > 12 ? "#ffe8c8" : k % 4 === 3 ? "#3a2028" : "#5e3840"); }
+    // corona
+    const alto = [0, 0, 5, 6, 7, 8][ED]; B(33, 4, 18, 3, ORO[0]); for (let i = 0; i < 5; i++) { const x = 33 + i * 4, m = Math.round(i === 2 ? alto : i % 2 ? alto * 0.45 : alto * 0.7); for (let k = 0; k < m; k++) R(x, 3 - k, 2, 1, k % 2 ? ORO[0] : ORO[1]); g(x, 3 - m, 2, 1, i === 2 ? "#ff4a4a" : "#ffffff"); } g(41, 4, 2, 2, "#ff3a4a"); g(36, 5, 1, 1, "#ffd0a0"); g(47, 5, 1, 1, "#ffd0a0");
+    if (hay("corona")) for (let k = 0; k < 11; k++) { const a0 = k / 11 * 6.283 + f * 0.28, x = Math.round(42 + Math.cos(a0) * 17), y = Math.round(-3 + Math.sin(a0) * 4); g(x, y, 1, 1, "#ffffff"); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g(x + i, y + j, 1, 1, "#ffd84a"); }
+    // mangas, manos y orbes; el guantelete en una y el cetro en la otra
+    for (const q of [-1, 1]) { const k0 = 42 + q * 22; F(38, 48, () => [k0 - 6, k0 + 6], "#7c1628"); R(k0 - 6, 47, 13, 2, ORO[0]); R(k0 - 6, 47, 6, 1, ORO[1]);
+      if (q < 0 && hay("guante")) { B(k0 - 6, 44, 13, 9, "#d89a2a"); R(k0 - 6, 47, 13, 1, "#6a3a0c"); g(k0 - 2, 48, 5, 3, "#7affc8"); for (let k = 0; k < 4; k++) B(k0 - 6 + k * 3.4, 52, 3, 5, "#e8b040"); } else O(k0, 50, 4, 3, "#1c1018");
+      if (q > 0 && hay("cetro")) { B(k0 + 4, 4, 3, 60, "#4a3038"); for (let y = 10; y < 62; y += 8) g(k0 + 4, y + f, 3, 1, "#ffd84a"); B(k0, 3, 11, 3, ORO[0]); for (let k = 0; k < 13; k++) { const m = k < 8 ? k * 0.6 : (12 - k) * 1.1; g(k0 + 5 - m, -10 + k, m * 2 + 1, 1, k < 6 ? "#fff6c0" : "#ff9a2a"); } g(k0 - 1 + f, -6, 1, 4, "#fff27a"); g(k0 + f, -3, 1, 3, "#fff27a"); g(k0 + 12 - f, -8, 1, 4, "#fff27a"); g(k0 + 11 - f, -5, 1, 3, "#fff27a"); O(k0 + 5, 50, 4, 3, "#1c1018"); }
+      else if (!(q < 0 && hay("guante"))) { O(k0, 54, 5, 5, "#c01424"); g(k0 - 2, 52, 4, 4, "#ff8a5a"); g(k0 - 1, 53, 2, 2, "#ffffff"); g(k0 - 4 + f * 6, 48, 1, 1, "#ffb060"); } }
+    if (hay("botas")) for (const x of [16, 36, 56]) for (let k = 0; k < 5; k++) g(x + k, 66 + k, 12 - k * 2, 1, ["#ffffff", "#ffe8a0", "#ffb04a", "#ff7a2a", "#e03a1a"][k]); // chorros: ya no toca el suelo
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"), v = (x, y) => c[y] && c[y][x]; // contorno, menos en lo que es luz
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = c[y][x]; if (k) { ctx.fillStyle = k[0] === "!" ? k.slice(1) : k; ctx.fillRect(x, y, 1, 1); } else if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => { const q = v(x + i, y + j); return q && q[0] !== "!"; })) { ctx.fillStyle = "#160810"; ctx.fillRect(x, y, 1, 1); } }
+    return (SPR_E[cl] = { cv, ax: 42 + OX, ay: 66 + OY });
   }
   // la cueva de las incursiones: peñasco con vetas, boca oscura con estalactitas, cristales, raíles y antorchas
   function pintaCueva(g, x, y, M, luz) {
@@ -2156,9 +2154,10 @@
     const P = LUGARES.palacio;
     // mientras ningún vecino sea panadero, reparte uno del palacio
     if (PANADERIA && !(estado.habitantes || []).some((h) => h && h.nombre && (h.oficio === "panadero" || h.trabajo?.oficio === "panadero"))) gente.push({ id: "panadero", nombre: "Panadero de palacio", rol: "Amasa y reparte el pan", pal: { h: "#6a3a20", p: "#e0b48c", c: "#f2ead8", a: "#c9662f" }, gorro: "cocinero", x: PANADERIA.x + 16, y: PANADERIA.y + 9, casa: [PANADERIA.x + 16, PANADERIA.y + 9], radio: 14, lugar: "palacio", lento: 0.7, especial: true, leal: true, frases: ["¡Pan calentito!", "Hoy he hecho de semillas", "Me faltan manos… ¿quién quiere ser panadero?", "La primera hornada, a las siete"] });
-    gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: PAL_EMPERADOR, escala: 1.3, diseno: estado.emperador || null, x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 18, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
+    gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: PAL_EMPERADOR, escala: 1.3, diseno: estado.emperador || null, x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 5, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
     if (estado.forastero) { const [fx, fy] = ponerEn("ruinas", 30, r); gente.push({ id: "forastero", nombre: "El Forastero", rol: "Nadie sabe quién es", pal: { h: "#1a1a22", p: "#c8b8ff", c: "#2a2238", a: "#5fe8ff" }, gorro: "capucha", capa: "#1a1424", x: fx, y: fy, casa: [fx, fy], radio: 30, lugar: "ruinas", lento: 0.6, especial: true, frases: ["…", "Aún no es el momento", "Vengo de muy lejos", "Os estoy observando", "¿Quién crees que soy?"] }); }
-    for (const l of LEALES) { const [x, y] = ponerEn(l.lugar, Math.min(l.radio, 30), r); gente.push({ ...l, x, y, casa: [x, y], especial: true, leal: true }); }
+    for (let l of LEALES) { const lado = { guardia: 25, consejero: -25 }[l.id], P0 = LUGARES.palacio, [x, y] = lado ? [envolver(P0.x + lado, PW), P0.y + 23] : ponerEn(l.lugar, Math.min(l.radio, 30), r); if (lado) l = { ...l, radio: 1 }; // uno a cada lado del Emperador, que ahora es muy ancho
+      gente.push({ ...l, x, y, casa: [x, y], especial: true, leal: true }); }
     { const nA = Math.min(9, 3 + ALIEN_FASE), NOMBRES_A = ["Zhar", "Glorp", "Xul", "Vhex", "Ñorg", "Krrak", "Oo", "Skarn", "El Callado"], RAZA_A = ["zancudo", "rastrero", "zancudo", "cazador", "rastrero", "mente", "rastrero", "zancudo", "zancudo"]; // los aliens: cada día llega alguno más
       for (let k = 0; k < nA; k++) { const [x, y] = ponerEn("aliens", 60, r); gente.push({ id: `alien${k}`, nombre: NOMBRES_A[k], rol: ["Constructor alien", "Ingeniero alien", "Piloto alien"][k % 3], alien: true,
         pal: { h: "#6ad86a", p: "#7ae87a", c: ["#5a3a8a", "#2a4f8e", "#8a2c5a"][k % 3], a: "#5fe8ff", d: "#3a2a5a" }, gorro: "antenas", raza: RAZA_A[k], x, y, casa: [x, y], radio: 70, lugar: "aliens", especial: true,
@@ -2739,7 +2738,7 @@
           }
           if (p.espera <= 0) {
             for (let k = 0; k < 14; k++) {
-              const a = p.r() * Math.PI * 2, d = 8 + p.r() * p.radio, x = envolver(p.casa[0] + Math.cos(a) * d, PW), y = p.casa[1] + Math.sin(a) * d * 0.6;
+              const a = p.r() * Math.PI * 2, d = p.id === "emperador" ? p.r() * p.radio : 8 + p.r() * p.radio, x = envolver(p.casa[0] + Math.cos(a) * d, PW), y = p.casa[1] + Math.sin(a) * d * 0.6;
               if (andable(x, y) && caminoLibre(p.x, p.y, x, y)) { p.tx = x; p.ty = y; p.ruta = null; p.estado = "anda"; p.tarea = "pasea"; p.icono = ""; break; }
             }
             if (p.estado !== "anda") p.espera = 1;
@@ -2925,7 +2924,8 @@
         ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(sx + (p.dir || 1) * 7 * z - 1.5 * z), Math.round(sy - 4 * z), Math.round(3 * z), Math.round(2 * z)); return;
       }
       if (p.id === "emperador" && !p.diseno) { const n = equipoEmp(estado), S = spriteEmperador(NIVEL_PUEBLO, n, Math.floor(reloj * (p.estado === "anda" ? 5 : 1.6)) % 2), q = z * TAM_EMP[NIVEL_PUEBLO], vuela = n > 4 ? (2.2 + Math.sin(reloj * 1.7) * 0.8) * z : Math.abs(p.estado === "anda" ? Math.sin(p.fase * 6) * 0.7 * z : 0);
-        const u = p.brilla != null ? 1 - (reloj - p.brilla) / 5 : 0, aura = n * 0.03 + Math.max(0, u) * 0.8; if (aura > 0) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, aura + 0.04 * Math.sin(reloj * 2)); const w = (20 + Math.max(0, u) * 26) * z; ctx.drawImage(halo("#7af0ff"), sx - w, sy - 12 * z - w, w * 2, w * 2); if (u > 0) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, d = (1 - u) * 34 * z; ctx.fillStyle = k % 2 ? "#ffffff" : "#ffe066"; ctx.fillRect(sx + Math.cos(a) * d, sy - 12 * z + Math.sin(a) * d, z * 1.4 * u + 1, z * 1.4 * u + 1); } ctx.restore(); }
+        const u = p.brilla != null ? 1 - (reloj - p.brilla) / 5 : 0, aura = n * 0.03 + Math.max(0, u) * 0.8; if (aura > 0) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, aura + 0.04 * Math.sin(reloj * 2)); const w = (20 + Math.max(0, u) * 26) * z; ctx.drawImage(halo("#ff6a4a"), sx - w, sy - 12 * z - w, w * 2, w * 2); if (u > 0) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, d = (1 - u) * 34 * z; ctx.fillStyle = k % 2 ? "#ffffff" : "#ffe066"; ctx.fillRect(sx + Math.cos(a) * d, sy - 12 * z + Math.sin(a) * d, z * 1.4 * u + 1, z * 1.4 * u + 1); } ctx.restore(); }
+        ctx.fillStyle = "rgba(10,6,24,.32)"; ctx.fillRect(Math.round(sx - 36 * q), Math.round(sy - z * 0.4), Math.round(72 * q), Math.ceil(1.8 * z)); // sombra a su medida
         ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - vuela)); if ((p.dir || 1) < 0) ctx.scale(-1, 1); ctx.drawImage(S.cv, Math.round(-S.ax * q), Math.round(-(S.ay - 1) * q), Math.round(S.cv.width * q), Math.round(S.cv.height * q)); ctx.restore(); return; }
       const paso = !p.sprite && p.estado === "anda" && Math.floor(p.fase * 6) % 2;
       const bote = p.estado === "anda" ? (Math.floor(p.fase * 6) % 2) * z : p.id === "emperador" ? Math.round(Math.sin(p.fase * 2) * 0.5) * z : 0;
@@ -3810,7 +3810,7 @@
       if (EFECTO && t >= EFECTO.a && t <= EFECTO.b) efectos(ctx, EFECTO, t, W, H, pant, z);
       cielo(ctx, cam, W, H, z, t, pant);
       // iconos de lo que hacen, bocadillos y nombres de los lugares
-      ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : p.id === "emperador" && !p.diseno ? 50 * TAM_EMP[NIVEL_PUEBLO] + 3 : p.trofeo ? 23 : 15.5 * Math.max(1, (p.escala || 1) * 0.94) + (p.vuelo || 0) * 3); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
+      ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : p.id === "emperador" && !p.diseno ? 72 * TAM_EMP[NIVEL_PUEBLO] + 3 : p.trofeo ? 23 : 15.5 * Math.max(1, (p.escala || 1) * 0.94) + (p.vuelo || 0) * 3); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - (techo(p) + 0.5) * zp); }
       if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.raza || p.id === "emperador" ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
       // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
