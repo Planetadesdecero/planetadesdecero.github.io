@@ -6,6 +6,28 @@
   const esc = App.esc;
   let motor = null, raf = 0, ultimo = 0, cam = null, datos = null, fijado = null, seguir = null;
 
+  // Zona secreta: solo la pide la web pública (window.PLANETA_SECRETO = { lugar, hasta }). Hasta esa hora ese lugar no sale
+  // en las listas, no da fichas y lleva niebla encima; al llegar la hora se despeja solo. En el panel no hay nada de esto.
+  const SEC = window.PLANETA_SECRETO || null, SEC_HASTA = SEC ? Date.parse(SEC.hasta) : 0;
+  const esSecreto = (id) => Boolean(SEC && id === SEC.lugar && Date.now() < SEC_HASTA);
+  function enSecreto(x, y) {
+    const L = SEC && motor && esSecreto(SEC.lugar) ? motor.LUGARES[SEC.lugar] : null; if (!L) return false;
+    let dx = x - L.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW;
+    return Math.abs(dx) < 500 && y - L.y > -420 && y - L.y < 290;
+  }
+  function niebla(g, W, H, t) {
+    const L = SEC && motor && esSecreto(SEC.lugar) ? motor.LUGARES[SEC.lugar] : null; if (!L) return;
+    let dx = L.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW;
+    const z = cam.z, sx = W / 2 + dx * z, sy = H / 2 + (L.y - 65 - cam.y) * z, rx = 700 * z, ry = 520 * z;
+    if (sx + rx < 0 || sx - rx > W || sy + ry < 0 || sy - ry > H) return;
+    g.save(); g.translate(sx, sy); g.scale(rx, ry);
+    const f = g.createRadialGradient(0, 0, 0, 0, 0, 1); f.addColorStop(0, "#221e35"); f.addColorStop(0.78, "#2a2540"); f.addColorStop(0.9, "rgba(52,46,76,.93)"); f.addColorStop(1, "rgba(70,62,98,0)");
+    g.fillStyle = f; g.fillRect(-1, -1, 2, 2);
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + t * 0.05 * (i % 2 ? 1 : -1), r = 0.55 + 0.2 * Math.sin(i * 2.3), x = Math.cos(a) * r, y = Math.sin(a) * r * 0.9, n = g.createRadialGradient(x, y, 0, x, y, 0.34); n.addColorStop(0, "rgba(120,110,160,.3)"); n.addColorStop(1, "rgba(120,110,160,0)"); g.fillStyle = n; g.fillRect(x - 0.34, y - 0.34, 0.68, 0.68); }
+    g.restore();
+    if (z >= 0.5) { const px = Math.max(14, Math.min(30, 7 * z)) * Math.min(2, devicePixelRatio || 1); g.font = `800 ${px}px system-ui, sans-serif`; g.textAlign = "center"; g.fillStyle = "rgba(0,0,0,.5)"; g.fillText("❓ Tierras sin explorar", sx, sy + 2); g.fillStyle = "#cfc8ff"; g.fillText("❓ Tierras sin explorar", sx, sy); g.textAlign = "start"; }
+  }
+
   function pintar(el, ctx) {
     if (!ctx.nueva && motor) return;
     salir();
@@ -50,7 +72,7 @@
     await Promise.race([PlanetaMotor.preparar(datos.semilla), new Promise((ok) => setTimeout(ok, 4000))]); if (yo !== cargar.n) return;
     motor = PlanetaMotor.crear({ estado: datos, semilla: datos.semilla });
     const sel = el.querySelector(".pl-sel");
-    for (const L of Object.values(motor.LUGARES)) sel.insertAdjacentHTML("beforeend", `<option value="${L.id}">${esc(L.nombre)}</option>`);
+    for (const L of Object.values(motor.LUGARES)) if (!esSecreto(L.id)) sel.insertAdjacentHTML("beforeend", `<option value="${L.id}">${esc(L.nombre)}</option>`);
     const q = new URLSearchParams(location.hash.split("?")[1] || ""), P = motor.LUGARES[q.get("ir")] || motor.LUGARES.palacio;
     cam = { x: P.x, y: P.y, z: Number(q.get("z")) || (innerWidth < 760 ? 4.5 : 6) };
     montar(el);
@@ -132,8 +154,8 @@
         // un toque: abre la ficha de quien esté ahí; si no hay nadie, la cierra. El sitio sale del propio toque: con el dedo
         // quieto no hay «pointermove» y antes no pasaba nada (22-12: «darle con el dedo fuera para que se esconda»)
         const dedo = e.pointerType !== "mouse";
-        if (e.type === "pointerup" && movido < (dedo ? 12 : 6)) { const r = cv.getBoundingClientRect(); fijado = motor.quien((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr); if (fijado) seguir = fijado;
-          cosaF = fijado ? null : motor.cosa(cam.x + ((e.clientX - r.left) * dpr - cv.width / 2) / cam.z, cam.y + ((e.clientY - r.top) * dpr - cv.height / 2) / cam.z); }
+        if (e.type === "pointerup" && movido < (dedo ? 12 : 6)) { const r = cv.getBoundingClientRect(); fijado = motor.quien((e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr); if (fijado && enSecreto(fijado.x, fijado.y)) fijado = null; if (fijado) seguir = fijado;
+          cosaF = fijado ? null : motor.cosa(cam.x + ((e.clientX - r.left) * dpr - cv.width / 2) / cam.z, cam.y + ((e.clientY - r.top) * dpr - cv.height / 2) / cam.z); if (cosaF && enSecreto(cosaF.x, cosaF.y)) cosaF = null; }
         if (dedo) raton = null; // el dedo no se queda «encima» como el ratón
         arr = null;
       }
@@ -166,7 +188,7 @@
     // Listado de habitantes: dónde está cada uno y qué hace; buscar, filtrar por lugar y tocar para ir hasta él
     const lista = el.querySelector(".pl-lista"), filas = el.querySelector(".pl-filas"), buscar = el.querySelector(".pl-buscar"), filtro = el.querySelector(".pl-filtro"), verLista = el.querySelector(".pl-ver-lista");
     const SIN = "Por el camino";
-    for (const L of Object.values(motor.LUGARES)) filtro.insertAdjacentHTML("beforeend", `<option>${esc(L.nombre)}</option>`);
+    for (const L of Object.values(motor.LUGARES)) if (!esSecreto(L.id)) filtro.insertAdjacentHTML("beforeend", `<option>${esc(L.nombre)}</option>`);
     filtro.insertAdjacentHTML("beforeend", `<option>${SIN}</option>`);
     const rango = (p) => (p.id === "emperador" ? 0 : p.leal ? 1 : p.apuntado ? 10 - (p.rango || 0) : 20);
     const pintarLista = () => {
@@ -174,12 +196,13 @@
       const q = buscar.value.trim().toLowerCase(), f = filtro.value, grupos = new Map();
       for (const p of motor.gente) {
         const donde = motor.lugarDe(p.x, p.y) || SIN;
+        if (enSecreto(p.x, p.y)) continue;
         if (q && !p.nombre.toLowerCase().includes(q)) continue;
         if (f && donde !== f) continue;
         if (!grupos.has(donde)) grupos.set(donde, []);
         grupos.get(donde).push(p);
       }
-      const orden = [...Object.values(motor.LUGARES).map((L) => L.nombre), SIN].filter((n) => grupos.has(n));
+      const orden = [...Object.values(motor.LUGARES).filter((L) => !esSecreto(L.id)).map((L) => L.nombre), SIN].filter((n) => grupos.has(n));
       filas.innerHTML = orden.length ? orden.map((n) => `<h4>${esc(n)} <span>${grupos.get(n).length}</span></h4>` + grupos.get(n).sort((a, b) => rango(a) - rango(b) || a.nombre.localeCompare(b.nombre)).map((p) =>
         `<button class="pl-fila${p === seguir ? " activa" : ""}" data-id="${esc(p.id)}"><b>${p.id === "emperador" ? "👑 " : p.leal ? "🛡️ " : p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}${p.apuntado ? ` <span class="pl-tag">apuntado</span>` : ""}</b><small>${p.rama ? "🏛️ " : ""}${esc(p.especial ? p.rol : p.oficio ? `${p.rol} · ${haciendo(p).toLowerCase()}` : haciendo(p))}</small></button>`).join("")).join("")
         : `<p class="pl-nadie">Nadie por aquí todavía.</p>`;
@@ -279,14 +302,17 @@
     // en reposo, 30 imágenes por segundo (el pixel art no necesita más y el móvil no se calienta); al tocar, arrastrar o ampliar, todas
     let toque = 0; for (const e of ["pointerdown", "pointermove", "wheel", "touchmove"]) cv.addEventListener(e, () => { toque = performance.now(); }, { passive: true });
     cv.addEventListener("pointerdown", () => { if (epoca && !epoca.m) epoca = null; });
+    // Para la web pública (planeta-web/carnet.js): el motor que ya está en marcha y «llévame con esta persona» sin recargar.
+    window.PlanetaVista = { motor, seguirA(nombre) { const p = motor.gente.find((x) => x.nombre === nombre); if (!p) return false; seguir = fijado = p; epoca = null; zObjetivo = null; cam.z = Math.max(cam.z, 8); limitar(); return true; } };
     const bucle = (ahora) => {
       if (ahora - ultimo < 30 && ahora - toque > 700 && zObjetivo == null) { raf = requestAnimationFrame(bucle); return; }
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
       motor.paso(dt); zoomSuave(dt);
       if (seguir) { let dx = seguir.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; cam.x += dx * Math.min(1, dt * 4); cam.y += (seguir.y - cam.y) * Math.min(1, dt * 4); }
-      if (epoca) { try { pintarEpoca(g, cv.width, cv.height, dt); } catch { epoca = null; } raf = requestAnimationFrame(bucle); return; }
+      if (epoca) { try { pintarEpoca(g, cv.width, cv.height, dt); } catch { epoca = null; } if ((mini_t += dt) > 0.15) { mini_t = 0; pintarMini(); } raf = requestAnimationFrame(bucle); return; }
       motor.dibujar(g, cam, cv.width, cv.height);
-      const p = fijado || (raton && motor.quien(raton[0], raton[1]));
+      if (SEC) niebla(g, cv.width, cv.height, ahora / 1000);
+      let p = fijado || (raton && motor.quien(raton[0], raton[1])); if (p && enSecreto(p.x, p.y)) p = null;
       if (p && p._sx != null) mostrarFicha(p, p._sx, p._sy); else if (cosaF && !fijado) mostrarCosa(); else ficha.hidden = true;
       cv.style.cursor = raton && motor.quien(raton[0], raton[1]) ? "pointer" : "grab";
       if ((mini_t += dt) > 0.15) { mini_t = 0; pintarMini(); }
@@ -298,7 +324,7 @@
     { const q0 = montar.quitar; montar.quitar = () => { removeEventListener("resize", medir); q0?.(); }; }
   }
 
-  function salir() { cancelAnimationFrame(raf); raf = 0; ultimo = 0; montar.quitar?.(); motor = null; fijado = null; seguir = null; }
+  function salir() { window.PlanetaVista = null; cancelAnimationFrame(raf); raf = 0; ultimo = 0; montar.quitar?.(); motor = null; fijado = null; seguir = null; }
 
   App.seccion({ id: "planeta", titulo: "Planeta", icono: "planeta", orden: 47, ancho: true, pintar, alCambiarCuenta() {}, salir });
 })();

@@ -1203,5 +1203,20 @@
    "oficio": "imperial",
    "rol": "Prefecto del Pretorio"
   }
+ },
+ "episodio": {
+  "instagram": "https://www.instagram.com/reel/DhRE7GaiV-i/",
+  "youtube": "https://www.youtube.com/shorts/459Q4ZtlbY0"
+ },
+ "votacion": {
+  "dia": 3,
+  "opciones": [
+   "Torre de magia",
+   "Extractor de cristal"
+  ],
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/DhRE7GaiV-i/",
+   "youtube": "https://www.youtube.com/shorts/459Q4ZtlbY0"
+  }
  }
 }

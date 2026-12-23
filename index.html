@@ -3,47 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Planeta desde Cero 🪐</title>
-<meta name="description" content="Un planeta en pixel art donde cada seguidor de @planetadesdecero vive como una personita. Busca a tu personaje y comparte tu carnet.">
-<meta property="og:title" content="Planeta desde Cero 🪐">
-<meta property="og:description" content="Cada seguidor es un habitante. Busca tu casa en el planeta.">
-<meta property="og:image" content="avatar.png">
+<meta name="theme-color" content="#05030f">
+<title>Planeta desde Cero 🪐 Cada comentario es un vecino</title>
+<meta name="description" content="Un planeta en pixel art que construimos entre todos. Comenta «ME APUNTO» en @planetadesdecero y vivirás en él con tu nombre. Busca tu @, mira dónde vives y comparte tu carnet. Episodio nuevo cada noche a las 23:00.">
+<link rel="canonical" href="https://planetadesdecero.com/">
+<!-- Lo que se ve al pegar el enlace en WhatsApp, Instagram, X… (dirección entera: sin ella no sale la imagen) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Planeta desde Cero">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://planetadesdecero.com/">
+<meta property="og:title" content="Planeta desde Cero 🪐 Cada comentario es un vecino">
+<meta property="og:description" content="Comenta «ME APUNTO» y vivirás en el planeta con tu nombre. Busca tu @ y mira dónde vives. Episodio nuevo cada noche a las 23:00.">
+<meta property="og:image" content="https://planetadesdecero.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="El planeta en pixel art, con el Palacio en el centro y sus vecinos alrededor">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Planeta desde Cero 🪐 Cada comentario es un vecino">
+<meta name="twitter:description" content="Comenta «ME APUNTO» y vivirás en el planeta con tu nombre. Busca tu @ y mira dónde vives.">
+<meta name="twitter:image" content="https://planetadesdecero.com/og.png">
 <link rel="icon" href="avatar.png">
-<style>
-  /* Lo mínimo del panel que usa la sección Planeta, para la web pública (solo mirar) */
-  :root { --linea: #2a2440; --arriba-h: 64px; color-scheme: dark; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #05030f; color: #fff; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; }
-  .cab { height: var(--arriba-h); display: flex; align-items: center; gap: 12px; padding: 0 16px; }
-  .cab img { width: 40px; height: 40px; border-radius: 50%; }
-  .cab h1 { font-size: 18px; margin: 0; }
-  .cab p { margin: 0; font-size: 13px; color: #cfc8ff; }
-  .cab a { margin-left: auto; padding: 9px 14px; border-radius: 99px; background: linear-gradient(90deg, #f58529, #dd2a7b, #8134af); color: #fff; font-weight: 800; text-decoration: none; white-space: nowrap; font-size: 14px; }
-  #app { padding: 0 12px 12px; }
-  .pl-marco { height: calc(100dvh - var(--arriba-h) - 12px) !important; }
-  .boton { font: inherit; font-weight: 700; border: 1px solid; border-radius: 99px; padding: 0 14px; cursor: pointer; }
-  .boton.peq { font-size: 14px; }
-  .campo { font: inherit; border: 1px solid; border-radius: 10px; padding: 0 12px; }
-  .pl-ir a[href="#mando"] { display: none !important; } /* «Control» es del panel, no de la web pública */
-  .vacio { text-align: center; padding: 80px 20px; color: #cfc8ff; }
-  @media (max-width: 760px) { .cab p { display: none; } .cab h1 { font-size: 16px; } .pl-marco { height: calc(100dvh - var(--arriba-h) - 12px) !important; } }
-</style>
+<link rel="apple-touch-icon" href="avatar.png">
 <link rel="stylesheet" href="css/planeta.css">
+<style>
+  /* La web pública: el planeta ocupa toda la pantalla y lo demás flota encima, pegado a los bordes.
+     Arriba, qué es y cuánto falta para el episodio; abajo, buscar tu @ y cómo entrar. Sin letras ni servicios de fuera. */
+  :root { --linea: #2a2440; --oro: #ffd23f; --oro2: #f0a81e; --carmesi: #d2304a; --carmesi2: #8f1730; --tinta: #0b0720; --caja: #150e2e; --filo: #3a2f60; --lila: #cfc8ff; --tenue: #a79fd0;
+    --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+    --cab: 58px; --muelle: 68px; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #05030f; color: #fff; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  button, input, select { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  /* ── el planeta, a pantalla entera ── */
+  #app { position: fixed; inset: 0; }
+  .pl-marco { height: 100% !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; }
+  .mapa-ampliar, #pl-dia, #pl-pob, .pl-ir a[href="#mando"] { display: none !important; } /* el día y los vecinos ya están arriba; «Control» es del panel */
+  .vacio { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 20px; color: var(--lila); }
+
+  /* ── relieve de píxel: filo de luz arriba, sombra dura abajo. Lo llevan todos los botones ── */
+  .px, .pl-zoom .boton, .pl-ir .boton, .pl-ir .pl-sel, .pl-chip { border: 2px solid rgba(255, 255, 255, .16); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .1), inset 0 -3px 0 rgba(0, 0, 0, .35), 0 3px 0 rgba(0, 0, 0, .55); background: rgba(13, 8, 36, .82); color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .px { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 14px; font-weight: 800; cursor: pointer; text-decoration: none; white-space: nowrap; transition: transform .08s, box-shadow .08s, filter .15s; }
+  .px:active, .pl-zoom .boton:active, .pl-ir .boton:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .1), inset 0 -1px 0 rgba(0, 0, 0, .35), 0 1px 0 rgba(0, 0, 0, .55); }
+  .px.oro { background: linear-gradient(180deg, var(--oro), var(--oro2)); color: #241500; border-color: #2a1c00; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 rgba(120, 60, 0, .35), 0 3px 0 rgba(0, 0, 0, .6); }
+  .px.rojo { background: linear-gradient(180deg, var(--carmesi), var(--carmesi2)); border-color: #2a0610; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -3px 0 rgba(0, 0, 0, .3), 0 3px 0 rgba(0, 0, 0, .6); }
+  .px.liso { background: rgba(255, 255, 255, .09); }
+  .px.ancho { width: 100%; }
+  @media (hover: hover) { .px:hover { filter: brightness(1.08); } }
+  :focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+
+  /* ── arriba: qué es, en qué día va y cuánto falta ── */
+  .cab { position: fixed; z-index: 5; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: calc(8px + var(--st)) calc(10px + var(--sr)) 18px calc(10px + var(--sl)); background: linear-gradient(180deg, rgba(5, 3, 15, .92) 0, rgba(5, 3, 15, .7) 55%, transparent); pointer-events: none; }
+  .cab > * { pointer-events: auto; }
+  .cab img { width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--oro); box-shadow: 0 3px 0 rgba(0, 0, 0, .55); flex: none; image-rendering: auto; }
+  .cab-tx { min-width: 0; flex: 1; }
+  .cab h1 { margin: 0; font-size: 17px; line-height: 1.15; font-weight: 900; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 0 rgba(0, 0, 0, .6); }
+  .cab p { margin: 1px 0 0; font-size: 13px; font-weight: 700; color: var(--oro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 rgba(0, 0, 0, .7); }
+  .cab p span { color: var(--lila); font-weight: 600; }
+  .ep { flex: none; flex-direction: column; gap: 0; min-height: 44px; padding: 3px 12px 4px; border-radius: 12px; line-height: 1.1; }
+  .ep small { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+  .ep b { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--oro); }
+  .ep.ya b { color: #ff8fa0; }
+
+  /* ── sobre el planeta: letreros, zoom, minimapa y la fila de sitios (los pinta planeta.js; aquí su sitio y su aspecto) ── */
+  .pl-hud { left: calc(10px + var(--sl)); top: calc(var(--cab) + var(--st) + 6px); right: 64px; gap: 6px; }
+  .pl-chip { padding: 3px 10px; font-size: 12.5px; border-radius: 10px; border-width: 1.5px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5); }
+  .pl-zoom { right: calc(10px + var(--sr)); top: calc(var(--cab) + var(--st) + 6px); gap: 6px; }
+  .pl-zoom .boton { width: 44px; height: 44px; min-height: 44px; border-radius: 12px; font-size: 22px; font-weight: 800; line-height: 1; }
+  .pl-ir { left: 0; right: 0; bottom: calc(var(--muelle) + var(--sb) + 8px); max-width: none; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; gap: 6px; padding: 4px calc(10px + var(--sr)) 6px calc(10px + var(--sl)); overscroll-behavior-x: contain; }
+  .pl-ir::-webkit-scrollbar { display: none; }
+  .pl-ir .boton, .pl-ir .pl-sel { flex: none; min-height: 40px; height: 40px; padding: 0 12px; border-radius: 12px; font-size: 13.5px; font-weight: 750; white-space: nowrap; }
+  .pl-ir .pl-sel { width: auto; max-width: 190px; padding-right: 26px; }
+  .pl-mini { right: calc(10px + var(--sr)); bottom: calc(var(--muelle) + var(--sb) + 62px); width: 132px; height: 62px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, .28); box-shadow: 0 3px 0 rgba(0, 0, 0, .55); }
+  .pl-lista { top: calc(var(--cab) + var(--st) + 8px); bottom: calc(var(--muelle) + var(--sb) + 62px); border-radius: 16px; border: 2px solid var(--filo); background: rgba(16, 10, 40, .96); }
+  .campo { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--filo); background: rgba(255, 255, 255, .08); color: #fff; font-size: 16px; outline: 0; }
+  .campo:focus { border-color: var(--oro); } .campo::placeholder { color: var(--tenue); }
+  .pl-lista .boton { border-radius: 10px; cursor: pointer; } .pl-fila { min-height: 44px; }
+  .pl-ficha { border-radius: 12px; border: 2px solid rgba(255, 210, 63, .5); box-shadow: 0 4px 0 rgba(0, 0, 0, .5); }
+
+  /* ── abajo: qué se vota hoy, buscar tu @ y cómo entrar ── */
+  .muelle { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 22px calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl)); background: linear-gradient(0deg, rgba(5, 3, 15, .94) 0, rgba(5, 3, 15, .72) 60%, transparent); pointer-events: none; }
+  .muelle > * { pointer-events: auto; }
+  .mu-busca { justify-content: flex-start; gap: 10px; background: rgba(255, 255, 255, .96); color: #241c44; border-color: #120c20; box-shadow: inset 0 2px 0 #fff, inset 0 -3px 0 rgba(40, 20, 90, .18), 0 3px 0 rgba(0, 0, 0, .6); font-weight: 700; overflow: hidden; }
+  .mu-busca b { font-weight: 900; color: #120c20; }
+  .mu-busca span { overflow: hidden; text-overflow: ellipsis; } .mu-busca i { font-style: normal; }
+  @media (max-width: 430px) { .mu-busca i { display: none; } .mu-busca b::after { content: " en el planeta"; font-weight: 700; color: #4a4270; } }
+  .voto { grid-column: 1 / -1; justify-self: start; max-width: 100%; min-height: 36px; height: 36px; padding: 0 12px; border-radius: 11px; font-size: 13px; font-weight: 700; gap: 6px; border-color: rgba(255, 210, 63, .55); }
+  .voto span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .voto b { color: var(--oro); }
+  body.con-voto .pl-ir { bottom: calc(var(--muelle) + var(--sb) + 52px); }
+  body.con-voto .pl-mini { bottom: calc(var(--muelle) + var(--sb) + 106px); }
+  body.con-voto .pl-lista { bottom: calc(var(--muelle) + var(--sb) + 106px); }
+
+  @media (max-width: 760px) {
+    .pl-lista { left: calc(8px + var(--sl)); right: calc(8px + var(--sr)); width: auto; height: auto; }
+    .pl-mini { width: 112px; height: 53px; }
+  }
+  @media (max-width: 380px) { .cab h1 { font-size: 15.5px; } .mu-entra span { display: none; } }
+  @media (min-width: 761px) {
+    :root { --cab: 66px; }
+    .cab { padding: 12px 18px 22px; gap: 14px; }
+    .cab img { width: 46px; height: 46px; }
+    .cab h1 { font-size: 21px; } .cab p { font-size: 14.5px; }
+    .ep { flex-direction: row; gap: 8px; align-items: baseline; padding: 0 16px; }
+    .ep small { font-size: 11px; } .ep b { font-size: 17px; }
+    .muelle { left: 50%; right: auto; width: min(640px, 100%); transform: translateX(-50%); background: none; padding-bottom: 16px; }
+    .pl-ir { left: 12px; right: 170px; bottom: 14px; flex-wrap: wrap; overflow: visible; max-width: calc(50% - 340px); padding: 0; }
+    .pl-mini { right: 12px; bottom: 14px; width: 220px; height: 104px; }
+    body.con-voto .pl-ir, body.con-voto .pl-mini { bottom: 14px; }
+    .pl-lista, body.con-voto .pl-lista { right: 66px; bottom: 132px; }
+    .pl-hud { left: 18px; } .pl-zoom { right: 12px; }
+  }
+  @media (min-width: 761px) and (max-width: 1500px) { .pl-ir { max-width: 300px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
 </head>
 <body>
 <header class="cab">
-  <img src="avatar.png" alt="">
-  <div><h1>Planeta desde Cero 🪐</h1><p>Cada seguidor vive aquí. Comenta «ME APUNTO» y vivirás con tu nombre.</p></div>
-  <a href="https://www.instagram.com/planetadesdecero/" target="_blank" rel="noopener">Seguir en Instagram</a>
+  <img src="avatar.png" alt="" width="40" height="40">
+  <div class="cab-tx"><h1>Planeta desde Cero</h1><p id="cab-sub"><span>Cada comentario es un vecino</span></p></div>
+  <button type="button" class="px ep" id="ep" aria-label="Cuánto falta para el próximo episodio"><small>Episodio</small><b id="ep-t">23:00</b></button>
 </header>
-<main id="app"></main>
+<main id="app"><noscript><div class="vacio"><h2>Planeta desde Cero 🪐</h2><p>Un planeta en pixel art donde cada comentario «ME APUNTO» en @planetadesdecero se convierte en un vecino. Activa JavaScript para pasear por él.</p></div></noscript></main>
+<nav class="muelle" aria-label="Buscar y entrar">
+  <button type="button" class="px voto" id="voto" hidden></button>
+  <button type="button" class="px mu-busca" id="mu-busca" aria-label="Busca tu @ en el planeta">🔎 <span><b>Busca tu @</b><i> y mira dónde vives</i></span></button>
+  <button type="button" class="px rojo mu-entra" id="mu-entra" aria-label="Cómo entrar en el planeta">🚀 <span>Entrar</span></button>
+</nav>
 <script>
-  // Lo poco del panel que necesita la sección Planeta (planeta.js es el mismo archivo que en el panel)
+  // Tierras sin explorar: hasta esa hora llevan niebla (lo hace planeta.js; en el panel no).
+  window.PLANETA_SECRETO = { lugar: "aliens", hasta: "2026-12-24T23:00:00+01:00" };
+  // Lo poco del panel que necesita la sección Planeta (planeta.js es el mismo archivo que en el panel).
+  // Los datos se piden una sola vez: los usan el planeta, la cabecera, el buscador y el carnet.
+  let pedido = null;
   window.App = {
     esc: (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]),
     num: (n) => Number(n || 0).toLocaleString("es-ES"),
-    api: async () => { const r = await fetch("datos.json?v=" + Date.now()); if (!r.ok) throw new Error("No se han podido cargar los datos"); return r.json(); },
-    ui: { vacio: ({ titulo, texto }) => `<div class="vacio"><h2>${titulo}</h2><p>${texto}</p></div>` },
+    api: () => (pedido ||= fetch("datos.json?v=" + Date.now()).then((r) => { if (!r.ok) throw new Error("No se han podido cargar los datos"); return r.json(); }).catch((e) => { pedido = null; throw e; })),
+    ui: { vacio: ({ titulo, texto }) => `<div class="vacio"><h2>${titulo}</h2><p>${texto}</p><p><button class="px oro" onclick="location.reload()">Probar otra vez</button></p></div>` },
     seccion: (s) => { const el = document.getElementById("app"); s.pintar(el, { nueva: true }); },
   };
 </script>
