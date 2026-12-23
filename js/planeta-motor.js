@@ -559,6 +559,7 @@
         cinta(); monton(INDUSTRIA.extractor.col, 12); break;
       }
       case "cuartel": pintaCuartel(g, x, y, M, luz); break;
+      case "cueva": pintaCueva(g, x, y, M, luz); break;
       case "aliens": { // la base alien de las Tierras Lejanas: crece un poco cada día
         const F = ALIEN_FASE, and = (dx, dy, w, h) => { for (let i = 0; i <= w; i += 5) r(dx + i, dy - h, 1, h, "#b8ac8a"); r(dx, dy - h, w + 1, 1, "#efe6c8"); r(dx, dy - (h >> 1), w + 1, 1, "#9a8e6c"); }; // andamio de huesos
         const pon = (k, dx, dy, m = 0) => { const S = spriteColmena(k); g.fillStyle = "rgba(6,4,14,.36)"; for (let i = 0; i < 4; i++) g.fillRect(x + dx - (S.cv.width >> 1) + 3 + i, y + dy - 1 + i, S.cv.width - 2 - i * 2, 1); g.drawImage(S.cv, x + dx - S.ax, y + dy - S.ay); if (m) luz(...m); };
@@ -898,6 +899,7 @@
       case "colonia_dia": case "colonia_noche": return [TIENDA(0, -14), TIENDA(-26, -2), TIENDA(26, -2), FUEGO(0, 12), [-33, 7, -27, 15], [27, 7, 33, 15], [44, -6, 52, 1]];
       case "mercado": return [[-50, -20, -18, 4], [-16, -29, 18, -5], [18, -20, 52, 4]];
       case "torre_magia": return [[-24, -44, 24, 4]];
+      case "cueva": return [[-50, -34, -14, 4], [14, -34, 50, 4], [-46, -40, 46, -6]];
       case "faro": return [[-22, -44, 23, 6]];
       case "nave_varada": return [[-50, -20, 42, 11]];
       case "cuartel": { const { A, B, cy, puerta } = CUARTEL, R = []; for (let k = 0; k < 140; k++) { const a = k / 140 * 6.283, c = Math.cos(a), q = Math.sin(a), X = Math.sign(c) * Math.abs(c) ** 0.625 * (A + 2), Y = cy + Math.sign(q) * Math.abs(q) ** 0.625 * (B + 2); if (Y > cy && Math.abs(X) < puerta + 3) continue; R.push([X - 1, Y - 3, X + 1, Y + 1]); }
@@ -1051,7 +1053,7 @@
     const OBRAS_Y = [...OBRAS].sort((a, b) => a.y - b.y); // las de atrás primero
     // el museo con sus vitrinas y la fila de monumentos no son obras: su sitio también va limpio (22-12: «hay un árbol por debajo»)
     const PAL_T = LUGARES_T.find((L) => L.id === "palacio"), enMuseo = (tx, ty) => { const dx = ((tx * T - PAL_T.tx * T + PW * 1.5) % PW) - PW / 2, dy = ty * T - PAL_T.ty * T; return (dx > MUSEO_DX - 60 && dx < MUSEO_DX + 60 && dy > -58 && dy < 78) || (dx < -48 && dx > -120 - PASO_MON * 6 && dy > -8 && dy < 82); };
-    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < CUARTEL.A + 22 && ty * T - o.y > -2 * CUARTEL.B - 52 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
+    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { if (o.tipo === "cueva") return distX(tx * T, o.x, PW) < 74 && ty * T - o.y > -74 && ty * T - o.y < 34; if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < CUARTEL.A + 22 && ty * T - o.y > -2 * CUARTEL.B - 52 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
     const cache = new Map(), orden = [];
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
     // el color de una baldosa de tierra, fundido con los biomas de alrededor (2 baldosas): las lindes son degradados, no cortes
@@ -1410,6 +1412,73 @@
   }
 
   // Sprite de píxeles con contorno oscuro y luz de la izquierda. pinta(R) rellena celdas: R(i, j, w, h, color).
+  // ── 👑 el Emperador avanza con el imperio (idea del creador, 23-12-2026): cambia de aspecto y de tamaño en cada época y va
+  // sumando el equipo que le traen de la cueva, una pieza al día desde el 23-12. Con dibujo propio, al doble de detalle que los vecinos.
+  const PIEZAS_EMP = [["nucleo", "Núcleo estelar", "Late solo. Nadie sabe quién lo dejó en la cueva."], ["guante", "Guantelete de titán", "Es de la mano izquierda. ¿Dónde estará el titán?"], ["hombreras", "Hombreras de plasma", "Calientan bastante en invierno."], ["visor", "Visor del vacío", "Ve a los aliens antes que ellos a él."], ["botas", "Botas de gravedad", "Ya no pisa el suelo. Dice que está sucio."], ["capa", "Capa de luz", "Se lava sola."], ["cetro", "Cetro del rayo", "No tocar. En serio."], ["corona", "Corona de estrellas", "Flota. Él hace como si nada."], ["alas", "Alas de energía", "Justo a tiempo para la invasión."]];
+  const equipoEmp = (estado) => { if (estado.equipo != null) return Math.max(0, Math.min(PIEZAS_EMP.length, estado.equipo)); const d = new Date(), dias = Math.round((Date.parse(d.toLocaleDateString("sv") + "T12:00Z") - Date.parse("2026-12-23T12:00Z")) / 864e5); return Math.max(0, Math.min(PIEZAS_EMP.length, dias + (d.getHours() + d.getMinutes() / 60 >= 15.85 ? 1 : 0))); };
+  const TAM_EMP = [0.44, 0.44, 0.46, 0.55, 0.62, 0.7], SPR_E = {};
+  function spriteEmperador(nivel, n, f = 0) {
+    const cl = nivel + "|" + n + "|" + f; if (SPR_E[cl]) return SPR_E[cl]; const hay = (k) => PIEZAS_EMP.findIndex((q) => q[0] === k) < n;
+    const N = Math.max(2, nivel), ORO = ["#d8a830", "#ffe890", "#94681a"], NEG = "#140e22";
+    const [ARM, TELA, LUZ, CAPA] = { 2: [["#4a4068", "#7a6ca4", "#2a2242"], ["#6a2fa0", "#9a5ad8", "#42186c"], "#ff5a6a", ["#b8283e", "#e85a68", "#74142a"]], // manto y yelmo
+      3: [["#8a7a78", "#c8b8ac", "#4e4248"], ["#5c2a92", "#8a50c8", "#38145e"], "#ffb03a", ["#a82438", "#dc5060", "#661226"]], // coraza de acero y vapor
+      4: [["#2a2c44", "#565c8a", "#161728"], ["#3a1a5e", "#6a38a0", "#220c3c"], "#3fe8ff", ["#6a1a7a", "#c03fd0", "#3a0a4a"]], // neón
+      5: [["#d8dcf0", "#ffffff", "#8a90b4"], ["#24307a", "#4a62c8", "#141c4e"], "#7af0ff", ["#1e2668", "#4a5cc0", "#0e1238"]] }[N]; // imperio espacial
+    return (SPR_E[cl] = pixelSprite(48, 54, (R0) => { const R = (x, y, w, h, c) => R0(x + 6, y + 4, w, h, c), g = (x, y, w, h, c) => R(x, y, w, h, "!" + c);
+      const B = (x, y, w, h, [c, l, d]) => { R(x, y, w, h, c); R(x, y, Math.max(1, Math.round(w * 0.25)), h, l); R(x + w - Math.max(1, Math.round(w * 0.3)), y, Math.max(1, Math.round(w * 0.3)), h, d); if (h > 2) { R(x + 1, y, w - 2, 1, l); R(x + 1, y + h - 1, w - 1, 1, d); } };
+      if (hay("alas")) for (let k = 0; k < 5; k++) for (let i = 0; i < 13 - k; i++) { const yy = 18 + k * 4 - Math.round(i * (1.1 - k * 0.32)) + (f && i > 6 ? 1 : 0); g(9 - i, yy, 1, 2, i % 4 === 3 ? "#ffffff" : k % 2 ? "#5fd0ff" : "#a88aff"); if (k < 4) g(27 + i, yy, 1, 2, i % 4 === 3 ? "#ffffff" : k % 2 ? "#3f9ae0" : "#7a5ae0"); }
+      // la capa, detrás, con pliegues; la de luz lleva vetas que corren
+      for (let y = 22; y < 47; y++) { const u = (y - 22) / 25, x0 = Math.round(9 - u * 7 - (f ? u * 1.5 : 0)), x1 = 14; for (let x = x0; x < x1; x++) { const q = (x * 2 + (y >> 2)) % 7, c = hay("capa") ? ["#5a3ae0", "#8a6aff", "#3a1fa0", "#5fe0ff", "#7a50f0", "#4a2cc8", "#a88aff"][(x + y + f * 3) % 7] : q < 2 ? CAPA[2] : q === 4 ? CAPA[1] : CAPA[0]; hay("capa") ? g(x, y, 1, 1, c) : R(x, y, 1, 1, c); } R(x0, y, 1, 1, hay("capa") ? "!#dff6ff" : ORO[0]); }
+      R(Math.round(1 - (f ? 1 : 0)), 46, 13, 2, hay("capa") ? "!#dff6ff" : ORO[0]);
+      if (N === 3) for (const x of [9, 12]) { B(x, 13, 2, 10, ["#a8683a", "#e0a068", "#643a1e"]); R(x, 12, 2, 1, "#2a1a14"); } // tubos de vapor a la espalda
+      // piernas, botas y faldón
+      B(12, 42, 5, 6, ARM); B(19, 42, 5, 6, ARM); if (hay("botas")) { for (const x of [11, 18]) { B(x, 43, 7, 5, ["#c8d0e4", "#ffffff", "#7a84a4"]); g(x, 45, 7, 1, "#5fe8ff"); g(x + 1, 48, 5, 1, "#dffcff"); g(x + 2, 49, 3, f ? 1 : 2, "#5fc8ff"); } } else { B(11, 46, 6, 3, ARM); B(19, 46, 6, 3, ARM); R(11, 46, 6, 1, ORO[0]); R(19, 46, 6, 1, ORO[0]); }
+      for (let y = 33; y < 46; y++) { const a = Math.round((y - 33) * 0.28), x0 = 11 - a, w = 14 + a * 2; for (let i = 0; i < w; i++) R(x0 + i, y, 1, 1, i < 3 ? TELA[1] : i > w - 4 ? TELA[2] : (i + (y >> 3)) % 5 === 0 ? TELA[2] : TELA[0]); } R(7, 45, 22, 1, ORO[2]); R(7, 44, 22, 1, ORO[0]); R(8, 44, 7, 1, ORO[1]);
+      B(16, 33, 5, 12, ORO); R(17, 35, 3, 8, TELA[2]); for (let y = 36; y < 43; y += 3) R(18, y, 1, 2, ORO[1]); // estola bordada
+      if (N >= 3) { B(9, 33, 5, 7, ARM); B(23, 33, 5, 7, ARM); R(9, 36, 5, 1, ORO[0]); R(23, 36, 5, 1, ORO[0]); } // escarcelas
+      // coraza
+      B(10, 21, 16, 12, ARM); R(11, 26, 14, 1, ARM[2]); R(12, 30, 12, 1, ARM[2]); R(17, 22, 2, 8, ARM[2]); R(11, 22, 5, 1, ARM[1]); R(10, 32, 16, 2, ORO[2]); R(10, 32, 16, 1, ORO[0]); B(16, 31, 5, 4, ORO); R(18, 32, 1, 1, "#ff4a5a");
+      if (N === 2) { R(10, 21, 16, 5, "#f0ebe0"); for (const [x, y] of [[11, 23], [14, 22], [17, 24], [20, 22], [23, 24], [13, 25], [22, 21]]) R(x, y, 1, 2, NEG); R(10, 25, 16, 1, "#c4bcae"); }
+      if (N === 3) { for (const [x, y] of [[11, 23], [24, 23], [11, 29], [24, 29]]) R(x, y, 1, 1, ORO[1]); B(21, 34, 5, 5, ORO); R(23, 36, 1, 1, NEG); R(22, 33, 1, 1, ORO[0]); R(24, 39, 1, 1, ORO[0]); R(26, 36, 1, 1, ORO[0]); } // remaches y engranaje
+      if (N >= 4) { const L2 = N === 4 ? "#ff4fc0" : "#ffd86a"; g(11, 24, 1, 6, LUZ); g(24, 24, 1, 6, L2); g(12, 30, 4, 1, LUZ); g(20, 30, 4, 1, L2); g(9, 37, 4, 1, LUZ); g(24, 37, 4, 1, L2); }
+      if (hay("nucleo")) { g(15, 23, 6, 6, "#1f6a8a"); g(16, 22, 4, 8, "#3fc8f0"); g(14, 24, 8, 4, "#3fc8f0"); g(16, 24, 4, 4, "#c8fbff"); g(17, 25, 2, 2, "#ffffff"); R(14, 22, 1, 1, ORO[1]); R(21, 22, 1, 1, ORO[1]); R(14, 29, 1, 1, ORO[1]); R(21, 29, 1, 1, ORO[2]); } else { B(16, 24, 4, 4, ORO); R(17, 25, 2, 2, "#ff4a5a"); R(17, 25, 1, 1, "#ffb0b8"); }
+      // brazos
+      B(6, 24, 4, 9, N >= 3 ? ARM : TELA); B(26, 24, 4, 7, N >= 3 ? ARM : TELA); R(6, 31, 4, 1, ORO[0]); B(27, 29, 5, 4, ARM); R(27, 29, 5, 1, ORO[0]);
+      if (hay("guante")) { B(3, 28, 7, 9, ["#c88a2a", "#ffd87a", "#7a4a12"]); R(3, 31, 7, 1, "#5a340c"); g(5, 33, 3, 2, "#7affc8"); for (const x of [3, 5, 7]) B(x, 36, 2, 3, ["#c88a2a", "#ffd87a", "#7a4a12"]); } else B(6, 32, 4, 3, ARM);
+      // hombreras
+      if (hay("hombreras")) { for (const [x, c] of [[2, "#ff7ad8"], [24, "#ff5ac0"]]) { B(x, 18, 10, 6, ["#e4e8f4", "#ffffff", "#8a92ac"]); g(x + 1, 21, 8, 1, c); g(x + 2, 16 + (f ? 0 : 1), 1, 2, c); g(x + 5, 15 - (f ? 1 : 0), 1, 3, "#ffd0f4"); g(x + 7, 16, 1, 2, c); R(x, 23, 10, 1, ORO[0]); } } else { const w = N >= 3 ? 8 : 6; B(10 - w + 1, 20, w, 5, N >= 3 ? ARM : ORO); B(25, 20, w, 5, N >= 3 ? ARM : ORO); R(10 - w + 1, 24, w, 1, ORO[0]); R(25, 24, w, 1, ORO[0]); if (N === 5) { g(4, 22, 5, 1, LUZ); g(26, 22, 5, 1, LUZ); } }
+      // yelmo: cuello, cara en sombra y ojos que brillan
+      B(13, 19, 10, 3, ORO); B(11, 8, 14, 12, ARM); R(12, 7, 12, 1, ARM[1]); R(13, 11, 12, 6, NEG); R(13, 17, 11, 1, ARM[2]); R(17, 17, 1, 2, NEG); R(20, 17, 1, 2, NEG); R(11, 10, 14, 1, ORO[0]); R(11, 10, 5, 1, ORO[1]);
+      if (hay("visor")) { g(13, 12, 12, 4, "#6a1fd0"); g(13, 13, 12, 2, "#c08aff"); g(14 + f * 3, 13, 5, 1, "#ffffff"); R(12, 12, 1, 4, ORO[0]); } else { g(16, 13, 3, 2, LUZ); g(21, 13, 3, 2, LUZ); g(17, 13, 1, 1, "#ffffff"); g(22, 13, 1, 1, "#ffffff"); }
+      if (N >= 3) { R(11, 14, 1, 4, ORO[2]); B(9, 12, 2, 5, N === 3 ? ["#a8683a", "#e0a068", "#643a1e"] : ARM); if (N >= 4) g(9, 13, 1, 3, LUZ); }
+      // corona, cada vez más alta
+      const h = [0, 0, 5, 6, 6, 7][N]; B(11, 5, 14, 3, ORO); for (const [x, k] of [[11, 0.6], [14, 0.4], [17, 1], [21, 0.4], [24, 0.6]]) { const hh = Math.max(2, Math.round(h * k)); R(x, 5 - hh, x === 17 ? 2 : 1, hh, ORO[0]); R(x, 5 - hh, 1, hh, ORO[1]); } g(17, 5, 2, 2, "#ff4a6a"); g(13, 6, 1, 1, "#5fc8ff"); g(22, 6, 1, 1, "#5fc8ff"); g(17, 4 - h, 2, 1, N >= 4 ? LUZ : "#ff8a94");
+      if (N === 5) { g(14, 1, 1, 2, LUZ); g(21, 1, 1, 2, LUZ); }
+      if (hay("corona")) for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + f * 0.35, x = Math.round(18 + Math.cos(a) * 11), y = Math.round(3 + Math.sin(a) * 3.4); g(x, y, 1, 1, "#ffffff"); g(x - 1, y, 1, 1, "#ffe066"); g(x + 1, y, 1, 1, "#ffe066"); g(x, y - 1, 1, 1, "#ffe066"); g(x, y + 1, 1, 1, "#ffe066"); }
+      // cetro
+      if (hay("cetro")) { B(31, 14, 2, 35, ["#5a6488", "#a8b4d8", "#2e3450"]); for (let y = 18; y < 48; y += 6) g(31, y + f, 2, 1, "#fff27a"); B(28, 11, 8, 3, ORO); for (let k = 0; k < 9; k++) { const m = k < 5 ? (k >> 1) + 1 : 5 - (k >> 1); g(32 - m, 2 + k, m * 2, 1, k < 4 ? "#fffbd0" : "#ffe040"); } g(27 + f, 5, 1, 3, "#fff27a"); g(28 + f, 7, 1, 2, "#fff27a"); g(36 - f, 3, 1, 3, "#fff27a"); g(35 - f, 5, 1, 2, "#fff27a"); }
+      else { B(31, 13, 2, 36, N >= 4 ? ARM : ORO); R(29, 12, 6, 2, ORO[0]); g(30, 6, 4, 6, "#3fb8e8"); g(29, 7, 6, 4, "#5fd8ff"); g(30, 7, 2, 2, "#ffffff"); if (N === 3) { R(28, 5, 1, 8, ORO[2]); R(35, 5, 1, 8, ORO[2]); } if (N >= 4) { g(28, 9, 8, 1, LUZ); } }
+      B(29, 29, 4, 4, ARM); R(29, 29, 4, 1, ORO[1]); // la mano que lo agarra
+    }));
+  }
+  // la cueva de las incursiones: peñasco con vetas, boca oscura con estalactitas, cristales, raíles y antorchas
+  function pintaCueva(g, x, y, M, luz) {
+    const r = M.r, h = (i, j, k) => hash3(i + 500, j + 500, k, 11), px = (i, j, c) => { g.fillStyle = c; g.fillRect(x + i, y + j, 1, 1); };
+    const alto = (i) => { const u = Math.abs(i) / 54; return u >= 1 ? 0 : Math.round(58 * Math.sqrt(1 - u ** 2.4) + (h(i >> 3, 1, 360) - 0.5) * 9 + Math.sin(i * 0.21) * 2.5); }, boca = (i, j) => { const u = Math.abs(i) / 14; return u < 1 && -j < 27 * Math.sqrt(1 - u ** 3) + (h(i >> 1, 2, 361) - 0.5) * 3; };
+    for (let j = -6; j < 20; j++) for (let i = -66; i <= 66; i++) { const d = Math.hypot(i / 62, (j - 1) / 15); if (d < 1 && h(i, j, 362) < 1.2 - d) px(i, j, h(i >> 1, j, 363) < 0.5 ? "rgba(74,60,66,.7)" : "rgba(110,90,84,.55)"); }
+    M.suelo(-50, 3, 100, 9);
+    for (let i = -54; i <= 54; i++) { const H = alto(i); if (H < 3) continue; for (let k = -1; k <= H; k++) { const j = 2 - k; if (k === -1 || k === H) { px(i, j, "#160f22"); continue; } if (boca(i, j)) continue;
+      let d1 = 1e9, d2 = 1e9, cx = 0, cy = 0; const ci = Math.floor(i / 15), cj = Math.floor(j / 12); for (let q = -1; q <= 1; q++) for (let w = -1; w <= 1; w++) { const vx = (ci + q + 0.1 + h(ci + q, cj + w, 364) * 0.8) * 15, vy = (cj + w + 0.1 + h(ci + q, cj + w, 371) * 0.8) * 12, d = Math.hypot(i - vx, (j - vy) * 1.25); if (d < d1) { d2 = d1; d1 = d; cx = vx; cy = vy; } else if (d < d2) d2 = d; }
+      const grieta = d2 - d1 < 1.1, cara = (cx - i) * 0.022 + (cy - j) * 0.034; // cada peña, clara arriba a la izquierda y oscura abajo a la derecha
+      const l = (h(Math.round(cx), Math.round(cy), 365) - 0.5) * 0.22 + cara + (grieta ? -0.42 : 0) + (i < -22 ? 0.08 : i > 24 ? -0.16 : 0) + (k > H - 5 ? 0.2 : 0) - (k < 7 ? 0.14 : 0) + (h(i, j, 366) - 0.5) * 0.14 + (h(i >> 2, j >> 1, 372) < 0.08 ? -0.16 : 0); px(i, j, k > H - 4 + h(i, 3, 367) * 3 - 2 && h(i >> 1, 4, 368) < 0.75 ? M.tn("#5f9a4a", (h(i, j, 369) - 0.5) * 0.5) : M.tn("#7c7490", l)); } }
+    for (let j = -30; j <= 2; j++) for (let i = -15; i <= 15; i++) { if (!boca(i, j)) continue; const borde = !boca(i - 1, j) || !boca(i + 1, j) || !boca(i, j - 1), u = Math.hypot(i / 14, (j + 6) / 22); px(i, j, borde ? "#160f22" : M.tn("#0f2438", 0.16 - u * 0.3 + (h(i >> 1, j >> 1, 370) - 0.5) * 0.12)); }
+    for (const [a, l] of [[-9, 6], [-4, 9], [2, 5], [7, 8]]) for (let k = 0; k < l; k++) r(a - ((l - k) >> 2), -25 + Math.abs(a) * 0.5 + k, 1 + ((l - k) >> 1), 1, k < 2 ? "#5e5672" : "#8a82a0"); // estalactitas
+    for (const [a, b] of [[-5, -13], [-2, -13], [5, -9], [8, -9]]) r(a, b, 1, 2, "#ffd84a"); luz(0, -8, 22, "#3fb8e8"); // algo mira desde dentro
+    for (let j = 0; j < 18; j++) { r(-6, j, 1, 1, "#9aa2b8"); r(5, j, 1, 1, "#6a7288"); if (j % 4 === 1) { r(-8, j, 16, 2, "#6a4528"); r(-8, j, 16, 1, "#946544"); r(-6, j, 1, 1, "#dfe6f4"); r(5, j, 1, 1, "#aab2c8"); } } // raíles
+    for (const [a, b, hh, c, l, d] of [[-34, 4, 17, "#4ac8e8", "#c8f8ff", "#1f6a94"], [-28, 6, 11, "#6ad8f0", "#e0fcff", "#2a7aa0"], [-40, 6, 9, "#4ac8e8", "#c8f8ff", "#1f6a94"], [31, 5, 14, "#b07aff", "#ead8ff", "#5a2aa8"], [37, 7, 9, "#c08aff", "#f0e4ff", "#6a34b8"]]) { for (let k = 0; k <= hh; k++) { const m = k > hh - 4 ? Math.ceil((hh - k) / 2) : 3; r(a - m - 1, b - k, m * 2 + 2, 1, "#160f22"); r(a - m, b - k, m, 1, l); r(a, b - k, m, 1, k % 5 === 4 ? c : d); if (m > 1) r(a - 1, b - k, 2, 1, c); } luz(a, b - hh / 2, 16, c); }
+    for (const a of [-19, 17]) { r(a - 1, -16, 4, 18, "#160f22"); r(a, -15, 2, 16, "#8a5a2b"); r(a, -15, 1, 16, "#c08a54"); r(a - 1, -18, 4, 3, "#4a5068"); r(a - 1, -22, 4, 4, "#ff8a2a"); r(a, -24, 2, 5, "#ffc84a"); r(a, -20, 2, 2, "#fff6d0"); luz(a + 1, -20, 20, "#ffa040"); }
+    r(24, -8, 3, 14, "#160f22"); r(25, -8, 1, 13, "#8a5a2b"); r(18, -15, 16, 9, "#160f22"); r(19, -14, 14, 7, "#a8743a"); r(19, -14, 14, 1, "#dca868"); r(22, -12, 2, 3, "#2a1a14"); r(27, -12, 2, 3, "#2a1a14"); r(24, -10, 3, 2, "#2a1a14"); // cartel de peligro
+  }
   function pixelSprite(w, h, pinta) {
     const PX = 2, PY = 4, SW = w + PX * 2, SH = h + PY + 2, cel = Array.from({ length: SH }, () => new Array(SW).fill(null));
     pinta((i, j, ww, hh, c) => { for (let y = 0; y < hh; y++) for (let x = 0; x < ww; x++) { const X = i + PX + x, Y = j + PY + y; if (X >= 0 && Y >= 0 && X < SW && Y < SH) cel[Y][X] = c; } });
@@ -1928,6 +1997,11 @@
         for (let d = 150; d < 640 && !ya; d += 12) for (let k = 0; k < 40 && !ya; k++) { const a = k / 40 * 6.283, x = Math.round(envolver(P0.x + Math.cos(a) * d, PW)), y = Math.round(P0.y + 40 + Math.sin(a) * d * 0.7), CA = CUARTEL.A, CB = CUARTEL.B * 2, r = { cx: x, x0: -CA - 18, x1: CA + 18, y0: y - CB - 22, y1: y + 30 }; if (y > P0.y + 26 && y < P0.y + 210) continue; // la avenida y los caminos grandes
           let ok = !choca(r); for (let u = -CA - 14; u <= CA + 14 && ok; u += 8) for (let w = -CB - 18; w <= 26 && ok; w += 8) if (!firme(envolver(x + u, PW), y + w)) ok = false; if (ok && ANILLO.some((w) => distX(w.x, x, PW) < CA + 32 && w.y > y - CB - 28 && w.y < y + 52)) ok = false; if (ok) ya = { x, y, r }; }
         if (ya) { ocupado.push(ya.r); obras.push({ tipo: "cuartel", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
+    { // 🕳️ la cueva de las incursiones: cuando ya hay guerreros, fuera de la muralla y en tierra firme
+      if ((estado.habitantes || []).some((h) => h && h.nombre && h.oficio === "imperial")) { const P0 = LUGARES.palacio; let ya = null;
+        for (let d = 260; d < 760 && !ya; d += 14) for (let k = 0; k < 40 && !ya; k++) { const a = k / 40 * 6.283 + 0.6, x = Math.round(envolver(P0.x + Math.cos(a) * d, PW)), y = Math.round(P0.y + 40 + Math.sin(a) * d * 0.7), q = { cx: x, x0: -70, x1: 70, y0: y - 76, y1: y + 34 }; if (y > P0.y + 10 && y < P0.y + 210) continue;
+          let ok = !choca(q); for (let u = -64; u <= 64 && ok; u += 8) for (let w = -64; w <= 30 && ok; w += 8) if (!firme(envolver(x + u, PW), y + w)) ok = false; if (ok && ANILLO.some((w) => distX(w.x, x, PW) < 84 && w.y > y - 84 && w.y < y + 60)) ok = false; if (ok) ya = { x, y, q }; }
+        if (ya) { ocupado.push(ya.q); obras.push({ tipo: "cueva", lugar: "palacio", x: ya.x, y: ya.y, auto: true }); } } }
     const CAMINOS = { lista: [], faroles: [], tiles: new Uint8Array(MW * MH), paso: new Uint8Array(MW * MH) }; // se llena más abajo, cuando ya se sabe por dónde no se pasa
     CAMINOS.claros = ANILLO.slice(HECHOS, HECHOS + HOY_T);
     const pint = typeof document !== "undefined" ? pintor(mapa, semilla, obras, CAMINOS) : null;
@@ -2082,7 +2156,7 @@
     const P = LUGARES.palacio;
     // mientras ningún vecino sea panadero, reparte uno del palacio
     if (PANADERIA && !(estado.habitantes || []).some((h) => h && h.nombre && (h.oficio === "panadero" || h.trabajo?.oficio === "panadero"))) gente.push({ id: "panadero", nombre: "Panadero de palacio", rol: "Amasa y reparte el pan", pal: { h: "#6a3a20", p: "#e0b48c", c: "#f2ead8", a: "#c9662f" }, gorro: "cocinero", x: PANADERIA.x + 16, y: PANADERIA.y + 9, casa: [PANADERIA.x + 16, PANADERIA.y + 9], radio: 14, lugar: "palacio", lento: 0.7, especial: true, leal: true, frases: ["¡Pan calentito!", "Hoy he hecho de semillas", "Me faltan manos… ¿quién quiere ser panadero?", "La primera hornada, a las siete"] });
-    gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: PAL_EMPERADOR, escala: 1.3, diseno: estado.emperador || "imperial", x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 18, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
+    gente.push({ id: "emperador", nombre: "El Señor Emperador", rol: "Líder del planeta", sprite: EMPERADOR, pal: PAL_EMPERADOR, escala: 1.3, diseno: estado.emperador || null, x: P.x, y: P.y + 16, casa: [P.x, P.y + 16], radio: 18, lugar: "palacio", lento: 0.45, especial: true, frases: ["Bienvenidos a mi planeta", "Este mundo será vuestro", "Hoy votáis vosotros", "Necesito más súbditos…"] });
     if (estado.forastero) { const [fx, fy] = ponerEn("ruinas", 30, r); gente.push({ id: "forastero", nombre: "El Forastero", rol: "Nadie sabe quién es", pal: { h: "#1a1a22", p: "#c8b8ff", c: "#2a2238", a: "#5fe8ff" }, gorro: "capucha", capa: "#1a1424", x: fx, y: fy, casa: [fx, fy], radio: 30, lugar: "ruinas", lento: 0.6, especial: true, frases: ["…", "Aún no es el momento", "Vengo de muy lejos", "Os estoy observando", "¿Quién crees que soy?"] }); }
     for (const l of LEALES) { const [x, y] = ponerEn(l.lugar, Math.min(l.radio, 30), r); gente.push({ ...l, x, y, casa: [x, y], especial: true, leal: true }); }
     { const nA = Math.min(9, 3 + ALIEN_FASE), NOMBRES_A = ["Zhar", "Glorp", "Xul", "Vhex", "Ñorg", "Krrak", "Oo", "Skarn", "El Callado"], RAZA_A = ["zancudo", "rastrero", "zancudo", "cazador", "rastrero", "mente", "rastrero", "zancudo", "zancudo"]; // los aliens: cada día llega alguno más
@@ -2191,7 +2265,7 @@
     const RECLUTAS = gente.filter((p) => p.apuntado && p.oficio === "guardia"); RECLUTAS.forEach((p, i) => { p.recluta = i % 2 ? "tarde" : "manana"; if (/^guardia$/i.test(p.rol || "")) { p.gorro = null; p.sombrero2 = false; p.casco = p.lanza = true; p._spr = null; }
       else { p.disfraz = /[aá]ngel/i.test(p.rol) ? "angel" : /androide|robot/i.test(p.rol) ? "androide" : /polic[ií]a/i.test(p.rol) ? "policia" : null; p.gorro = null; p._spr = null; } }); // quien pide algo concreto lo es de verdad, no un guardia con casco de obra
     const FORMAN = SOLDADOS.length + Math.ceil(RECLUTAS.length / 2), puestoDe = (p) => (p.recluta ? SOLDADOS.length + (RECLUTAS.indexOf(p) >> 1) : SOLDADOS.indexOf(p));
-    TROPA.forEach((p) => { if (/duende|goblin|trasgo/i.test(p.rol || "")) { p.duende = /mutante/i.test(p.rol) ? "mutante" : "duende"; p.capa = null; p.escala = 1.12; p.frases = ["Grrr… ¡digo, buenos días!", "Este ojo ve por la noche. Este, por el día. Este, lo que cenaste", "¡Protejo el imperio! Y también muerdo", "No me cabe el yelmo por las orejas", "¿Eso era un alien o un aperitivo?"]; } });
+    TROPA.forEach((p) => { if (/duende|goblin|trasgo/i.test(p.rol || "")) { p.duende = /mutante/i.test(p.rol) ? "mutante" : "duende"; p.capa = null; p.escala = 1.28; p.frases = ["Grrr… ¡digo, buenos días!", "Este ojo ve por la noche. Este, por el día. Este, lo que cenaste", "¡Protejo el imperio! Y también muerdo", "No me cabe el yelmo por las orejas", "¿Eso era un alien o un aperitivo?"]; } });
     const CUA = obras.find((o) => o.tipo === "cuartel"), CAMPO = TROPA.length && CUA ? { x: CUA.x, y: CUA.y + CUARTEL.cy, an: CUARTEL.A, al: CUARTEL.B, filas: Math.min(5, Math.max(3, Math.ceil(FORMAN / 5))) } : null;
     const instruccion = () => { const h = horaAhora(); return Boolean(CAMPO) && !LLEGADA && ((h >= 9 && h < 13.5) || (h >= 16.5 && h < 20) || (h >= 21 && h < 23)) && !faseAtaque() && !(clima().tipo === "lluvia" && !clima().pedido); };
     const EJERCICIO = () => { const t = reloj % 40; return t < 12 ? ["lanza", t] : t < 24 ? ["combate", t - 12] : t < 36 ? ["marcha", t - 24] : ["saludo", t - 36]; };
@@ -2220,6 +2294,28 @@
       for (const [a, b] of [[-an + 4, 6], [an - 5, -14], [-54, al - 3], [44, al - 3], [-18, al + 26 - 53 + 27 - 27], [14, al + 26 - 53 + 27 - 27]].slice(0, 4)) { R(a - 1, b - 14, 4, 12, "#160f22"); R(a, b - 13, 2, 10, "#8a5a2b"); R(a - 2, b - 16, 6, 3, "#160f22"); R(a - 1, b - 15, 4, 2, "#6a7088"); if (!noche) continue; const f = Math.sin(t * 9 + a) * 0.8; ctx.globalCompositeOperation = "lighter"; const rr = 34 * z, G = ctx.createRadialGradient(x + a * z, y + (b - 16) * z, 0, x + a * z, y + (b - 16) * z, rr); G.addColorStop(0, "rgba(255,160,60,.4)"); G.addColorStop(1, "rgba(255,120,30,0)"); ctx.fillStyle = G; ctx.fillRect(x + a * z - rr, y + (b - 16) * z - rr, rr * 2, rr * 2); ctx.globalCompositeOperation = "source-over"; R(a - 1, b - 20 - f, 4, 5 + f, "#ff7a2a"); R(a, b - 22 - f, 2, 6 + f, "#ffb23f"); R(a, b - 18 - f, 2, 3, "#fff3c0"); }
       if (z >= 1.3) cartel(ctx, x, y - (al + 34) * z, `⚔️ Cuartel imperial · ${TROPA.length + RECLUTAS.length}`, z, null);
     }
+    // ── 🕳️ incursiones a la cueva (idea del creador, 23-12-2026): de 13:30 a 16:00, cinco vecinos de armas van a por equipo para el Emperador ──
+    // 13:30 se reúnen en la plaza · 13:45 salen · tres entran y dos vigilan la boca · 15:45 vuelven con la pieza · 15:51 él se la pone.
+    const CUEVA = obras.find((o) => o.tipo === "cueva") || null, EMP = gente.find((p) => p.id === "emperador");
+    let grupo = null, incT = -1, incV = null; const incursion = () => { if (incT !== reloj) { incT = reloj; incV = calculaInc(); } return incV; }; // una vez por paso, no por vecino
+    const calculaInc = () => { if (hora != null || !CUEVA || LLEGADA) return null; const h = horaDe(); if (h < 13.5 || h >= 16) return null; { const A = faseAtaque(); if (A?.fase === "ataque" && A.lugar === "palacio") return null; } const k = claveDia();
+      if (grupo?.k !== k) { const P0 = LUGARES.palacio, van = gente.filter((p) => p.apuntado && p !== JEFE && !p.vecino && ["imperial", "guardia", "mercenario", "superheroe", "cazador"].includes(p.oficio)).map((p, i) => [p.duende || p.oficio === "superheroe" ? hash3(k, i, 91, semilla) * 0.6 : hash3(k, i, 91, semilla), p]).sort((a, b) => a[0] - b[0]).slice(0, 5).map((q) => q[1]), ini = [envolver(P0.x, PW), P0.y + 62], fin = [CUEVA.x, CUEVA.y + 9], via = [ini, ...(recorrido(ini[0], ini[1], fin[0], fin[1]) || []), fin]; grupo = { k, van, via, viaR: [...via].reverse(), largo: largoDe(via) }; }
+      return grupo.van.length < 2 ? null : { ...grupo, h, fase: h < 13.75 ? "reune" : h < 15.75 ? "ida" : "vuelta", pieza: PIEZAS_EMP[Math.min(PIEZAS_EMP.length - 1, Math.max(0, equipoEmp(estado) - (h >= 15.85 ? 1 : 0)))], u: Math.max(0, Math.min(1, (h - 13.8) / 1.95)) }; };
+    function incursiona(p) { // true = ya está movido
+      const I = incursion(), i = I ? I.van.indexOf(p) : -1; if (i < 0) { if (p.incu) { p.incu = false; p.oculto = false; p.trofeo = false; p.estado = "tarea"; p.espera = 1; p.clave = null; p.ruta = null; p.tarea = "descansa de la incursión"; p.icono = "😮‍💨"; } return false; }
+      const P0 = LUGARES.palacio, fila = [envolver(P0.x + (i % 2 ? 5 : -6), PW), P0.y + 38 + (i >> 1) * 11]; p.incu = true; p.oculto = false; p.instru = false; p.job = null; p.carga = null;
+      if (I.fase === "reune") { if (reloj < 0.5) { p.x = fila[0]; p.y = fila[1]; } ponte(p, fila[0], fila[1], "se prepara para la incursión", "🔦", "incu"); return p.estado !== "anda"; }
+      const en = (x, y, ...q) => { if (reloj < 0.5) { p.x = envolver(x, PW); p.y = y; } ponte(p, x, y, ...q); return p.estado !== "anda"; }; // al abrir la web a mitad, ya están en su sitio
+      const s = (I.h - (I.fase === "ida" ? 13.75 : 15.75)) * 3600 * 8 - i * 10, ida = I.fase === "ida"; p.trofeo = !ida && i === 0 && I.h < 15.85;
+      if (s < I.largo) { if (!ida && s <= 0) { p.oculto = i < 3; if (i < 3) { p.x = CUEVA.x; p.y = CUEVA.y; } return true; } const [x, y, d] = enLinea(ida ? I.via : I.viaR, Math.max(0, s)); sigue(p, x, y); p.dir = d; p.estado = "anda"; p.ruta = null; p.va = null; p.clave = "incuva"; p.tarea = ida ? "va de incursión a la cueva" : p.trofeo ? `trae ${I.pieza[1]} para el Emperador` : "vuelve de la cueva"; p.icono = ida ? "🔦" : "🎁"; p.espera = 2; return true; }
+      if (!ida) { return en(fila[0], fila[1], I.h < 15.85 ? "entrega el tesoro al Emperador" : "celebra la incursión", I.h < 15.85 ? "🎁" : "🎉", "incuf"); }
+      if (i < 3) { p.oculto = true; p.x = CUEVA.x; p.y = CUEVA.y; p.estado = "tarea"; p.tarea = "explora la cueva"; p.icono = "🔦"; p.espera = 2; p.ruta = null; return true; }
+      { const ya = en(envolver(CUEVA.x + (i === 3 ? -20 : 20), PW), CUEVA.y + 13, "vigila la boca de la cueva", "👀", "incub"); if (ya) p.dir = i === 3 ? 1 : -1; return ya; }
+    }
+    let segEq = 0, equipoYa = equipoEmp(estado); const equipa = () => { const n = equipoEmp(estado); if (EMP) EMP.rol = n ? `Líder del planeta · equipo ${n} de ${PIEZAS_EMP.length}: ${PIEZAS_EMP[n - 1][1]}` : "Líder del planeta"; if (n > equipoYa && EMP) { EMP.brilla = reloj; EMP.dice = `¡${PIEZAS_EMP[n - 1][1]}! Me queda perfecto`; EMP.hasta = reloj + 7; EMP.charla = 14; } equipoYa = n; }; equipa();
+    function rotuloCueva(ctx, pant, W, H, z, t) { if (!CUEVA || z < 1) return; const [x, y] = pant(CUEVA.x, CUEVA.y); if (x < -90 * z || x > W + 90 * z || y < -40 * z || y > H + 90 * z) return; const I = incursion(), dentro = I?.fase === "ida" && I.h > 13.8;
+      if (dentro) { ctx.save(); ctx.globalCompositeOperation = "lighter"; const f = Math.max(0, Math.sin(t * 5.3) * Math.sin(t * 2.1)); ctx.globalAlpha = 0.25 + 0.6 * f; const q = 17 * z; ctx.drawImage(halo(Math.floor(t / 3) % 2 ? "#ff9a3a" : "#5fe8ff"), x - q, y - 12 * z - q, q * 2, q * 2); ctx.restore(); } // fogonazos dentro
+      if (z >= 1.3) cartel(ctx, x, y - 66 * z, dentro ? `🔦 Incursión · ${Math.floor(I.u * 100)} %` : "🕳️ Cueva perdida", z, dentro ? I.u : null, "#7af0ff"); }
     // ── 🎙️ el presidente: dos mítines al día (12:00 y 20:00, media hora). Sube a la tarima, los vecinos se acercan y el Emperador opina ──
     const PRESI = TRIB ? gente.find((p) => p.apuntado && p.oficio === "presidente") || null : null; if (PRESI) PRESI.escala = 1.08;
     const mitin = () => { const h = horaAhora(); return Boolean(PRESI) && !LLEGADA && ((h >= 12 && h < 12.5) || (h >= 20 && h < 20.5)) && !faseAtaque() && !(clima().tipo === "lluvia" && !clima().pedido); };
@@ -2475,6 +2571,7 @@
       reloj += dt;
       pasoFauna(dt);
       for (let i = DICHOS.length - 1; i >= 0; i--) { const [t, q, txt] = DICHOS[i]; if (reloj >= t) { q.dice = txt; q.hasta = reloj + 2.7; DICHOS.splice(i, 1); } }
+      if ((segEq += dt) > 1) { segEq = 0; equipa(); }
       DTP = dt; const CAE = caidos(); mueveMercaderes(dt);
       for (const p of gente) {
         if (p.sale != null) { // llega en la nave: escondido dentro hasta su momento; luego baja y se aleja unos pasos
@@ -2522,6 +2619,7 @@
               p.tx = c[0]; p.ty = c[1]; p.estado = "anda"; p.tarea = "lleva el tronco a casa"; p.icono = "🪵"; p.va = "soltar"; p.dice = "¡Árbol va!"; p.hasta = reloj + 2.5; } }
         }
         if (p.alien && entrena(p)) continue;
+        if (p.apuntado && incursiona(p)) continue;
         if ((p.armadura || p.recluta) && instruye(p)) continue;
         if (p === PRESI && discursea(p)) continue;
         if (p.carga === "piedra" && !p.cantero && p.estado === "anda" && p.va !== "mpone") p.carga = null; // le ha llamado otra cosa
@@ -2826,6 +2924,9 @@
         ctx.drawImage(postura(p, 0, 1), Math.round(-(4 + PAD_X) * z), Math.round(-(12 + PAD_Y) * z), Math.round(SW * z), Math.round(SH * z)); ctx.restore();
         ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(sx + (p.dir || 1) * 7 * z - 1.5 * z), Math.round(sy - 4 * z), Math.round(3 * z), Math.round(2 * z)); return;
       }
+      if (p.id === "emperador" && !p.diseno) { const n = equipoEmp(estado), S = spriteEmperador(NIVEL_PUEBLO, n, Math.floor(reloj * (p.estado === "anda" ? 5 : 1.6)) % 2), q = z * TAM_EMP[NIVEL_PUEBLO], vuela = n > 4 ? (2.2 + Math.sin(reloj * 1.7) * 0.8) * z : Math.abs(p.estado === "anda" ? Math.sin(p.fase * 6) * 0.7 * z : 0);
+        const u = p.brilla != null ? 1 - (reloj - p.brilla) / 5 : 0, aura = n * 0.03 + Math.max(0, u) * 0.8; if (aura > 0) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, aura + 0.04 * Math.sin(reloj * 2)); const w = (20 + Math.max(0, u) * 26) * z; ctx.drawImage(halo("#7af0ff"), sx - w, sy - 12 * z - w, w * 2, w * 2); if (u > 0) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, d = (1 - u) * 34 * z; ctx.fillStyle = k % 2 ? "#ffffff" : "#ffe066"; ctx.fillRect(sx + Math.cos(a) * d, sy - 12 * z + Math.sin(a) * d, z * 1.4 * u + 1, z * 1.4 * u + 1); } ctx.restore(); }
+        ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - vuela)); if ((p.dir || 1) < 0) ctx.scale(-1, 1); ctx.drawImage(S.cv, Math.round(-S.ax * q), Math.round(-(S.ay - 1) * q), Math.round(S.cv.width * q), Math.round(S.cv.height * q)); ctx.restore(); return; }
       const paso = !p.sprite && p.estado === "anda" && Math.floor(p.fase * 6) % 2;
       const bote = p.estado === "anda" ? (Math.floor(p.fase * 6) % 2) * z : p.id === "emperador" ? Math.round(Math.sin(p.fase * 2) * 0.5) * z : 0;
       const k = p.escala || 1;
@@ -2852,6 +2953,7 @@
       if (p.lleva && reloj < p.lleva.hasta && !p.carga) cosita(ctx, p.lleva.i, sx + ((p.dir || 1) * 4 - 2) * z, sy - (9 + (reloj > p.lleva.hasta - 42 ? 0 : 6)) * z - bote, z * 0.8);
       if (p.paga != null && p.pagaA) { const u2 = p.paga, mx = haciaX(p.pagaA[0], p.x, PW) * z * u2, my = (p.pagaA[1] - p.y) * z * u2 - Math.sin(u2 * 3.14) * 9 * z; ctx.fillStyle = "#6a4a00"; ctx.fillRect(sx + mx - 1.4 * z, sy - 8 * z + my - 1.4 * z, 2.8 * z, 2.8 * z); ctx.fillStyle = "#ffd23f"; ctx.fillRect(sx + mx - z, sy - 8 * z + my - z, 2 * z, 2 * z); ctx.fillStyle = "#fff6c0"; ctx.fillRect(sx + mx - z, sy - 8 * z + my - z, z, z); }
       if (p.carga === "piedra") bloque(ctx, sx + (p.dir || 1) * 3 * z, sy - 5.5 * z - bote, z, (p.x | 0) % 3);
+      if (p.trofeo) { const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + a * z), Math.round(sy - bote + b * z), Math.ceil(w * z), Math.ceil(h * z)); }; ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.7; const q = 12 * z; ctx.drawImage(halo("#7af0ff"), sx - q, sy - 19 * z - q, q * 2, q * 2); ctx.restore(); R(-5, -21, 10, 7, "#160f22"); R(-4.4, -20.4, 8.8, 5.8, "#8a5a2b"); R(-4.4, -20.4, 8.8, 2, "#c08a54"); R(-4.4, -18, 8.8, 0.8, "#ffd23f"); R(-0.8, -18.6, 1.8, 2.2, "#fff0a0"); } // el cofre, en alto
       if (p.carga === "pan") cestaPan(ctx, sx + (p.dir || 1) * 5 * z, sy - 2 * z - bote, z, true);
     }
     function aura(ctx, p, x, y, z) { // el nigromante: círculo de runas en el suelo, resplandor violeta y verde, y almas que suben
@@ -3661,7 +3763,7 @@
         if (!(p.tarea === "duerme" && p.estado === "tarea")) { ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); }
         sprite(ctx, p, x, y, zp);
       }
-      TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF);
+      TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF); rotuloCueva(ctx, pant, W, H, z, t);
       if (zp >= 0.9 && TAPAN.length) for (const [p, x, y] of vis) { // quien está delante de algo que se acaba de pintar, otra vez encima
         if (!TAPAN.some((r2) => y >= r2.yb - 0.5 * zp && y - 16 * zp < r2.yb && Math.abs(x - r2.x) < r2.w / 2 + 5 * zp && y - 14 * zp < r2.yb && y > r2.yb - r2.h - 30 * zp)) continue;
         ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); sprite(ctx, p, x, y, zp); }
@@ -3708,9 +3810,9 @@
       if (EFECTO && t >= EFECTO.a && t <= EFECTO.b) efectos(ctx, EFECTO, t, W, H, pant, z);
       cielo(ctx, cam, W, H, z, t, pant);
       // iconos de lo que hacen, bocadillos y nombres de los lugares
-      ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : 15.5 + (p.vuelo || 0) * 3); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
+      ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : p.id === "emperador" && !p.diseno ? 50 * TAM_EMP[NIVEL_PUEBLO] + 3 : p.trofeo ? 23 : 15.5 * Math.max(1, (p.escala || 1) * 0.94) + (p.vuelo || 0) * 3); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
       if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - (techo(p) + 0.5) * zp); }
-      if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.raza ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
+      if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta) bocadillo(ctx, x, y - (p.raza || p.id === "emperador" ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
       // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
       if (zp >= 3.4 && !cam.sinNombres) {
         const fsN = Math.round(Math.max(12, Math.min(18, 1.6 * zp + W / 160)) * LETRA); ctx.font = `700 ${fsN}px sans-serif`; ctx.lineJoin = "round";
@@ -3739,7 +3841,7 @@
         const s2 = Math.max(2.5, zp * 1.1), yy = y - 15 * zp; ctx.save(); ctx.translate(x, yy); ctx.rotate(Math.PI / 4);
         ctx.fillStyle = "#120c20"; ctx.fillRect(-s2 - 1, -s2 - 1, 2 * s2 + 2, 2 * s2 + 2); ctx.fillStyle = RANGO_COL[p.rango]; ctx.fillRect(-s2, -s2, 2 * s2, 2 * s2); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(-s2, -s2, s2, s2 * 0.6); ctx.restore();
       }
-      for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp)) * LETRA}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - 24 * zp); }
+      for (const [p, x, y] of vis) if (p.id === "emperador" && zp >= 1.5 && !(p.dice && reloj < p.hasta)) { ctx.font = `700 ${Math.max(11, Math.min(18, 3.2 * zp)) * LETRA}px sans-serif`; ctx.fillStyle = "#ffd23f"; ctx.fillText("👑 Emperador", x, y - (techo(p) + 1) * zp); }
       if (z <= 3 && !SIN) for (const L of LUGARES_T) {
         if (L.id === "aliens" && hora != null && (estado.dia || 1) < 5) continue; // en los vídeos, la base alien no se nombra hasta que el misterio se desvela (día 5)
         const [x, y] = pant(L.tx * T, L.ty * T - (L.id === "palacio" ? [70, 70, 108, 106, 146, 160][NIVEL_PUEBLO] : 40)); if (x < -150 || x > W + 150 || y < -40 || y > H + 40) continue;
@@ -3764,6 +3866,7 @@
       if (en(P0.x, P0.y, -40, -60, 44, 4)) { const n = (estado.habitantes || []).filter((h) => h && h.nombre).length, sig = [30, 120, 300, 700].find((k) => k > n); return { x: P0.x, y: P0.y - 40, titulo: "🏰 Palacio del Emperador", linea: ["De los primeros colonos", "De los primeros colonos", "Era del pueblo: cuatro torres nuevas", "Era industrial: chapa, reloj y vapor", "Era de neón: rascacielos imperial", "Imperio espacial: el palacio flota"][NIVEL_PUEBLO], texto: sig ? `Crece con todos: cambia al llegar a ${sig} vecinos (somos ${n}).` : "Ha llegado a lo más alto." }; }
       if (TRIB && en(TRIB.x, TRIB.y, -26, -34, 26, 5)) return { x: TRIB.x, y: TRIB.y - 34, titulo: "🎙️ Tribuna del presidente", linea: PRESI ? `Preside ${PRESI.nombre}` : "", texto: mitin() ? "Está dando un discurso ahora mismo. El Emperador escucha… y toma nota." : "Discurso a las 12 y a las 20. Lo pidió en un comentario antes que nadie, y el puesto es suyo." };
       if (CAMPO && en(CAMPO.x, CAMPO.y, -CAMPO.an, -CAMPO.al - 10, CAMPO.an, CAMPO.al)) return { x: CAMPO.x, y: CAMPO.y - CAMPO.al, titulo: "⚔️ Cuartel imperial", linea: `${SOLDADOS.length} ${SOLDADOS.length === 1 ? "guerrero" : "guerreros"}${RECLUTAS.length ? ` y ${RECLUTAS.length} ${RECLUTAS.length === 1 ? "guardia" : "guardias"}` : ""}${JEFE ? ` a las órdenes de ${JEFE.nombre}` : ""}`, texto: instruccion() ? "Están entrenando ahora mismo. ¿Quieres unirte? Comenta «quiero ser guerrero»." : "Entrenan de 9 a 13:30, de 16:30 a 20 y de 21 a 23. ¿Quieres unirte? Comenta «quiero ser guerrero»." };
+      if (CUEVA && en(CUEVA.x, CUEVA.y, -52, -60, 52, 10)) { const I = incursion(), n = equipoEmp(estado); return { x: CUEVA.x, y: CUEVA.y - 50, titulo: "🕳️ Cueva perdida", linea: I ? (I.fase === "ida" ? `Dentro van a por algo: ${I.van.slice(0, 3).map((p) => p.nombre).join(", ")}` : `${I.van.map((p) => p.nombre).join(", ")}`) : `El Emperador ya lleva ${n} de ${PIEZAS_EMP.length} piezas`, texto: "Cada tarde, a las 13:30, cinco vecinos de armas entran a buscar equipo para el Emperador. Vuelven sobre las 15:45." + (n ? ` Lo último: ${PIEZAS_EMP[n - 1][1]}. ${PIEZAS_EMP[n - 1][2]}` : "") }; }
       if (hayCementerio() && en(CEM.x, CEM.y, -54, -40, 54, 38)) { const C = caidos(), n = (estado.habitantes || []).filter((h) => h && h.renacido).length; return { x: CEM.x, y: CEM.y - 34, titulo: "🪦 Cementerio", linea: C?.fase === "ritual" ? `Descansa ${C.lista.map((c) => c.nombre).join(", ")} · ritual al ${Math.floor(C.u * 100)} %` : n ? `${n} ${n > 1 ? "vecinos murieron y volvieron" : "vecino murió y volvió"}` : "", texto: "Quien cae defendiendo el planeta descansa aquí hasta que el Nigromante lo revive. Pero vuelve con otro aspecto." }; }
       { const A = LUGARES.aliens; for (const o of horda()) if (en(A.x + o.x, A.y + o.y, -o.w / 2, -(RAZAS[o.k] || BASE_M[o.k]).h, o.w / 2, 2)) { const q = RAZAS[o.k] || BASE_M[o.k]; return { x: A.x + o.x, y: A.y + o.y - q.h, titulo: `${q.i} ${q.n}`, linea: o.base ? (o.hecho < 1 ? `Lo están levantando: ${Math.round(o.hecho * 100)} %` : "De la base alien") : "De la horda alien", texto: q.d }; } }
       { const A = LUGARES.aliens, V = invasion(); if (en(A.x, A.y, -80, -60, 80, 40)) return { x: A.x, y: A.y - 40, titulo: "👽 Base alienígena", linea: V?.fase === "cuenta" ? `${V.naves} naves y ${horda().filter((o) => !o.base).length} criaturas · atacan el 31` : `${horda().filter((o) => !o.base).length} criaturas. Y siguen llegando`, texto: V?.fase === "cuenta" ? `Somos ${V.n} de ${V.meta}. Con ${V.meta} vecinos, el palacio aguanta.` : "Nadie sabe a qué han venido." }; }
@@ -3801,7 +3904,7 @@
         return LLEGADA;
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
-      reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, cueva: CUEVA, incursion, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
       irA(t) { while (reloj < t - 1e-6) paso(Math.min(1 / 30, t - reloj)); },
@@ -3862,5 +3965,5 @@
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillStyle = luz; ctx.fillRect(a * (w / 2 - F * 0.32) - F * 0.09, b * (h / 2 - F * 0.32) - F * 0.09, F * 0.18, F * 0.18); } // remaches
       ctx.font = `800 ${Math.round(F * 0.5)}px Ubuntu, system-ui, sans-serif`; ctx.fillStyle = "#ffffff"; ctx.fillText("EMPIEZA UNA NUEVA ÉPOCA", 0, -F * 0.66); ctx.font = `900 ${F}px Ubuntu, system-ui, sans-serif`; ctx.strokeStyle = "#120c20"; ctx.lineWidth = F * 0.14; ctx.strokeText(nombre, 0, F * 0.34); ctx.fillStyle = luz; ctx.fillText(nombre, 0, F * 0.34); ctx.restore(); }
   }
-  window.PlanetaMotor = { nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
+  window.PlanetaMotor = { spriteEmperador, PIEZAS_EMP, equipoEmp, nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
 })();
