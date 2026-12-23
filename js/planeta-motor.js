@@ -538,12 +538,45 @@
     for (let k = 0; k < F * 3; k++) { const a = hash3(k, 5, 435, 1) * 6.283, d = 0.35 + hash3(k, 6, 435, 1) * 0.55, cx = Math.round(Math.cos(a) * RX * d), cy = Math.round(6 + Math.sin(a) * RY * d); if (cx > -100 && cx < 4 && cy > -14 && cy < 26) continue; // racimos de huevos (no encima de la nave)
       g.fillStyle = "rgba(6,4,14,.4)"; g.fillRect(x + cx - 3, y + cy + 1, 9, 2); for (const [a2, b2, r2] of [[-2, 0, 2], [2, 0, 2], [0, -2, 2]]) { esfera(g, x + cx + a2, y + cy + b2 - 1, r2, r2, k % 4 === 0 ? "#c84a6a" : "#8ab84e", k + a2); g.fillStyle = "#f0ffd0"; g.fillRect(x + cx + a2 - 1, y + cy + b2 - 2, 1, 1); } }
   }
+  // qué lleva el solar de una casa del barrio (lo usan el dibujo y los obstáculos): en espejo a los dos lados del paseo
+  const tipoSolar = (wx, wy) => { let D = null; for (const id in PLANO) { const L = LUGARES[id], d = haciaX(wx, L.x, PW), f = wy - L.y - PLANO[id].av; if (Math.abs(d) < 400 && f > 0 && f < 700) { D = { c: Math.round((Math.abs(d + 2) - 30) / 42), f: Math.round((f + 12) / FILA) }; break; } } if (!D) D = { c: 1, f: Math.round(wy / FILA) };
+    const h = hash3(D.c, D.f, 610, 3); return { f: D.f, suelo: (D.c * 2 + D.f * 3 + (h < 0.3 ? 1 : 0)) % 5, tapia: (Math.floor(D.c / 2) + D.f * 2 + Math.floor(D.f / 3)) % 4, entre: (D.c * 5 + D.f * 2 + (h < 0.4 ? 1 : 0)) % 6, paseo: D.c === 0, fin: D.c % COLS === COLS - 1 && D.c >= COLS }; };
   function edificios(g, luces, L, x, y) {
     const r = (dx, dy, w, h, c) => { g.fillStyle = c; g.fillRect(x + dx, y + dy, w, h); };
     const luz = (dx, dy, rr, c) => luces.push({ x: x + dx, y: y + dy, r: rr, c });
     const sombra = (dx, dy, w, h) => { g.fillStyle = "rgba(10,6,24,.3)"; for (let k = 0; k < h; k++) g.fillRect(x + dx + k + 2, y + dy - k, w, 1); };
     // caja: (dx, dy) = esquina de abajo a la izquierda de la cara delantera; p = profundidad que se ve
     const M = maestro(g, x, y, luz);
+    const NG = "#160f22";
+    // 🏡 (23-12-2026, idea del creador: «que no se vea copiapega») el solar de cada casa del barrio: su suelo (césped, losas, tierra de obra), la
+    // tapia o el seto de atrás y, entre casa y casa, algo distinto que las une: árboles, un arco, un cobertizo, un pozo, un banco… Sale de la
+    // parcela (siempre igual en el mismo sitio) y es simétrico a los dos lados del paseo. Lo que estorba está en SOLIDOS (solidosSolar).
+    const solar = (obra, soloSuelo) => { const K = claveCasa(x, y), s = K.s, n = nocturnidad(Math.floor(envolver(x, PW) / T)), H = (k) => hash3(K.q & 4095, k, 611, 7), S = tipoSolar(x, y), mz = (a, b) => "#" + mezclaA(hex(a), hex(b), n).map((v) => Math.round(v).toString(16).padStart(2, "0")).join(""), px = (a, b, c, w = 1, h = 1) => r(s > 0 ? a : -a - w, b, w, h, c); // px: en espejo; «a» crece hacia fuera
+      if (soloSuelo) { const suelo = obra ? "tierra" : ["cesped", "losas", "cesped", "huerta", "ladrillo"][S.suelo];
+      for (let j = S.f === 1 ? -27 : -33; j <= 7; j++) for (let i = -21; i < 21; i++) { if (j > 2 && i >= -4 && i < 4) continue; const wx = x + i, wy = y + j, h = hash3(envolver(wx, PW), wy, 612, 1), b = Math.min(i + 21, 20 - i, j + 33, 7 - j); if (b < 2 && h < (suelo === "cesped" || suelo === "tierra" ? 0.45 : 0.18)) continue; const f = Math.floor(j / 4), u = suelo === "losas" ? ((i + 40 + (f & 1) * 3) % 7 === 0 || (j + 40) % 4 === 0) : suelo === "ladrillo" ? ((i + 40 + (Math.floor(j / 2) & 1) * 2) % 4 === 0 || (j + 40) % 2 === 0) : false;
+        const c = suelo === "cesped" ? (h < 0.12 ? mz("#8fca5a", "#4a8f8a") : h < 0.3 ? mz("#4f8f3a", "#234a5c") : (Math.floor((i + 42) / 5) & 1) ? mz("#6bb04a", "#337078") : mz("#61a443", "#2e6670")) : suelo === "huerta" ? ((j + 40) % 5 < 2 ? (h < 0.4 ? mz("#6bb04a", "#4a9a7a") : mz("#4f8f3a", "#2a6a5a")) : h < 0.2 ? mz("#8a6038", "#5a4668") : mz("#6f4a2a", "#443456")) : suelo === "losas" ? (u ? mz("#8f8570", "#46406a") : h < 0.2 ? mz("#d8cbb0", "#8a82b4") : mz("#c2b496", "#6f689a")) : suelo === "ladrillo" ? (u ? mz("#7f4a38", "#432c50") : h < 0.25 ? mz("#c47a5a", "#7f5480") : mz("#a86248", "#66446c")) : h < 0.1 ? mz("#b08a5e", "#75608a") : h < 0.28 ? mz("#6a4c32", "#3c2f52") : mz("#8a6844", "#54436c");
+        r(i, j, 1, 1, c); }
+      if (suelo === "cesped") for (let k = 0; k < 7; k++) { const a = -19 + Math.floor(H(20 + k) * 38), b = -30 + Math.floor(H(30 + k) * 34); if (Math.abs(a) < 5 && b > 0) continue; r(a, b, 1, 2, mz("#3f7f30", "#1f4a54")); r(a, b - 1, 1, 1, ["#ffd23f", "#ff8ab4", "#ffffff", "#ff7a4a", "#b48aff"][k % 5]); }
+        return; }
+      // la tapia de atrás une todo el bloque: seto, ladrillo, madera o piedra con flores; cambia cada dos casas
+      if (S.f > 1) { const mat = S.tapia, A = -20, W = 40, B = -29; if (mat === 0) { r(A - 1, B - 7, W + 2, 8, NG); for (let i = 0; i < W; i++) for (let j = 0; j < 6; j++) { const h = hash3(envolver(x + i, PW), y + j, 613, 1); r(A + i, B - 6 + j, 1, 1, j < 2 && h < 0.6 ? mz("#8fca5a", "#5aa08a") : h < 0.25 ? mz("#2f6a2c", "#173c48") : j > 4 ? mz("#2f6a2c", "#173c48") : mz("#4c953c", "#28605c")); if (h > 0.96) r(A + i, B - 6 + j, 1, 1, "#ff8ab4"); } }
+        else if (mat === 2) { for (let i = 0; i < W; i += 4) { r(A + i - 1, B - 7, 5, 8, NG); r(A + i, B - 6, 3, 6, i % 8 ? "#a8743a" : "#b98448"); r(A + i, B - 6, 1, 6, "#dca868"); r(A + i + 1, B - 7, 1, 1, "#dca868"); } r(A, B - 4, W, 1, "#6f4420"); }
+        else M.pared(A, B, W, 6, mat === 1 ? mz("#a85f48", "#6e4a78") : mz("#b8ab92", "#6f689a"), mat === 1 ? "ladrillo" : "piedra", { zocalo: 0, alero: 1 }); }
+      // y entre casa y casa, hacia fuera del paseo
+      const g0 = 21, copa = (cx, by, rx, ry, a, b) => { for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) { const e = (i * i) / (rx * rx + 0.6) + (j * j) / (ry * ry + 0.6); if (e > 1) continue; const h = hash3(cx + i + 60, by + j + 60, 614, K.q & 63), l = (-i / rx - j / ry) * 0.5 + (h - 0.5) * 0.7; px(cx + i, by + j, e > 0.8 ? NG : l > 0.35 ? mz(a, "#6ac0a0") : l < -0.3 ? mz(b, "#143844") : mz("#4f9a3e", "#2a6a66")); } };
+      const tronco = (cx, by, h) => { px(cx - 2, by - h, NG, 4, h + 1); px(cx - 1, by - h, "#6f4420", 2, h); px(cx - 1, by - h, "#a8743a", 1, h); };
+      const farolillo = (cx, by) => { px(cx - 1, by - 15, NG, 3, 16); px(cx, by - 14, "#8a90a8", 1, 14); px(cx - 2, by - 19, NG, 5, 6); px(cx - 1, by - 18, "#ffd76b", 3, 4); px(cx, by - 17, "#fff6d0", 1, 2); luz(s * cx, by - 16, 17, "#ffcf5a"); };
+      const e = S.entre; if (S.fin) { tronco(g0, -10, 8); copa(g0, -20, 6, 7, "#a8d86a", "#2f6a2c"); }
+      else if (e === 0) { tronco(g0, -12, 6); for (let k = 0; k < 20; k++) { const w = Math.max(1, Math.round(4 * Math.sin(Math.min(1, (k + 2) / 14) * 1.57))) - (k > 17 ? 1 : 0); px(g0 - w - 1, -34 + k, NG, w * 2 + 2); for (let i = -w; i < w; i++) px(g0 + i, -34 + k, hash3(i + 9, k, 615, K.q & 63) < 0.25 ? mz("#8fca5a", "#5aa08a") : i < 0 ? mz("#3f8f40", "#286a66") : mz("#28682f", "#173c48")); } } // ciprés
+      else if (e === 1) { tronco(g0, -10, 9); copa(g0, -21, 6, 7, "#ffc0d8", "#c04a7a"); for (let k = 0; k < 6; k++) px(g0 - 5 + ((H(40 + k) * 10) | 0), -26 + ((H(50 + k) * 11) | 0), "#ff9ac0", 2, 1); } // árbol en flor
+      else if (e === 2) { const c = mz("#b98a6a", "#6c5a92"), o = mz("#8a5f48", "#483a6c"); px(g0 - 7, -25, NG, 14, 19); px(g0 - 6, -24, c, 12, 18); for (let j = 0; j < 18; j += 3) for (let i = (j % 2) * 2; i < 12; i += 4) px(g0 - 6 + i, -24 + j, o, 1, 3); px(g0 - 6, -24, mz("#e8c8a0", "#a89ad0"), 12, 1); px(g0 - 4, -18, NG, 8, 12); px(g0 - 3, -17, mz("#57463a", "#2a2344"), 6, 11); px(g0 - 3, -8, mz("#c2b496", "#6f689a"), 6, 3); px(g0 - 7, -28, NG, 14, 3); px(g0 - 6, -27, "#b8583a", 12, 2); for (let i = 0; i < 12; i += 3) px(g0 - 6 + i, -27, "#e07a50", 1, 2); px(g0 - 5, -22, "#4fa040", 2, 4); px(g0 - 5, -23, "#ff8ab4"); } // arco que une las dos casas
+      else if (e === 3) { px(g0 - 7, -22, NG, 14, 14); px(g0 - 6, -17, "#8a5f34", 12, 8); for (let i = 0; i < 12; i += 3) { px(g0 - 6 + i, -17, "#5e3c1c", 1, 8); px(g0 - 5 + i, -17, "#b98448", 1, 8); } px(g0 - 6, -21, "#8a94a8", 12, 4); for (let i = 0; i < 12; i += 2) px(g0 - 6 + i, -21, "#c8d0e0", 1, 4); px(g0 - 2, -15, "#1a1020", 5, 6); px(g0 - 1, -11, "#c0823a", 3, 2); } // cobertizo
+      else if (e === 4) { px(g0 - 6, -14, NG, 12, 8); px(g0 - 5, -13, mz("#b8ab92", "#7a72a8"), 10, 6); for (let i = 0; i < 10; i += 3) px(g0 - 5 + i, -10, mz("#8a7f6a", "#4a4478"), 1, 3); px(g0 - 5, -13, mz("#e8dcc0", "#a8a0d8"), 10, 1); px(g0 - 3, -12, "#2a6ab0", 6, 2); px(g0 - 3, -12, "#8ae0ff", 3, 1); px(g0 - 6, -24, "#6f4420", 1, 11); px(g0 + 5, -24, "#6f4420", 1, 11); px(g0 - 8, -27, NG, 16, 4); px(g0 - 7, -26, "#b8583a", 14, 2); px(g0 - 7, -26, "#e07a50", 14, 1); px(g0, -23, "#d8c8a0", 1, 7); px(g0 - 1, -17, "#8a94a8", 3, 3); } // pozo
+      else { farolillo(g0 + 4, -9); px(g0 - 6, -14, NG, 9, 7); px(g0 - 5, -13, "#c08a54", 7, 2); px(g0 - 5, -10, "#a8743a", 7, 1); px(g0 - 5, -9, "#5e3c1c", 1, 2); px(g0 + 1, -9, "#5e3c1c", 1, 2); } // banco y farola
+      if (S.paseo) { px(-23, 3, NG, 6, 7 - 6); for (const b of [-26, -14, -2]) { copa(-20, b, 3, 3, "#a8d86a", "#2f6a2c"); } } // seto en bolas junto al paseo
+    };
+    if (L.solar) return solar(L.id === "cimientos" || L.id === "casa_obra", true); // primero, el suelo de todas (si no, el de una tapa el árbol de la otra)
+    if (L.o?.auto && L.o.fila) solar(false, false);
     const caja = (dx, dy, w, h, p, col, techo) => {
       const t = tonos(col), tt = techo ? tonos(techo) : t;
       r(dx - 1, dy - h - p - 1, w + p + 2, h + p + 2, t[0]);
@@ -1022,8 +1055,17 @@
         r(-24, 1, 4, 2, "#8a7058"); r(20, 0, 5, 2, "#8a7058"); r(-6, -14, 3, 3, "#6a5a4a"); r(10, 10, 3, 2, "#6a5a4a");
         objeto(g, "cristalG", x, y + 4, luces); luz(0, -2, 26, "#7af0ff"); break;
       // ── el barrio del palacio: la casa que cada recién llegado se construye (cimientos → en obras → cabaña) ──
-      case "cimientos": { M.suelo(-14, 5, 28, 5); r(-14, -7, 28, 12, "#120c20"); for (let j = 0; j < 10; j++) for (let i = 0; i < 26; i++) r(-13 + i, -6 + j, 1, 1, M.tn(j < 7 ? "#9a7450" : "#8a8294", (j < 7 ? (i % 4 === 3 ? -0.3 : hash3(x + i, y + j, 191, 1) < 0.15 ? 0.14 : 0) : ((i + (j % 2) * 3) % 6 === 5 ? -0.3 : 0.05)) + (j === 0 || j === 7 ? 0.25 : 0))); for (const [a, b] of [[-14, -4], [12, -4], [-14, 5], [12, 5]]) { r(a - 1, b - 12, 4, 13, "#120c20"); r(a, b - 11, 2, 11, "#a8743a"); r(a, b - 11, 1, 11, "#dca868"); } break; }
-      case "casa_obra": { M.suelo(-12, 2, 25, 6); M.pared(-12, 2, 24, 12, "#b98a56", "madera", { zocalo: 3, zcol: "#a89c90", alero: 0 }); r(-3, -7, 6, 9, "#120c20"); r(-2, -6, 4, 8, "#3a2618"); for (const a of [-12, -4, 4, 11]) { r(a - 1, -22, 3, 13, "#120c20"); r(a, -21, 1, 11, "#dca868"); } r(-13, -22, 27, 3, "#120c20"); r(-12, -21, 25, 1, "#dca868"); break; }
+      case "cimientos": { const VC = L.o?.fila ? claveCasa(x, y).v3 : 0, CB = ["#9a7450", "#a8604a", "#8f89a4"][VC]; M.suelo(-14, 5, 28, 5); r(-14, -7, 28, 12, "#120c20"); for (let j = 0; j < 10; j++) for (let i = 0; i < 26; i++) r(-13 + i, -6 + j, 1, 1, M.tn(j < 7 ? CB : "#8a8294", (j < 7 ? ((VC ? (i + (j >> 1) % 2 * 3) % 6 === 5 || j % 2 : i % 4 === 3) ? -0.3 : hash3(x + i, y + j, 191, 1) < 0.15 ? 0.14 : 0) : ((i + (j % 2) * 3) % 6 === 5 ? -0.3 : 0.05)) + (j === 0 || j === 7 ? 0.25 : 0))); for (const [a, b] of [[-14, -4], [12, -4], [-14, 5], [12, 5]]) { r(a - 1, b - 12, 4, 13, "#120c20"); r(a, b - 11, 2, 11, "#a8743a"); r(a, b - 11, 1, 11, "#dca868"); } break; }
+      case "casa_obra": { // seis obras distintas, según la parcela: entramado, ladrillo a medio subir, piedra con andamio, troncos, encalada con lona y ladrillo con grúa
+        const K = claveCasa(x, y), v = L.o?.fila ? (K.v5 + (K.q % 7 === 0 ? 5 : 0)) % 6 : 0, s2 = K.s, m = (a, w) => (s2 > 0 ? a : -a - w), hueco = (b = 2) => { r(-3, b - 9, 6, 9, NG); r(-2, b - 8, 4, 8, "#3a2618"); r(-2, b - 8, 4, 1, "#5e3c1c"); }, palo = (a, b, h) => { r(a - 1, b - h, 3, h, NG); r(a, b - h + 1, 1, h - 1, "#dca868"); }, viga = (a, b, w) => { r(a - 1, b, w + 2, 3, NG); r(a, b + 1, w, 1, "#dca868"); };
+        M.suelo(-12, 2, 25, 6);
+        if (v === 0) { M.pared(-12, 2, 24, 12, "#b98a56", "madera", { zocalo: 3, zcol: "#a89c90", alero: 0 }); hueco(); for (const a of [-12, -4, 4, 11]) palo(a, -9, 13); viga(-12, -22, 25); for (let k = 0; k < 11; k++) { r(m(-11 + k, 1), -22 - k * 0.6 | 0, 1, 2, "#a8743a"); } }
+        else if (v === 1) { const e = [18, 18, 14, 14, 11, 11]; for (let k = 0; k < 6; k++) M.pared(m(-12 + k * 4, 4), 2, 4, e[k], "#b0604a", "ladrillo", { zocalo: 2, zcol: "#8a8294", alero: 0 }); hueco(); r(m(-9, 4), -11, 4, 5, NG); r(m(-8, 2), -10, 2, 3, "#5a86a8"); palo(m(9, 1), 2, 24); viga(m(-1, 13), -14, 13); r(m(4, 4), -17, 4, 3, "#b0604a"); r(m(4, 4), -17, 4, 1, "#e0906a"); }
+        else if (v === 2) { M.pared(-12, 2, 24, 16, "#b0a68e", "piedra", { zocalo: 3, zcol: "#7f7890", alero: 0 }); hueco(); for (const a of [-9, 5]) { r(a - 1, -11, 6, 6, NG); r(a, -10, 4, 4, "#2a2238"); } for (const a of [-13, 0, 12]) palo(a, 3, 27); viga(-13, -9, 26); viga(-13, -20, 26); for (let k = 0; k < 9; k++) r(m(3 + k, 1), -10 - k, 1, 1, "#c08a54"); }
+        else if (v === 3) { for (let k = 0; k < 6; k++) { r(-14, -1 - k * 3, 28, 4, NG); r(-13, k * -3, 26, 2, k % 2 ? "#8a5f34" : "#9a6c3c"); r(-13, k * -3, 26, 1, "#c89858"); for (const a of [-13, 11]) { r(a, k * -3, 2, 2, "#e8c890"); } } hueco(); for (let k = 0; k < 10; k++) { r(-13 + k, -17 - k, 2, 2, "#a8743a"); r(11 - k, -17 - k, 2, 2, "#7a4f26"); } r(-1, -27, 2, 2, "#dca868"); }
+        else if (v === 4) { M.pared(-12, 2, 24, 15, "#e4d8be", "piedra", { zocalo: 3, zcol: "#8a8294", alero: 0 }); hueco(); r(m(5, 5), -9, 5, 5, NG); r(m(6, 3), -8, 3, 3, "#9adcff"); for (let k = 0; k < 9; k++) { const w = 26 - k * 2; r(-w / 2 - 1, -14 - k, w + 2, 1, NG); r(-w / 2, -14 - k, w, 1, k < 2 ? "#2a5f98" : "#3a80c4"); for (let i = 3; i < w; i += 6) r(-w / 2 + i, -14 - k, 2, 1, "#6ab0ee"); } r(-13, -13, 1, 6, "#e8d8b0"); r(12, -13, 1, 6, "#e8d8b0"); }
+        else { M.pared(-12, 2, 24, 13, "#8f6a5a", "ladrillo", { zocalo: 3, zcol: "#6a6478", alero: 0 }); hueco(); for (const a of [-9, 5]) { r(a - 1, -9, 6, 5, NG); r(a, -8, 4, 3, "#ffcf7a"); } const a = m(9, 2); r(a - 1, -34, 4, 36, NG); r(a, -33, 2, 35, "#e0a020"); for (let k = -32; k < 2; k += 4) r(a, k, 2, 1, "#8a5a10"); r(m(-11, 24), -35, 24, 3, NG); r(m(-10, 22), -34, 22, 1, "#ffd23f"); r(m(-8, 1), -32, 1, 9, "#d8d8e0"); r(m(-11, 7), -24, 7, 4, NG); r(m(-10, 5), -23, 5, 2, "#b0604a"); }
+        break; }
       case "cabana": if (NIVEL_PUEBLO >= 2) { casaEra(0, 0); break; } casita(0, 0, false, false); break;
       // ── la ciudad que crece sola con los habitantes: tiendas → casas → edificios ──
       case "tienda_dia": tienda(0, 0, (x + y) % 2 ? "#f2ead2" : "#e8c070", "#c98c2e"); break;
@@ -1356,6 +1398,7 @@
         if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - (L.id === "palacio" ? 230 : 90) > Y0 + CH) continue;
         edificios(g, lucesObj, L, x, y);
       }
+      for (const o of OBRAS_Y) if (o.auto && o.fila) for (const off of [-PW, 0, PW]) { const x = o.x + off; if (x + 24 < X0 || x - 24 > X0 + CH || o.y + 10 < Y0 || o.y - 36 > Y0 + CH) continue; edificios(g, lucesObj, { id: o.tipo, o, solar: true }, x, o.y); } yield;
       for (const o of OBRAS_Y) for (const off of [-PW, 0, PW]) {
         if (o.viva) continue; // se está levantando: la pinta obraViva, según lo que lleva
         const x = o.x + off, y = o.y;
@@ -2356,6 +2399,8 @@
     if (pint) setTimeout(() => pint.deLejos(), 300); // el mapa de lejos, ya listo antes de alejarse
     const SOLIDOS = [...LUGARES_T.map((L) => [LUGARES[L.id].x, LUGARES[L.id].y, L.id]), ...obras.filter((o) => o.tipo !== "muro").map((o) => [o.x, o.y, o.tipo])]
       .flatMap(([cx, cy, id]) => solidosDe(id).map(([a, b, c, d]) => ({ t: id, cx, x0: a - 4, x1: c + 4, y0: cy + b, y1: cy + d + 2 })));
+    for (const o of obras) if (o.auto && o.fila) { // 🏡 el solar: la tapia de atrás y lo que hay entre casa y casa (el arco también cierra el paso)
+      const K = claveCasa(o.x, o.y), S = tipoSolar(o.x, o.y); if (S.f > 1) SOLIDOS.push({ t: "solar", cx: o.x, x0: -14, x1: 14, y0: o.y - 31, y1: o.y - 27 }); SOLIDOS.push({ t: "solar", cx: o.x + K.s * 21, x0: -9, x1: 9, y0: o.y - (S.fin || S.entre < 2 ? 13 : 16), y1: o.y - 5 }); }
     { // lo que no es de un solo tipo: cada tramo de muralla con su forma (y el que se levanta hoy), los monumentos y el museo
       for (const m of ANILLO.slice(0, HECHOS + Math.max(1, HOY_T))) { const n = Math.max(2, Math.ceil(Math.hypot(m.bx, m.by) / 4)); for (let k = 0; k < n; k++) { const u = k / n; SOLIDOS.push({ cx: m.x + m.bx * u, x0: -3, x1: Math.abs(m.bx) / n + 3, y0: m.y + m.by * u - 4, y1: m.y + m.by * u + 2 }); } }
       const P0 = LUGARES.palacio, nH = (estado.habitantes || []).length;
@@ -4178,9 +4223,10 @@
           if (ut > 0.55) { R(-9.4, -11.6, 18.8, 1.8, "#2a1a10"); R(-9, -11.3, 18 * Math.min(1, (ut - 0.55) / 0.12), 1.2, "#c08a4a"); } // el travesaño
           const pared = Math.floor(Math.max(0, (ut - 0.68) / 0.32) * 4); for (let k = 0; k < pared; k++) { R(-9, -2.2 - (k + 1) * 1.7, 18, 1.6, k % 2 ? "#a8743a" : "#b88448"); R(-9, -2.2 - (k + 1) * 1.7, 18, 0.4, "#d9a862"); } if (pared) R(-2, -2.2 - pared * 1.7, 4, pared * 1.7, "#2a1a10"); // 16-20 h: las primeras hileras, con el hueco de la puerta
         } else { // casa_obra: las paredes suben de 7 a 10 y luego el tejado se cubre teja a teja
-          const filas = Math.min(3, Math.floor(ut * 6)); for (let f = 0; f < filas; f++) { ctx.fillStyle = f % 2 ? "#b08e62" : "#a8865a"; ctx.fillRect(x - 8 * z, y - (8 + f) * z, 16 * z, z); ctx.fillStyle = "#8a6a4a"; ctx.fillRect(x + 8 * z, y - (8 + f) * z, 4 * z, z); }
-          if (ut > 0.5) { const tej = Math.floor((ut - 0.5) * 2 * 16); for (let k = 0; k < tej; k++) { ctx.fillStyle = k % 3 ? "#8a3f2a" : "#a84f32"; ctx.fillRect(x + (-8 + (k % 8) * 2.5) * z, y - (11 + Math.floor(k / 8) * 2) * z, 2.4 * z, 2 * z); } }
-          if (ut > 0 && ut < 1) { ctx.fillStyle = "#6a4a2a"; ctx.fillRect(x - 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x + 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x - 10 * z, y - 12 * z, 21 * z, 0.6 * z); } // andamio
+          const KO = o.fila ? claveCasa(o.x, o.y) : null, vo = KO ? (KO.v5 + (KO.q % 7 === 0 ? 5 : 0)) % 6 : -1, alT = [16, 12, 15, 0, 0, 10][vo] ?? 11; // cada obra tiene su altura (la de troncos y la de la lona ya llevan cubierta)
+          const filas = vo >= 0 ? 0 : Math.min(3, Math.floor(ut * 6)); for (let f = 0; f < filas; f++) { ctx.fillStyle = f % 2 ? "#b08e62" : "#a8865a"; ctx.fillRect(x - 8 * z, y - (8 + f) * z, 16 * z, z); ctx.fillStyle = "#8a6a4a"; ctx.fillRect(x + 8 * z, y - (8 + f) * z, 4 * z, z); }
+          if (ut > 0.5 && alT) { const tej = Math.floor((ut - 0.5) * 2 * 16); for (let k = 0; k < tej; k++) { ctx.fillStyle = k % 3 ? "#8a3f2a" : "#a84f32"; ctx.fillRect(x + (-8 + (k % 8) * 2.5) * z, y - (alT + Math.floor(k / 8) * 2) * z, 2.4 * z, 2 * z); } }
+          if (vo < 0 && ut > 0 && ut < 1) { ctx.fillStyle = "#6a4a2a"; ctx.fillRect(x - 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x + 10 * z, y - 12 * z, 0.8 * z, 12 * z); ctx.fillRect(x - 10 * z, y - 12 * z, 21 * z, 0.6 * z); } // andamio
         }
         ctx.restore(); if (z >= 6) cartel(ctx, x, y - 28 * z, `🔨 ${o.dueno}`, z, ut); // corto, para que no se pisen en la fila; el detalle sale al tocarla
       } }
