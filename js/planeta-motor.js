@@ -2232,7 +2232,14 @@
     // Duermen de 0 a 7, desayunan, trabajan, comen juntos a las 14, vuelven al trabajo y a las 21 hay fiesta en la plaza.
     // Lo votado se construye poco a poco durante las 20 h siguientes al turno, la leña se amontona durante el día y las
     // caravanas cruzan de un campamento al palacio cada hora. Así, quien entra 5 horas después ve otra cosa.
-    const horaAhora = () => { if (hora != null) return hora; const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 36e5; }; // con segundos: si no, lo que va por el reloj da un salto cada minuto
+    // 🌙 «La noche en vela» (directo de prueba, 24-12-2026): el chat despierta al planeta, elige qué cae del cielo y a quién se hace gigante.
+    // estado.evento_vivo = { despierta: "fiesta" | "trabajo", cielo: "fuegos" | "estrellas" | "nieve", gigante: "perros" | "duende" | "heredero" }. Sin eso, nada cambia.
+    // 🎬 Los mini-eventos encadenados y las órdenes del chat (25-12) usan lo mismo. `estado.chispa` solo existe en la página del directo
+    // (lo que pide una persona del chat, unos segundos) y manda menos que lo votado: { cielo: "lluvia" | "aurora" | "cometa" | "eclipse" | …,
+    // reloj: "comida" | "siesta" | "amanecer" | "fiesta" | "trabajo", emperador: "gigante" | "mini" }. Nunca se guarda en el planeta de verdad.
+    const vela = (k) => (hora == null ? estado.evento_vivo?.[k] ?? estado.chispa?.[k] : null);
+    const HORA_VELA = { comida: 14.2, siesta: 2.5, amanecer: 7.4, fiesta: 22, trabajo: 10 };
+    const horaAhora = () => { if (hora != null) return hora; const d = new Date(), V = vela("despierta"), R = HORA_VELA[vela("reloj")]; if (R != null) return R + ((d.getMinutes() % 30) + d.getSeconds() / 60) / 60; if (V) return (V === "fiesta" ? 22 : 10) + ((d.getMinutes() % 45) + d.getSeconds() / 60) / 60; return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 36e5; }; // con segundos: si no, lo que va por el reloj da un salto cada minuto
     const FRANJAS = [[0, 7, "dormir"], [7, 9, "despertar"], [9, 14, "trabajo"], [14, 16, "comida"], [16, 21, "trabajo"], [21, 24, "fiesta"]];
     const franja = () => { const h = horaAhora(); return (FRANJAS.find(([a, b]) => h >= a && h < b) || FRANJAS[2])[2]; };
     const QUE_HACE = {
@@ -2286,6 +2293,8 @@
     const horaDe = (d = new Date()) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 36e5;
     function tiempoEn(k, b) { const x = hash3(k, 20 + b, 3, semilla); return x < 0.14 ? "lluvia" : x < 0.24 ? "bruma" : null; } // bruma: arena en la cara del Sol, niebla en la de la Luna
     function climaPedido() { // el tiempo que votan los comentarios (LLUVIA / NIEVE / AURORA): todo el día, entra y sale en 10 min
+      if (vela("cielo") === "nieve") return { tipo: "nieve", fuerza: 1, charcos: 0, pedido: true };
+      if (vela("cielo") === "lluvia" || vela("cielo") === "aurora") return { tipo: vela("cielo"), fuerza: 1, charcos: vela("cielo") === "lluvia" ? 0.6 : 0, pedido: true }; // 🎬 lo pide el chat del directo
       const CP = estado.clima_pedido; if (!CP || !CP.tipo) return null;
       if (hora != null) return CP.enVideo ? { tipo: CP.tipo, fuerza: 1, charcos: 0, pedido: true } : null;
       const a = Date.parse(CP.desde), b = Date.parse(CP.hasta), n = Date.now(); if (!(n >= a && n < b)) return null;
@@ -2305,6 +2314,7 @@
       return { h0, x: envolver(L.x + Math.cos(a) * 110, PW), y: L.y + Math.sin(a) * 60, k };
     }
     function eclipse() { // 1 de cada 8 días, 10 minutos entre las 12 y las 18
+      if (vela("cielo") === "eclipse") return 1; // 🎬 lo pide el chat del directo
       if (hora != null) return 0; const d = new Date(), k = claveDia(d); if (hash3(k, 40, 3, semilla) > 0.125) return 0;
       const x = (horaDe(d) - (12 + hash3(k, 41, 3, semilla) * 6)) * 60; return x < 0 || x > 10 ? 0 : Math.min(1, x / 2, (10 - x) / 2);
     }
@@ -3229,7 +3239,7 @@
       }
     }
     const TAM_PERRO = 0.29;
-    function pintaPerro(ctx, p, x, y, z, t) { const f = p.pose === "corre" ? Math.floor(p.fase * 11) % 4 : p.pose === "anda" ? Math.floor(p.fase * 8) % 4 : p.pose === "duerme" ? (Math.sin(t * 1.5 + p.i) > 0 ? 1 : 0) : Math.floor(t * (p.mimo || p.hace === "juega" ? 7 : 2.2) + p.i) % 2, S = spritePerro(p.raza, p.pose, f), q = z * TAM_PERRO, w = S.width * q, h = S.height * q;
+    function pintaPerro(ctx, p, x, y, z, t) { const f = p.pose === "corre" ? Math.floor(p.fase * 11) % 4 : p.pose === "anda" ? Math.floor(p.fase * 8) % 4 : p.pose === "duerme" ? (Math.sin(t * 1.5 + p.i) > 0 ? 1 : 0) : Math.floor(t * (p.mimo || p.hace === "juega" ? 7 : 2.2) + p.i) % 2, S = spritePerro(p.raza, p.pose, f), q = z * TAM_PERRO * (vela("gigante") === "perros" ? 4.2 : 1), w = S.width * q, h = S.height * q;
       ctx.fillStyle = "rgba(10,6,24,.32)"; ctx.fillRect(x - 3.7 * z, y - 0.5 * z, 7.4 * z, 1.3 * z); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (p.dir < 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(S, Math.round(-w * 0.47), Math.round(-h + q), Math.round(w), Math.round(h)); ctx.restore();
       if (p.hace === "saluda" && p.mimo > reloj) { const u = (t * 0.9) % 1; ctx.globalAlpha = 1 - u; ctx.fillStyle = "#ff6a8a"; for (const [a, b, c, d] of [[0, 0, 1, 1], [2, 0, 1, 1], [0, 1, 3, 1], [1, 2, 1, 1]]) ctx.fillRect(x + (a - 1) * z, y - (11 + u * 6 - b) * z, c * z + 0.5, d * z + 0.5); ctx.globalAlpha = 1; } }
     function pasoFauna(dt) {
@@ -3995,13 +4005,13 @@
         ctx.drawImage(postura(p, 0, 1), Math.round(-(4 + PAD_X) * z), Math.round(-(12 + PAD_Y) * z), Math.round(SW * z), Math.round(SH * z)); ctx.restore();
         ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(sx + (p.dir || 1) * 7 * z - 1.5 * z), Math.round(sy - 4 * z), Math.round(3 * z), Math.round(2 * z)); return;
       }
-      if (p.id === "emperador" && !p.diseno) { const n = equipoEmp(estado), S = spriteEmperador(NIVEL_PUEBLO, n, Math.floor(reloj * (p.estado === "anda" ? 5 : 1.6)) % 2), q = z * TAM_EMP[NIVEL_PUEBLO], vuela = (n > 4 ? (2.2 + Math.sin(reloj * 1.7) * 0.8) * z : Math.abs(p.estado === "anda" ? Math.sin(p.fase * 6) * 0.7 * z : 0)) + elevado() * z;
+      if (p.id === "emperador" && !p.diseno) { const n = equipoEmp(estado), S = spriteEmperador(NIVEL_PUEBLO, n, Math.floor(reloj * (p.estado === "anda" ? 5 : 1.6)) % 2), q = z * TAM_EMP[NIVEL_PUEBLO] * ({ gigante: 2.2, mini: 0.42 }[vela("emperador")] || 1), vuela = (n > 4 ? (2.2 + Math.sin(reloj * 1.7) * 0.8) * z : Math.abs(p.estado === "anda" ? Math.sin(p.fase * 6) * 0.7 * z : 0)) + elevado() * z;
         const u = p.brilla != null ? 1 - (reloj - p.brilla) / 5 : 0, aura = n * 0.03 + Math.max(0, u) * 0.8; if (aura > 0) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, aura + 0.04 * Math.sin(reloj * 2)); const w = (20 + Math.max(0, u) * 26) * z; ctx.drawImage(halo("#ff6a4a"), sx - w, sy - 12 * z - w, w * 2, w * 2); if (u > 0) for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283, d = (1 - u) * 34 * z; ctx.fillStyle = k % 2 ? "#ffffff" : "#ffe066"; ctx.fillRect(sx + Math.cos(a) * d, sy - 12 * z + Math.sin(a) * d, z * 1.4 * u + 1, z * 1.4 * u + 1); } ctx.restore(); }
         ctx.fillStyle = "rgba(10,6,24,.32)"; ctx.fillRect(Math.round(sx - 36 * q), Math.round(sy - z * 0.4), Math.round(72 * q), Math.ceil(1.8 * z)); // sombra a su medida
         ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - vuela)); if ((p.dir || 1) < 0) ctx.scale(-1, 1); ctx.drawImage(S.cv, Math.round(-S.ax * q), Math.round(-(S.ay - 1) * q), Math.round(S.cv.width * q), Math.round(S.cv.height * q)); ctx.restore(); return; }
       const paso = !p.sprite && p.estado === "anda" && Math.floor(p.fase * 6) % 2;
       const bote = p.estado === "anda" ? (Math.floor(p.fase * 6) % 2) * z : p.id === "emperador" ? Math.round(Math.sin(p.fase * 2) * 0.5) * z : 0;
-      const k = p.escala || 1;
+      const VG = vela("gigante"), k = (p.escala || 1) * (VG && VG !== "perros" && (VG === "duende" ? p.duende : p.oficio === "heredero") ? 3.6 : 1);
       let mueve = 0, sentado = 0, herr = null; const tt = p.estado === "tarea" ? p.tarea || "" : "";
       if (tt && (!p.especial || p.cantero)) {
         if (/martill|clava|forja|pica|corta|tala|sierra|aprieta|coloca|levanta|monta|construye|repara|arregla|mide|lija|amasa|vierte|apila|mete/.test(tt)) { const g2 = (reloj * 2.6 + p.x * 0.1) % 1; mueve = g2 < 0.25 ? -1 : 0; herr = g2 < 0.25 ? "arriba" : "abajo"; }
@@ -5135,6 +5145,8 @@
       }
       if (z >= 0.25) batalla(ctx, pant, W, H, z, Math.max(0.6, zp), t);
       if (EFECTO && t >= EFECTO.a && t <= EFECTO.b) efectos(ctx, EFECTO, t, W, H, pant, z);
+      { const C = vela("cielo"); if (C === "fuegos" || C === "estrellas") efectos(ctx, { tipo: C === "fuegos" ? "fuegos" : "meteoritos", a: -1e9, b: 1e9 }, t, W, H, pant, z); }
+      if (vela("cielo") === "cometa") efectos(ctx, { tipo: "cometa", a: -1e9, b: 1e9 }, t, W, H, pant, z); // 🎬 lo pide el chat del directo
       sueltaRotulos(ctx);
       cielo(ctx, cam, W, H, z, t, pant);
       // iconos de lo que hacen, bocadillos y nombres de los lugares

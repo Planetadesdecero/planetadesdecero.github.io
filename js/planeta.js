@@ -295,7 +295,7 @@
       } else {
         const R = PlanetaMotor.RANGOS;
         cuerpo.innerHTML = `<p class="pl-soc-nota">Se sube de rango participando: comentando y votando en los episodios, y con los días que llevas aquí. Nunca por seguidores.</p>`
-          + R.map((r, i) => [r, i]).reverse().map(([r, i]) => { const q = ap.filter((p) => (p.rango || 0) === i); return `<h4 style="color:${motor.RANGO_COL[i]}">${r[1]} ${esc(r[0])} <span>${q.length}</span></h4>` + q.map((p) => fila(p, deQue(p) || "")).join(""); }).join("");
+          + R.map((r, i) => [r, i]).reverse().map(([r, i]) => { const q = ap.filter((p) => (p.rango || 0) === i); return `<h4 style="color:${motor.RANGO_COL[i]}">${r[1]} ${esc(r[0])} <span>${q.length}</span></h4>` + q.map((p) => fila(p, esc(deQue(p) || ""))).join(""); }).join("");
       }
     };
     const abrirSoc = (si) => { soc.hidden = !si; verSoc.setAttribute("aria-expanded", String(si)); if (si) { abrirLista(false); abrirMapa(false); pintarSoc(); } };
