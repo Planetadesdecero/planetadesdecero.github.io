@@ -39,6 +39,8 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #05030f; color: #fff; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
   button, input, select { font: inherit; color: inherit; }
+  html, body, button { touch-action: pan-x pan-y; } /* el pellizco es para el mapa: que el iPhone no amplíe la página entera y la deje cortada */
+  @media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } } /* con letra menor de 16 px, el iPhone amplía la página al escribir y ya no vuelve */
   [hidden] { display: none !important; }
 
   /* ── el planeta, a pantalla entera ── */

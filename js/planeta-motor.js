@@ -2586,7 +2586,10 @@
     // el recorrido de un sitio a otro por los caminos: senda hasta la plaza, camino grande entre pueblos y senda hasta el destino
     const puebloDe = (x, y) => { let m = null, md = 480; for (const id in PUEBLO) { const [px, py] = PUEBLO[id].plaza, d = Math.max(Math.abs(distX(x, px, PW)), Math.abs(y - py)); if (d < md) { md = d; m = id; } } return m; };
     const aPuntos = (cel) => cel.map((i) => [(i % MW + 0.5) * T, (((i / MW) | 0) + 0.5) * T]);
+    let CEM_VIA = null; // cómo se llega al cementerio, que está fuera de las sendas de los pueblos
     function recorrido(x0, y0, x1, y1) {
+      if (CEM_VIA) { const C = CEM_VIA, en = (x, y) => Math.abs(distX(x, C.x, PW)) < 90 && Math.abs(y - C.y) < 90, a = en(x0, y0), b = en(x1, y1), v = C.va;
+        if (a && b) return [[x1, y1]]; if (b) { const r = recorrido(x0, y0, ...v[0]); return r && [...r, ...v, [x1, y1]]; } if (a) { const r = recorrido(...v[0], x1, y1); return r && [...v.slice().reverse(), ...r]; } }
       const A = puebloDe(x0, y0), B = puebloDe(x1, y1); if (!A || !B) return null; const a = PUEBLO[A].hasta(x0, y0), b = PUEBLO[B].hasta(x1, y1); if (!a || !b) return null;
       let medio = [];
       if (A === B) { while (a.length > 1 && b.length > 1 && a.at(-1) === b.at(-1) && a.at(-2) === b.at(-2)) { a.pop(); b.pop(); } } // sin pasar por la plaza si no hace falta
@@ -2672,8 +2675,16 @@
     function renace(p, R) { p.renacido = { ...R, tipo: R.tipo ?? 0 }; const V = RENACIDOS[p.renacido.tipo]; p.pal = { ...(p.palViva || p.pal), h: V.h, p: V.p, c: V.c, a: V.a }; p._spr = null; }
     // Tras el ataque, los vecinos lo llevan en camilla al cementerio de las afueras (no existe hasta que cae el primero) y ahí
     // descansa hasta que el nigromante acaba el ritual: 2 horas después (los de la invasión, al mediodía siguiente).
-    const CEM = (() => { const P0 = LUGARES.palacio; for (const [id, s0] of [430, 415, 445, 400].flatMap((q) => [["noche", q], ["dia", q]])) { const via = RED.palacio?.[id]; if (!via) continue; const [vx, vy] = enLinea(via, s0);
-        for (const dy of [-64, 64, -84, 84]) { const x = vx, y = vy + dy; let ok = true; for (let a = -60; a <= 60 && ok; a += 12) for (let b = -44; b <= 44 && ok; b += 11) if (!andable(envolver(x + a, PW), y + b) || CAMINOS.tiles[Math.floor((y + b) / T) * MW + envolver(Math.floor((x + a) / T), MW)]) ok = false; for (const [a, b] of [[-54, -36], [54, -36], [-54, 44], [54, 44]]) if (ok && !recorrido(envolver(x + a, PW), y + b, P0.x + 20, P0.y + 80)) ok = false; if (ok) return { x, y, ok, via: [vx, vy], abajo: dy < 0 }; } }
+    const CEM = (() => { const P0 = LUGARES.palacio; 
+      // 🪦 24-12-2026: el campo de superhombres y la cueva llegaron después y le cayeron encima. Ahora no pisa ninguna obra ni la muralla, y deja sitio al ensanche del plano 2.
+      const pisa = (x, y) => { const cerca = (X, Y, mx, m0, m1) => Math.abs(distX(x, X, PW)) < 60 + mx && y + 50 > Y - m0 && y - 48 < Y + m1;
+        if (Math.abs(distX(x, P0.x, PW)) < 850 && y > P0.y + 20 && y < P0.y + 760) return true; // la ciudad, la de hoy y la que viene
+        if (obras.some((o) => o.tipo === "campo_super" ? cerca(o.x, o.y, CAMPO_S.A + 30, CAMPO_S.B * 2 + 60, 24) : o.tipo === "doma" ? cerca(o.x, o.y, CAMPO_D.A + 24, 130, 30) : o.tipo === "cuartel" ? cerca(o.x, o.y, CUARTEL.A + 40, 2 * CUARTEL.B + 60, 30) : o.tipo === "cueva" ? cerca(o.x, o.y, 84, 90, 40) : cerca(o.x, o.y, 34, 60, 14))) return true;
+        return ANILLO.some((q) => q && cerca(q.x, q.y, 24, 50, 16)); };
+      for (const [id, s0] of ["noche", "dia"].flatMap((id) => Array.from({ length: 70 }, (_, k) => [id, 430 + k * 15]))) { const via = RED.palacio?.[id]; if (!via) continue; const [vx, vy] = enLinea(via, s0);
+        for (const dy of [-64, 64, -84, 84]) { const x = vx, y = vy + dy; let ok = !pisa(x, y); for (let a = -60; a <= 60 && ok; a += 12) for (let b = -44; b <= 44 && ok; b += 11) if (!andable(envolver(x + a, PW), y + b) || CAMINOS.tiles[Math.floor((y + b) / T) * MW + envolver(Math.floor((x + a) / T), MW)]) ok = false; if (!ok) continue;
+          let s1 = Math.min(s0, 420), cerca = enLinea(via, s1); while (s1 > 60 && !recorrido(P0.x + 20, P0.y + 80, cerca[0], cerca[1])) cerca = enLinea(via, s1 -= 30); // hasta donde llega la red de calles…
+          const va = []; for (let q = s1; q < s0; q += 12) va.push(enLinea(via, q).slice(0, 2)); va.push([vx, vy], [x, y + (dy < 0 ? 40 : -40)]); return (CEM_VIA = { x, y, va }), { x, y, ok, via: [vx, vy], abajo: dy < 0 }; } } // …y de ahí, por el camino grande hasta la verja
       return { x: envolver(P0.x + 420, PW), y: P0.y - 40, via: [envolver(P0.x + 420, PW), P0.y + 64], abajo: true }; })();
     const hayCementerio = () => (estado.habitantes || []).some((h) => h && h.renacido) || ["cortejo", "ritual", "vueltos"].includes(caidos()?.fase);
     const enCementerio = (x, y) => Math.abs(distX(x, CEM.x, PW)) < 62 && y > CEM.y - 44 && y < CEM.y + 52 && hayCementerio();
@@ -2690,7 +2701,7 @@
     const caeEn = (C, i) => { const L = C.L; for (let q = 0; q < 16; q++) { const x = envolver(L.x + 26 + i * 22 + (q % 4) * 6, PW), y = L.y + 52 + (q >> 2) * 7; if (andable(x, y)) return [x, y]; } return [L.x, L.y + 50]; };
     const tumbaDe = (C, i) => [envolver(CEM.x + (i - (C.lista.length - 1) / 2) * 27, PW), CEM.y - 2];
     function elCortejo(C) { // el camino, cuándo llega y quién lleva la camilla (los 2 vecinos más cercanos por caído, y hasta 6 detrás con velas)
-      if (cortejo?.k === C.k) return cortejo; const [x0, y0] = caeEn(C, 0), sy = CEM.abajo ? 1 : -1, r1 = recorrido(x0, y0, CEM.via[0], CEM.via[1]) || [[x0, y0], CEM.via], pts = [[x0, y0], ...r1, [CEM.x, CEM.y + sy * 48], [CEM.x, CEM.y + 20]], largo = largoDe(pts);
+      if (cortejo?.k === C.k) return cortejo; const [x0, y0] = caeEn(C, 0), sy = CEM.abajo ? 1 : -1, r1 = recorrido(x0, y0, CEM.x, CEM.y + 20) || [[x0, y0], CEM.via, [CEM.x, CEM.y + sy * 48], [CEM.x, CEM.y + 20]], pts = [[x0, y0], ...r1], largo = largoDe(pts);
       const libres = gente.filter((p) => /^h\d+$/.test(p.id) && p !== NIGRO && p !== REPARTE && p !== PRESI && !C.lista.some((c) => c.nombre === p.nombre)).sort((a, b) => Math.hypot(distX(a.x, x0, PW), a.y - y0) - Math.hypot(distX(b.x, x0, PW), b.y - y0)), n = C.lista.length;
       return (cortejo = { k: C.k, pts, largo, sale: 1.5, llega: 1.5 + (largo + n * 34 + 26) / (8.5 * 60), van: libres.slice(0, n * 2 + 6) });
     }
@@ -3094,6 +3105,7 @@
     const bichos = [];
     for (let i = 0; i < 2400; i++) { const tx = r() * MW, ty = 8 + r() * (MH1 - 16), n = nocturnidad(tx | 0); bichos.push({ x: tx * T, y: ty * T, n, f: r() * 100 }); }
     let LLEGADA = null, EFECTO = null;
+    const EXTRAS = []; // 🎒 lo que la página del directo pinta DENTRO del planeta (los turistas del chat y su nave): { x, y, encima, pinta(), rotulo() }. Vacío en el panel, la web y los vídeos: ahí el motor no cambia
     // el efecto del evento de la semana: en la web y el panel, todo el domingo que sale (hasta = ese día)
     if (estado.evento_activo?.efecto && new Date().toLocaleDateString("sv") <= estado.evento_activo.hasta) EFECTO = { tipo: estado.evento_activo.efecto, a: -1e9, b: 1e9 };
     const naves = [];
@@ -5054,8 +5066,10 @@
       if (zp >= 0.9) cementerio(ctx, pant, W, H, z, false); // el suelo, debajo de la gente
       if (zp >= 0.9 && EMP && !EMP.oculto) for (const p of PERROS) { const [x, y] = pant(p.x, p.y); if (x > -20 * z && x < W + 20 * z && y > -4 * z && y < H + 24 * z) cosas.push([y, 8, p, x]); }
       if (zp >= 0.9) for (const [a, b] of fogatas()) { const [x, y] = pant(a, b); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 9, franja() === "fiesta", x]); }
+      if (zp >= 0.9) for (const e of EXTRAS) { const [x, y] = pant(e.x, e.y); if (x > -60 * z && x < W + 60 * z && y > -20 * z && y < H + 90 * z) cosas.push([e.encima ? y + 1e5 : y, 10, e, x]); } // 🎒 cada turista, en su sitio entre lo demás (lo que vuela, encima)
       cosas.sort((a, b) => a[0] - b[0]);
       for (const [y, tipo, c, x] of cosas) {
+        if (tipo === 10) { c.pinta(ctx, x, c.encima ? y - 1e5 : y, z, zp, t); continue; } // 🎒
         if (tipo === 9) { hoguera(ctx, x, y, Math.max(1, z * 0.9), t, c); continue; }
         if (tipo === 8) { pintaPerro(ctx, c, x, y, z, t); continue; }
         if (tipo === 7) { bichoDoma(ctx, c, x, y, z, zp, SF, pant); continue; }
@@ -5095,6 +5109,7 @@
         p._sx = x; p._sy = y; p._z = zp;
         if (zp < 0.9) { ctx.fillStyle = p.id === "emperador" ? "#ffd23f" : (p.pal && p.pal.c) || "#ffffff"; ctx.fillRect(Math.round(x - 1.5), Math.round(y - 5), 3, 5); continue; }
         if (!(p.tarea === "duerme" && p.estado === "tarea")) { ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); }
+        if (p.brinco > reloj) { ctx.save(); ctx.translate(0, -Math.round(Math.abs(Math.sin((p.brinco - reloj) * 7)) * 5 * zp)); sprite(ctx, p, x, y, zp); ctx.restore(); continue; } // 🎒 el vecino cuyo dueño escribe en el chat del directo da un salto (solo lo pone la página del directo)
         sprite(ctx, p, x, y, zp);
       }
       TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF); rotuloCueva(ctx, pant, W, H, z, t); campoDoma(ctx, pant, W, H, z, t); pintaCeremonia(ctx, pant, W, H, zp, t);
@@ -5155,6 +5170,7 @@
       const CEREM = ceremonia(), callan = CEREM && CEREM.s < 11; // en la ceremonia solo se oye a los del cortejo y al Emperador
       if (zp >= 1.8 && !cam.sinNombres && EMP && !EMP.oculto) for (const p of PERROS) if (p.dice && reloj < p.hasta) { const [x, y] = pant(p.x, p.y); if (x > 0 && x < W && y > 0 && y < H) bocadillo(ctx, x, y - 10.5 * zp, p.dice, zp); }
       if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta && (!callan || (CEREM.s > 0 && (p.incu || p === EMP)))) bocadillo(ctx, x, y - (p.raza || p.id === "emperador" ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
+      if (zp >= 1.8 && !cam.sinNombres) for (const e of EXTRAS) if (e.rotulo) e.rotulo(ctx, pant, z, zp, bocadillo, W, H); // 🎒 sus nombres y lo que dicen
       // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
       if (zp >= 3.4 && !cam.sinNombres) {
         const fsN = Math.round(Math.max(12, Math.min(18, 1.6 * zp + W / 160)) * LETRA); ctx.font = `700 ${fsN}px sans-serif`; ctx.lineJoin = "round";
@@ -5259,6 +5275,7 @@
       PERROS, fauna, vedado, reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, doma: DOMA, cueva: CUEVA, incursion, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       vida: vidaDe, vidaCuenta: VIDA_N, // 🧠 para la ficha (por qué hace lo que hace) y para contar lo que pasa
       campoSuper: CAMPOS, supers: SUPERS, entrenoSuper: () => (entrenoS() ? EJERCICIO_S()[0] : null),
+      extras: EXTRAS, caminoLibre, enCampo: enCampoV, ceremonia, mitin, llegando: () => LLEGADA, estorbo, // 🎒 para los turistas del directo (turno/planeta/emision-turistas.js): pintarse dentro del planeta y no atravesar nada
       lugarDe: (x, y) => { let m = null, md = 1e9; for (const L of LUGARES_T) { const d = Math.hypot(distX(x, L.tx * T, PW), y - L.ty * T); if (d < md) { md = d; m = L; } } return md < 400 ? m.nombre : null; },
       escena: () => escenaInv(), escenasInvasion: ESCENAS_INV, eventoVivo: (o) => { if (o && typeof o === "object") estado.evento_vivo = { ...(estado.evento_vivo || {}), ...o }; return estado.evento_vivo || null; }, // 🎬 la invasión por escenas: cuál toca y lo que elige el chat
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
