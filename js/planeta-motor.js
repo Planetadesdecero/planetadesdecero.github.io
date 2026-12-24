@@ -561,7 +561,8 @@
     SLOTS.sort((a, b) => a.ord - b.ord);
     const SOL = { pisos: [[-27, -58, 27, 2]], pisos_l: [[-56, -58, 56, 2]], fuente2: [[-23, -13, 23, 7]], quiosco2: [[-21, -12, 21, 4]], jardinera2: [[-8, -6, 8, 2]], estanque2: [[-33, -11, 33, 9]], arbol2: [[-4, -4, 4, 1]], nave2: [[-46, -30, 46, 2]], puestos2: [[-42, -12, 42, 2]], mercado2: [[-50, -20, -18, 4], [-16, -29, 18, -5], [18, -20, 52, 4]], terraza2: [[-28, -4, -20, 1], [-4, -4, 4, 1], [20, -4, 28, 1]], bancos2: [[-30, -4, -18, 0], [-6, -4, 6, 0], [18, -4, 30, 0]] };
     const MUDANZA = ["Me mudo a un piso con vistas a la fuente. El sofá lo sube el Emperador", "Cambio la casa por un piso: ahora veo la plaza desde la cama", "Vecino nuevo en el ensanche. Traigo croquetas", "Adiós, huerto. Hola, ascensor (cuando lo inventen)", "Me han dado un piso mejor. Y con portero: un robot muy serio", "De mi casa hicieron la plaza. Así que la plaza es un poco mía", "Estreno piso. Prohibido taladrar a la hora de la siesta", "Dicen que mi salón era justo donde está la fuente. Qué honor"];
-    return { PX1, PY0, PY1, RX1, LX, XM, XF, PQ, TQ, MAY, xs, FILAS2, SLOTS, SOL, MUDANZA, cap: (w) => 16 * w, cap1: (w) => 8 * w };
+    return { PX1, PY0, PY1, RX1, LX, XM, XF, PQ, TQ, MAY, xs, FILAS2, SLOTS, SOL, MUDANZA, cap: (w) => 16 * w, cap1: (w) => 8 * w,
+      CAPS: [8, 16, 24, 32, 40, 48] }; // (aguante) vecinos por edificio y ancho: se llenan todos a 8, luego a 16 (lo de siempre) y, si aún llega gente, crecen en altura hasta 48 (unos 3.300 vecinos en pisos)
   })();
   // los días que lleva la reforma: -1 = plano apagado (o aún no ha empezado); 99 = sin fecha, terminada
   const reforma2 = (estado) => { if (!estado || estado.plano !== 2) return -1; const d = estado.plano_desde, u = estado.ultimo_turno; if (!d || !u) return 99; const k = Math.round((Date.parse(u) - Date.parse(d)) / 864e5); return Number.isFinite(k) ? (k < 0 ? -1 : k) : 99; };
@@ -638,7 +639,7 @@
           else { r(a + W + 2, -3, 9, 4, NG); r(a + W + 3, -2, 7, 2, "#c8583a"); r(a - 10, -2, 8, 3, NG); r(a - 9, -1, 6, 1, "#d8c8a0"); }
           return; }
         // el edificio: tantas plantas como vecinos caben, y cada uno con su fachada y su remate
-        const hp = E >= 4 ? 5 : 6, nf = Math.max(E >= 4 ? 4 + Math.floor(H(3) * 4) : 3 + Math.floor(H(3) * 2.4), Math.min(E >= 4 ? 10 : 8, 2 + Math.ceil(nv / (2 * ancho)))), HT = 8 + nf * hp, p = 5;
+        const hp = E >= 4 ? 5 : 6, nf = Math.max(E >= 4 ? 4 + Math.floor(H(3) * 4) : 3 + Math.floor(H(3) * 2.4), Math.min(E >= 4 ? 10 : 8, 2 + Math.ceil(nv / (2 * ancho)))) + (nv > 16 * ancho ? Math.ceil((nv - 16 * ancho) / (4 * ancho)) : 0), HT = 8 + nf * hp, p = 5; // (aguante) pasados los 16 vecinos por portal, una planta más cada 4: hasta 8 plantas más con 48
         const PAL = E >= 5 ? [["#dbe4f4", "#f4f6ff"], ["#e8ecf8", "#ffe9a0"], ["#cfd8ec", "#f4f6ff"], ["#e4dcf4", "#f4f6ff"]] : E === 4 ? [["#26325a", "#4a5a90"], ["#2e2a58", "#5a4a90"], ["#1f3a52", "#3a6a8a"], ["#3a2452", "#7a4a90"]] : [["#a85f48", "#5a6478"], ["#c9a063", "#9a4a38"], ["#8f89a4", "#4a5266"], ["#d8c8a8", "#9a4a38"], ["#7f9a8a", "#5a6478"], ["#b8707a", "#6a5a6a"]];
         const [cw, ct] = PAL[Math.floor(H(5) * PAL.length)], neon = NEONES[q % 5], n2 = NEONES[(q + 2) % 5], t = tonos(cw);
         const forma = E >= 4 && nf >= 5 ? Math.floor(H(12) * 5) : -1, nfB = forma < 0 || forma === 4 ? nf : forma === 1 ? Math.max(2, Math.round(nf * 0.4)) : forma === 0 ? Math.max(2, Math.ceil(nf / 3)) : forma === 3 ? nf - 2 : nf - 1; // plantas del cuerpo de abajo; el resto sube con otra forma (más abajo)
@@ -1545,7 +1546,12 @@
     const OBRAS_Y = [...OBRAS].sort((a, b) => a.y - b.y); // las de atrás primero
     // el museo con sus vitrinas y la fila de monumentos no son obras: su sitio también va limpio (22-12: «hay un árbol por debajo»)
     const PAL_T = LUGARES_T.find((L) => L.id === "palacio"), enMuseo = (tx, ty) => { const dx = ((tx * T - PAL_T.tx * T + PW * 1.5) % PW) - PW / 2, dy = ty * T - PAL_T.ty * T; return (dx > MUSEO_DX - 60 && dx < MUSEO_DX + 60 && dy > -58 && dy < 78) || (dx < -48 && dx > -120 - PASO_MON * 6 && dy > -8 && dy < 82); };
-    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || OBRAS.some((o) => { if (o.tipo === "doma") return distX(tx * T, o.x, PW) < 112 && ty * T - o.y > -112 && ty * T - o.y < 22; if (o.tipo === "cueva") return distX(tx * T, o.x, PW) < 74 && ty * T - o.y > -74 && ty * T - o.y < 34; if (o.tipo === "campo_super") return distX(tx * T, o.x, PW) < CAMPO_S.A + 20 && ty * T - o.y > -2 * CAMPO_S.B - 52 && ty * T - o.y < 30; if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < CUARTEL.A + 22 && ty * T - o.y > -2 * CUARTEL.B - 52 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
+    // (aguante, 24-12-2026) con cientos de casas y pisos, mirar cada casilla contra TODAS las obras daba un tirón de ~380 ms al preparar un trozo de
+    // mapa (p. ej. cuando alguien iba a talar). Las obras se guardan por columnas del mapa y solo se miran las de al lado; el resultado es el mismo.
+    let OB_COL = null; const OB_N = 64, obrasCerca = (x) => { if (!OB_COL) { const w = PW / OB_N, R = Math.max(170, CUARTEL.A + 30, CAMPO_S.A + 30); OB_COL = Array.from({ length: OB_N }, () => []);
+        for (const o of OBRAS) { const a0 = Math.floor((o.x - R) / w), a1 = Math.floor((o.x + R) / w); for (let i = a0; i <= a1 && i < a0 + OB_N; i++) OB_COL[((i % OB_N) + OB_N) % OB_N].push(o); } }
+      return OB_COL[((Math.floor(x / (PW / OB_N)) % OB_N) + OB_N) % OB_N]; };
+    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || obrasCerca(tx * T).some((o) => { if (o.tipo === "doma") return distX(tx * T, o.x, PW) < 112 && ty * T - o.y > -112 && ty * T - o.y < 22; if (o.tipo === "cueva") return distX(tx * T, o.x, PW) < 74 && ty * T - o.y > -74 && ty * T - o.y < 34; if (o.tipo === "campo_super") return distX(tx * T, o.x, PW) < CAMPO_S.A + 20 && ty * T - o.y > -2 * CAMPO_S.B - 52 && ty * T - o.y < 30; if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < CUARTEL.A + 22 && ty * T - o.y > -2 * CUARTEL.B - 52 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
     const cache = new Map(), orden = [];
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
     // el color de una baldosa de tierra, fundido con los biomas de alrededor (2 baldosas): las lindes son degradados, no cortes
@@ -2885,7 +2891,13 @@
     const firme = (x, y) => { const b = bioEn(mapa, Math.floor(envolver(x, PW) / T), Math.floor(y / T)); return b !== "agua" && b !== "hondo" && b !== "roca" && b !== "lava"; };
     const ocupado = [];
     const rectsDe = (id, cx, cy, m = 5) => { const R = solidosDe(id); return (R.length ? R : [[-20, -20, 20, 8]]).map(([a, b, c, d]) => ({ cx, x0: a - m, y0: cy + b - m, x1: c + m, y1: cy + d + m })); };
-    const choca = (r) => ocupado.some((o) => { let dx = o.cx - r.cx; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW; return dx + o.x0 < r.x1 && dx + o.x1 > r.x0 && o.y0 < r.y1 && o.y1 > r.y0; });
+    // (aguante, 24-12-2026) con miles de casas, mirar cada sitio nuevo contra TODO lo ocupado tardaba 8 s al arrancar con 3.000 vecinos: ahora lo
+    // ocupado se guarda también por columnas del mapa y solo se mira lo de al lado. El resultado es el mismo (misma cuenta, mismo orden de reparto).
+    const OC_N = 64, OC_W = PW / OC_N, OC_COL = Array.from({ length: OC_N }, () => []); let ocVistos = 0;
+    const ocAlDia = () => { for (; ocVistos < ocupado.length; ocVistos++) { const o = ocupado[ocVistos], a0 = Math.floor((o.cx + o.x0) / OC_W), a1 = Math.floor((o.cx + o.x1) / OC_W); for (let i = a0; i <= a1 && i < a0 + OC_N; i++) OC_COL[((i % OC_N) + OC_N) % OC_N].push(o); } };
+    const choca = (r) => { ocAlDia(); const a0 = Math.floor((r.cx + r.x0) / OC_W), a1 = Math.floor((r.cx + r.x1) / OC_W);
+      for (let i = a0; i <= a1 && i < a0 + OC_N; i++) for (const o of OC_COL[((i % OC_N) + OC_N) % OC_N]) { let dx = o.cx - r.cx; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW; if (dx + o.x0 < r.x1 && dx + o.x1 > r.x0 && o.y0 < r.y1 && o.y1 > r.y0) return true; }
+      return false; };
     const cabe = (id, cx, cy) => rectsDe(id, cx, cy).every((r) => { for (let xx = r.x0; xx <= r.x1; xx += 4) for (let yy = r.y0; yy <= r.y1; yy += 4) if (!firme(cx + xx, yy)) return false; return !choca(r); });
     const ocupar = (id, cx, cy) => ocupado.push(...rectsDe(id, cx, cy, 3));
     for (const L of LUGARES_T) ocupar(L.id, LUGARES[L.id].x, LUGARES[L.id].y);
@@ -2917,7 +2929,7 @@
       for (const s of S) { porClave.set(s.dx + "," + (av + s.dy), s); s.ok = cabe(tipo(s), s.x, s.y); }
       const enPlaza = (c) => c[0] === "palacio" && c[5] !== 2 && Math.abs(c[1]) < C.PX1 && c[2] > av + C.PY0 - 4 && c[2] < av + C.PY1 + 4; // las 16 casas donde va la plaza
       const hueco = (lado, tope) => S.find((s) => s.ok && (!lado || s.s === lado) && s.vec.length + s.para.length < tope(s.w));
-      const mete = (h, lado, campo = "vec") => { const s = hueco(lado, C.cap1) || hueco(0, C.cap1) || hueco(lado, C.cap) || hueco(0, C.cap); if (s) { s[campo].push(h.nombre); puestos.add(h.nombre); } return s; };
+      const mete = (h, lado, campo = "vec") => { let s = null; for (const c of C.CAPS) { const tope = (w) => c * w; if ((s = hueco(lado, tope) || hueco(0, tope))) break; } if (s) { s[campo].push(h.nombre); puestos.add(h.nombre); } return s; };
       const fase = REF2 <= 0 ? 0 : REF2 < 4 ? 1 : 2, R = (t, x0, y0, x1, y1, f, extra) => ({ t, x0: P0.x + x0, x1: P0.x + x1, y0: P0.y + av + y0, y1: P0.y + av + y1, fase: f, ...extra });
       const urb = { x0: P0.x - C.XF - 12, x1: P0.x + C.XF + 12, y0: P0.y + av - 4, y1: P0.y + av + 600, rects: [], deco: [] };
       urb.rects.push(R("plaza", -C.PX1, C.PY0, C.PX1, C.PY1, REF2 <= 2 ? 0 : REF2 === 3 ? 1 : 2, { cy: P0.y + av + C.MAY + 3 }));
@@ -2990,12 +3002,14 @@
         // (en el reparto de casas apuntadas) true = esta persona no va a la casa que tenía apuntada: vive en un piso, o su casa es ahora la plaza
         salta(h) { const c = h.casa; if (c[0] === "palacio" && c[5] === 2) { const s = porClave.get(c[1] + "," + c[2]); if (!s || !s.ok) return false; s.vec.push(h.nombre); puestos.add(h.nombre); if (c[6]) s.mud.push(h.nombre); s.ed = Math.max(s.ed, c[6] ? 9 : hoy - (Number(h.dia) || hoy)); return true; }
           if (enPlaza(c)) { mudar.push(h); return REF2 >= 3; } return false; },
+        // (aguante, 24-12-2026) quien no cabe junto a su trabajo (el puerto tiene poco suelo: con 1.000 vecinos se quedaban pilotos y pescadores sin casa) vive en un piso de la capital
+        acoge(h) { for (const c of C.CAPS) { const s = S.find((q) => q.ok && q.obra && q.vec.length + q.para.length < c * q.w); if (s) { s.vec.push(h.nombre); puestos.add(h.nombre); BARRIO.set(h.nombre, s.obra); return true; } } return false; },
         reparte() { LIBRES.palacio.length = 0; // con el plano 2 ya no se hacen casas sueltas junto al palacio: quien llega, a un piso
           for (const h of mudar) { const lado = h.casa[1] < 0 ? -1 : 1; if (REF2 >= 3) { const s = mete(h, lado); if (s) { s.mud.push(h.nombre); s.ed = 9; } urb.rects.push(R("derribo", h.casa[1] - 21, h.casa[2] - av - 33, h.casa[1] + 21, h.casa[2] - av + 7, 1)); } else mete(h, lado, "para"); }
           for (const h of estado.habitantes || []) { if (!h || !h.nombre || BARRIO.has(h.nombre) || puestos.has(h.nombre) || otroSitio(h) || (h.oficio && OFICIOS[h.oficio] && OFICIOS[h.oficio].lugar !== "palacio")) continue; const s = mete(h, 0); if (s) s.ed = Math.max(s.ed, hoy - (Number(h.dia) || hoy)); }
           let libres = 0; for (const s of S) { if (!s.ok) continue; const usado = s.vec.length || s.para.length; if (!usado && (REF2 < 3 || libres >= 4)) continue; if (!usado) libres++;
             const st = s.vec.length ? (s.ed >= 2 ? 2 : s.ed) : s.para.length ? (REF2 <= 0 ? -1 : REF2 === 1 ? 0 : 1) : 2; s.usado = true; if (st < 0) { urb.rects.push(R("solar", s.dx - (s.w === 2 ? 56 : 27), s.dy - 58, s.dx + (s.w === 2 ? 56 : 27), s.dy + 3, 0)); continue; }
-            for (const nom of s.mud) mudSet.add(nom); ocupar(tipo(s), s.x, s.y); const o = { tipo: tipo(s), lugar: "palacio", x: s.x, y: s.y, auto: true, piso: true, vecinos: s.vec, para: s.para, mudados: s.mud, st, libre: !usado, q: s.q, s: s.s, w: s.w }; obras.push(o); for (const nom of s.vec) BARRIO.set(nom, o); }
+            for (const nom of s.mud) mudSet.add(nom); ocupar(tipo(s), s.x, s.y); const o = { tipo: tipo(s), lugar: "palacio", x: s.x, y: s.y, auto: true, piso: true, vecinos: s.vec, para: s.para, mudados: s.mud, st, libre: !usado, q: s.q, s: s.s, w: s.w }; obras.push(o); s.obra = o; for (const nom of s.vec) BARRIO.set(nom, o); }
           const pon = (t, dx, dy, extra) => { const x = envolver(P0.x + dx, PW), y = P0.y + av + dy; if (!cabe(t, x, y)) return; ocupar(t, x, y); obras.push({ tipo: t, lugar: "palacio", x, y, auto: true, zona2: true, q: (Math.abs(dx) * 7 + dy * 13) & 1023, s: dx < 0 ? -1 : 1, ...extra }); };
           if (REF2 >= 4) { pon("fuente2", 0, C.MAY + 3); pon("mercado2", -108, C.MAY - 12); pon("quiosco2", 108, C.MAY - 10); pon("terraza2", 108, 228); pon("bancos2", -108, 228);
             for (const s of [-1, 1]) { for (const [a, b] of [[30, 176], [60, 247], [150, 247], [168, 176]]) pon("jardinera2", s * a, b); pon("estanque2", s * C.PQ, 185); for (const [a, b] of [[-70, 172], [-70, 198], [70, 172], [70, 198], [-68, 250], [-32, 232], [32, 232], [68, 250], [0, 250]]) pon("arbol2", s * (C.PQ + a), b); pon("nave2", s * C.TQ, C.MAY - 8, { v: s > 0 ? 1 : 0 }); pon("puestos2", s * C.TQ, 246, { v: s > 0 ? 1 : 0 }); } }
@@ -3055,8 +3069,9 @@
         if (PLANO[OF.lugar]) { const gratis = libre(h, OF.lugar), c = parcela(OF.lugar, gratis ? "cabana" : tipoCasa(h)); if (c) { if (gratis) c.gratis = true; c.dueno = h.nombre; BARRIO.set(h.nombre, c); continue; } }
         const o = OF.obra && obras.find((b) => b.tipo === OF.obra), base = o ? { x: o.x, y: o.y + 20 } : LUGARES[OF.lugar]; if (!base) continue;
         const lleva = hoy - (Number(h.dia) || hoy), tipo = lleva <= 0 ? "cimientos" : lleva === 1 ? "casa_obra" : "cabana", clave = OF.obra || OF.lugar;
-        for (let k = porLugar[clave] || 0; k < 600; k++) { const a = k * 2.39996 + 1.3, rr = 46 + 6 * Math.sqrt(k), cx = envolver(base.x + Math.cos(a) * rr * 1.2, PW), cy = base.y + Math.sin(a) * rr * 0.7;
-          if (cabe(tipo, cx, cy) && cabe("cabana", cx, cy)) { ocupar("cabana", cx, cy); const c = { tipo, lugar: o ? o.lugar : OF.lugar, x: Math.round(cx), y: Math.round(cy), auto: true, dueno: h.nombre }; obras.push(c); BARRIO.set(h.nombre, c); porLugar[clave] = k + 1; break; } } }
+        for (let k = porLugar[clave] || 0; k < 3000; k++) { const a = k * 2.39996 + 1.3, rr = 46 + 6 * Math.sqrt(k), /* (aguante) hasta 3.000 intentos; antes 600: con 1.000 vecinos se quedaban pilotos y pescadores sin casa */ cx = envolver(base.x + Math.cos(a) * rr * 1.2, PW), cy = base.y + Math.sin(a) * rr * 0.7;
+          if (cabe(tipo, cx, cy) && cabe("cabana", cx, cy)) { ocupar("cabana", cx, cy); const c = { tipo, lugar: o ? o.lugar : OF.lugar, x: Math.round(cx), y: Math.round(cy), auto: true, dueno: h.nombre }; obras.push(c); BARRIO.set(h.nombre, c); porLugar[clave] = k + 1; break; } }
+        if (!BARRIO.has(h.nombre)) { porLugar[clave] = 3000; if (P2) P2.acoge(h); } } // (aguante) nadie sin casa; y si ya no cabe nadie más en ese corro, los siguientes no vuelven a buscar sitio por sitio
     }
     // la ciudad crece con la gente: 1 casa por cada 3 habitantes, repartidas entre los dos campamentos;
     // con 50 habitantes las tiendas pasan a casas, y con 200, a edificios
@@ -3977,6 +3992,7 @@
     // ⚡ todos los vecinos con los mismos campos desde el principio (aunque vacíos): al motor de JavaScript le cuesta mucho menos leer
     // objetos «con la misma forma» que doscientas formas distintas, y esto se nota en cada paso (medido: ver el informe de «vida»)
     const CAMPOS_P = ["aparta", "tx", "ty", "ruta", "icono", "rodeo", "lado", "arrima", "va", "clave", "job", "_ult", "diario", "animo", "mira", "sinCharla", "conQuien", "incu", "oculto", "instru", "carga", "trofeo", "pupilo", "mj", "lento", "regalo", "lleva", "cosaP", "debe", "respT", "ult6", "alT", "parteB", "rondaB", "rondaI", "rondaT", "vioEmp", "edT", "edK", "antes", "enAntes", "ultSaludo", "vistoT", "veAnimal", "veAnimalT", "vdT", "visto", "aQuien", "mascota", "rastro", "dice", "hasta", "charla", "espera", "marcha", "sale", "nino", "duende", "skin", "disfraz", "alien", "especial", "rol", "oficio", "rama", "cumple", "amigo", "pareja", "x0", "y0", "inv2", "tac", "monta", "invTr"];
+    CAMPOS_P.push("lodT"); // 🔋 (aguante) el campo del ahorro, declarado como los demás para que el móvil no tropiece
     gente.forEach(iniciaV); const HAY_VIST = gente.some((p) => p.vist && p.vi != null && !p.especial);
     const lim01 = (v) => Math.max(0, Math.min(1, v));
     const hambre = (p) => { const hh = MV.hh, ult = p.comio != null ? p.comio : (hh >= 21.5 ? 21.5 : hh >= 15 ? 15 : hh >= 8.5 ? 8.5 : -2.5) + p.comioJ; let d = hh - ult; if (d < -12) d += 24; return lim01(d / (p.car === "come" ? 4 : 5.5)); };
@@ -4256,7 +4272,19 @@
     const DE_FRENTE = (p) => ["imperial", "guardia", "mercenario", "superheroe", "policia"].includes(p.oficio) || Boolean(p.duende) || p.car === "valor";
     function defiendeV(p, A, cerca) { if (p.vi == null) return false; const i = p.vi % 7, ang = hash3(i, A.k, 9, semilla) * 6.283, rb = 26 + (i % 3) * 10, lejos = DE_LEJOS(p), frente = !lejos && DE_FRENTE(p), r = lejos ? 7 : frente ? rb - 11 : Math.max(8, rb - 21), x = envolver(A.L.x + Math.cos(ang) * r, PW), y = A.L.y + 24 + Math.sin(ang) * r * 0.6;
       if (!cerca(x, y, 2.5, "defiende", lejos ? "busca sitio para disparar de lejos" : frente ? "corre a cerrar el paso" : "corre a apoyar con piedras", lejos ? "🏹" : frente ? "🛡️" : "🪨")) return false; p.porque = lejos ? "Dispara desde atrás, a cubierto" : frente ? "Es de armas: se pone delante de los que llegan" : "No es de armas, pero no deja solos a los de delante"; p.porqueT = p.tarea; return true; }
-    function paso(dt) {
+    // 🔋 (aguante, 24-12-2026) AHORRO, para aguantar 3.000 vecinos en un móvil. Solo si quien pinta lo pide (m.ahorro(true): el panel y la web;
+    // los vídeos, los directos y las pruebas van como siempre). A quien está lejos de lo que se ve se le hace andar 10 veces por segundo en vez
+    // de 30 o 60, con el tiempo acumulado (anda lo mismo, a zancadas). En cuanto entra en pantalla vuelve a ir paso a paso. La noche de la batalla, apagado.
+    let AHORRO = false, VIS = null, lodN = 0; const LOD_DT = 0.1;
+    const lejosDeVista = (p) => Math.abs(haciaX(p.x, VIS.x, PW)) > VIS.hw || Math.abs(p.y - VIS.y) > VIS.hh;
+    const muyLejos = (p) => Math.abs(haciaX(p.x, VIS.x, PW)) > VIS.hw * 2 + 200 || Math.abs(p.y - VIS.y) > VIS.hh * 2 + 200; // a más de una pantalla de distancia: 5 veces por segundo
+    // 🔋 Con el ahorro encendido, «¿hay ataque?» e «¿invasión?» se preguntan UNA vez por paso y no una por vecino. (La causa de fondo no es de
+    // aquí y no se toca: invasion() cuenta a todos los vecinos cada vez que se la llama, antes de mirar su propia memoria; con 3.000 vecinos son
+    // 9 millones de vueltas por paso, el 40 % del tiempo. Arreglarlo allí es una línea: avisado a quien lleva la batalla.)
+    { const fa0 = faseAtaque, in0 = invasion; let faT = NaN, faV = null, inT = NaN, inV = null;
+      faseAtaque = function () { if (!AHORRO || hora != null) return fa0(); if (faT !== reloj) { faT = reloj; faV = fa0(); } return faV; };
+      invasion = function () { if (!AHORRO || hora != null) return in0(); if (inT !== reloj) { inT = reloj; inV = in0(); } return inV; }; }
+    function paso(dt) { const dtPaso = dt; // 🔋 «dt» va cambiando dentro del bucle de vecinos (cada uno con su tiempo); dtPaso es el del paso
       reloj += dt; if (LLEGADA?.viva && reloj > LLEGADA.fin + 4) LLEGADA = null; // la nave se ha ido: el planeta sigue con lo suyo
       pasoFauna(dt);
       for (let i = DICHOS.length - 1; i >= 0; i--) { const [t, q, txt] = DICHOS[i]; if (reloj >= t) { if (!(DICHOS[i][3] && q.vHasta > reloj)) { q.dice = txt; q.hasta = reloj + 2.7; } DICHOS.splice(i, 1); } } // (el cuarto dato marca una frase suelta: si entretanto ha empezado una conversación, no la pisa)
@@ -4264,7 +4292,11 @@
       DTP = dt; const CAE = caidos(); mueveMercaderes(dt);
       const BI = batallaInv(); if (BI) repartoInv(); else if (REPARTO) finInv(); // 🎬 la noche de la invasión cada uno tiene su papel
       if (!BI && APOYO) finApoyo(); if (APOYO) for (const o of APOYO.din) DIN.push(o); // ⚔️ los trastos de la batalla estorban como cualquier puesto
+      const ahorra = AHORRO && VIS && hora == null && !BI && !APOYO && !LLEGADA && dtPaso < LOD_DT;
       for (const p of gente) {
+        dt = DTP = dtPaso; // 🔋 cada uno, con su tiempo
+        if (ahorra && p.sale == null && lejosDeVista(p)) { p.lodT = (p.lodT ?? (lodN++ % 10) * 0.02) + dtPaso; if (p.lodT < (muyLejos(p) ? LOD_DT * 2 : LOD_DT)) continue; dt = DTP = Math.min(0.25, p.lodT); p.lodT = 0; }
+        else if (p.lodT) { dt = DTP = Math.min(0.25, dtPaso + p.lodT); p.lodT = 0; }
         if (p.sale != null) { // llega en la nave: escondido dentro hasta su momento; luego baja y se aleja unos pasos
           if (reloj < p.sale) { p.oculto = true; continue; }
           p.oculto = false; p.x = LLEGADA.x; p.y = LLEGADA.y + 2; p.tx = p.fuera[0]; p.ty = p.fuera[1]; p.estado = "anda"; p.tarea = "llega"; p.icono = "👋"; p.sale = null;
@@ -4453,7 +4485,8 @@
           }
         }
       }
-      for (const p of gente) if (p.apuntado) { if (!VIDA_ON) encuentro(p); apuntaDiario(p); }
+      dt = DTP = dtPaso; // 🔋 fin del reparto de tiempos
+      for (const p of gente) if (p.apuntado) { if (ahorra && p.lodT > 0) continue; /* 🔋 a quien no le ha tocado moverse en este paso tampoco se le apunta nada */ if (!VIDA_ON) encuentro(p); apuntaDiario(p); }
       vidaPaso(dt); // 🧠 cada uno mira a su alrededor (unos pocos por paso)
     }
 
@@ -5905,6 +5938,7 @@
       ctx.imageSmoothingEnabled = false; COLA_R = []; PUESTOS_R = [];
       ctx.fillStyle = "#05030f"; ctx.fillRect(0, 0, W, H);
       cam = temblorCam(cam); // ⚔️ la noche de la batalla, la cámara tiembla con los golpes
+      VIS = { x: cam.x, y: cam.y, hw: W / 2 / cam.z + 90, hh: H / 2 / cam.z + 90 }; // 🔋 lo que se ve (con margen), para el ahorro
       const z = cam.z, x0 = cam.x - W / 2 / z, y0 = cam.y - H / 2 / z, x1 = x0 + W / z, y1 = y0 + H / z;
       const pant = (wx, wy) => { let dx = wx - cam.x; dx = envolver(dx + PW / 2, PW) - PW / 2; return [W / 2 + dx * z, H / 2 + (wy - cam.y) * z]; };
       const luces = [];
@@ -6200,6 +6234,7 @@
       talados: TALADOS,
       efecto(tipo, a = 0, b = 1e9) { EFECTO = tipo ? { tipo, a, b } : null; },
       // llegada(a, usuarios): en el instante a aterriza una nave en la plaza del palacio y de ella salen, uno a uno, esos habitantes
+      ahorro(si, vista = null) { AHORRO = Boolean(si); if (!AHORRO) VIS = null; else if (vista) VIS = vista; return AHORRO; }, // 🔋 (aguante) quien pinta para un móvil lo enciende: los que no se ven van a zancadas
       llegadaViva(falta, usuarios, dura) { const L = this.llegada(reloj + falta, usuarios, reloj + falta + dura); L.viva = true; return L; }, // la de la web a las 23:00: «falta» segundos (puede ser negativo si entras tarde)
       llegada(a, usuarios, hasta = null) { // hasta: en ese instante ya han bajado todos y la nave se va
         const P = LUGARES.palacio; let sx = P.x, sy = P.y + 46;
@@ -6299,8 +6334,9 @@
   const SONIDOS_INV = [{ m: 5.45, son: "sombra", si: "traidor" }, { m: 6.4, son: "golpe", si: "muralla" }, { m: 6.95, son: "golpe", si: "muralla" }, { m: 7.5, son: "golpe", si: "muralla" }, { m: 10.6, son: "golpe" }, { m: 13.3, son: "sombra", si: "traidor" }, { m: 14.75, son: "cuerno" }, { m: 17.45, son: "trueno" }, { m: 19.45, son: "cuerno", si: "contraataque" }, { m: 21.15, son: "trueno" }];
   // para el turno: apunta en el estado dónde ha quedado cada casa, el cuartel y la cueva
   function fijarCasas(estado) { const m = crear({ estado, semilla: estado.semilla }), L = m.LUGARES, dx = (x, id) => Math.round(haciaX(x, L[id].x, m.PW)); let n = 0;
-    for (const o of m.obras) { if (/^(cuartel|cueva|campo_super|doma)$/.test(o.tipo)) { estado.fijos = estado.fijos || {}; estado.fijos[o.tipo] ??= [dx(o.x, "palacio"), Math.round(o.y - L.palacio.y)]; continue; } if (!o.dueno) continue; const h = estado.habitantes.find((q) => q && q.nombre === o.dueno); if (h) { h.casa = [o.lugar, dx(o.x, o.lugar), Math.round(o.y - L[o.lugar].y), o.fila || 0, o.gratis ? 1 : 0]; n++; } }
-    for (const o of m.obras) if (o.piso && o.vecinos) for (const nom of o.vecinos) { const h = estado.habitantes.find((q) => q && q.nombre === nom); if (h) { h.casa = ["palacio", dx(o.x, "palacio"), Math.round(o.y - L.palacio.y), 0, 0, 2, o.mudados.includes(nom) ? 1 : 0]; n++; } } // plano 2: su piso (2 = es un piso; el último 1 = se mudó de donde hoy está la plaza)
+    const porNombre = new Map(); for (const q of estado.habitantes || []) if (q && q.nombre && !porNombre.has(q.nombre)) porNombre.set(q.nombre, q); // (aguante) antes se buscaba a cada uno en toda la lista
+    for (const o of m.obras) { if (/^(cuartel|cueva|campo_super|doma)$/.test(o.tipo)) { estado.fijos = estado.fijos || {}; estado.fijos[o.tipo] ??= [dx(o.x, "palacio"), Math.round(o.y - L.palacio.y)]; continue; } if (!o.dueno) continue; const h = porNombre.get(o.dueno); if (h) { h.casa = [o.lugar, dx(o.x, o.lugar), Math.round(o.y - L[o.lugar].y), o.fila || 0, o.gratis ? 1 : 0]; n++; } }
+    for (const o of m.obras) if (o.piso && o.vecinos) for (const nom of o.vecinos) { const h = porNombre.get(nom); if (h) { h.casa = ["palacio", dx(o.x, "palacio"), Math.round(o.y - L.palacio.y), 0, 0, 2, o.mudados.includes(nom) ? 1 : 0]; n++; } } // plano 2: su piso (2 = es un piso; el último 1 = se mudó de donde hoy está la plaza)
     return n; }
   window.PlanetaMotor = { fijarCasas, spriteEmperador, PIEZAS_EMP, equipoEmp, nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };
   window.PlanetaMotor.RAMAS_IMPERIO = RAMAS_IMPERIO; window.PlanetaMotor.ramaImperial = ramaImperial; window.PlanetaMotor.spritePerro = spritePerro; window.PlanetaMotor.OFICIOS_IDS = [...Object.keys(OFICIOS), ...Object.keys(TRABAJO)]; // 🏛️ Funcionarios del Imperio y 🗂️ familias (la prueba mira que cada oficio tenga la suya)
