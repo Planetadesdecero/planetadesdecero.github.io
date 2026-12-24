@@ -827,7 +827,7 @@
 
   // ── la ventana: transición de fuera a dentro, el cuarto, la nota y los botones ──
   const CSS = `
-    .pi-fondo { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; background: radial-gradient(120% 80% at 50% 30%, #1d1340 0, #0b0720 55%, #05030f 100%); color: #fff; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; clip-path: circle(150% at var(--ox, 50%) var(--oy, 50%)); animation: pi-abre .5s cubic-bezier(.3, .7, .2, 1); }
+    .pi-fondo { position: fixed; inset: 0; z-index: 1200; display: flex; justify-content: center; background: radial-gradient(120% 80% at 50% 30%, #1d1340 0, #0b0720 55%, #05030f 100%); color: #fff; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Ubuntu, sans-serif; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; clip-path: circle(150% at var(--ox, 50%) var(--oy, 50%)); animation: pi-abre .5s cubic-bezier(.3, .7, .2, 1); }
     .pi-fondo.cierra { animation: pi-cierra .3s ease-in forwards; }
     @keyframes pi-abre { from { clip-path: circle(0 at var(--ox, 50%) var(--oy, 50%)); } to { clip-path: circle(150% at var(--ox, 50%) var(--oy, 50%)); } }
     @keyframes pi-cierra { to { clip-path: circle(0 at var(--ox, 50%) var(--oy, 50%)); } }
