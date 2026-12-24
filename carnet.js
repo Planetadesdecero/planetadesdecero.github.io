@@ -310,7 +310,7 @@
     const P = papelDe(p), cv = carnet(p), url = cv.toDataURL("image/png");
     const f = ventana(`<h2>${esc(p.nombre)} vive aquí</h2>
       <p class="cn-papel"><b>${esc(P.papel)}</b>${P.teclado ? "<br><span>Lo eligió su teclado ⌨️</span>" : ""}</p>
-      <div class="cn-acc"><button class="px oro ancho" data-a="mapa">🗺️ Ver dónde está ahora</button></div>
+      <div class="cn-acc"><button class="px oro" data-a="mapa">🗺️ Dónde está ahora</button><button class="px liso" data-a="casa">🚪 Entrar en su casa</button></div>
       <img class="cn-img" alt="Tarjeta de ${esc(p.nombre)}" src="${url}">
       <div class="cn-acc"><button class="px oro" data-a="compartir">📤 Compartir</button><button class="px liso" data-a="bajar">⬇️ Descargar</button></div>
       <p class="cn-nota" data-nota>Súbela a tus historias y menciona a @planetadesdecero 🪐<br>Truco: pon el sticker de enlace justo encima de la dirección.</p>
@@ -323,6 +323,7 @@
     const nota = f.querySelector("[data-nota]"), avisa = (t) => { if (nota) nota.textContent = t; };
     f.addEventListener("click", (e) => {
       const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+      if (a === "casa") { const r = e.target.closest("[data-a]").getBoundingClientRect(); if (!window.PlanetaVista?.entrar) return avisa("El planeta aún se está cargando. Prueba en un momento."); cerrarAhora?.(); window.PlanetaVista.entrar({ persona: p }, r); return; } // 🚪 su casa por dentro (js/planeta-interior.js)
       if (a === "mapa") { // sin recargar: la cámara se va con esa persona
         if (window.PlanetaVista?.seguirA?.(p.nombre)) return cerrarAhora?.();
         f.remove(); location.hash = "#?seguir=" + encodeURIComponent(p.nombre); location.reload(); return;

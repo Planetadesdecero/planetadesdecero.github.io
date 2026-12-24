@@ -6259,6 +6259,7 @@
       escena: () => escenaInv(), escenasInvasion: ESCENAS_INV, eventoVivo: (o) => { if (o && typeof o === "object") estado.evento_vivo = { ...(estado.evento_vivo || {}), ...o }; return estado.evento_vivo || null; }, // 🎬 la invasión por escenas: cuál toca y lo que elige el chat
       // Para los vídeos: el mundo en el instante t, avanzando siempre igual desde 0 (misma semilla → mismo resultado).
       focoInv, sinRotuloMomento(v = true) { MOM_FUERA = Boolean(v); }, momentosInvasion: () => (invasion()?.fase === "batalla" ? momentosInv() : []), apoyo: () => APOYO, tactica: () => HUESTE_, // ⚔️ la táctica de la batalla: adónde mirar, los momentos de la noche y los trastos de los vecinos
+      retrato: (p, dir = 1, paso = 0, duerme = false) => ({ cv: duerme ? dormido(p, dir) : postura(p, paso, dir), ax: 4 + PAD_X, ay: 12 + PAD_Y, k: p.escala || 1 }), nivel: () => NIVEL_PUEBLO, // 🚪 para entrar en las casas (js/planeta-interior.js): el dibujo de un vecino tal como va por la calle, y la época
       irA(t) { while (reloj < t - 1e-6) paso(Math.min(1 / 30, t - reloj)); },
     };
   }

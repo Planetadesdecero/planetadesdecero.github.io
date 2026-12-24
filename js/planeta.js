@@ -4,6 +4,8 @@
 // Datos: GET /api/planeta (día, población = seguidores, apuntados, nombre del planeta).
 (() => {
   const esc = App.esc;
+  // 🚪 Entrar en las casas: el archivo de los interiores (js/planeta-interior.js) solo se descarga la primera vez que alguien pulsa «Entrar»
+  const INTERIOR = (document.currentScript?.src || "js/planeta.js").replace(/\/v\/[\w-]+\//, "/").replace(/planeta\.js(\?.*)?$/, "planeta-interior.js");
   let motor = null, raf = 0, ultimo = 0, cam = null, datos = null, fijado = null, seguir = null;
 
   // Zona secreta: solo la pide la web pública (window.PLANETA_SECRETO = { lugar, hasta }). Hasta esa hora ese lugar no sale
@@ -151,6 +153,14 @@
       ficha.innerHTML = `<b>${esc(c.titulo)}</b>${c.linea ? `<span>${esc(c.linea)}</span>` : ""}${c.texto ? `<small>${esc(c.texto)}</small>` : ""}`; ficha.hidden = false;
       ficha.style.left = `${Math.min(cv.getBoundingClientRect().width - ficha.offsetWidth - 8, Math.max(8, mx / dpr - ficha.offsetWidth / 2))}px`; ficha.style.top = `${Math.max(techoF(), my / dpr - ficha.offsetHeight - 8)}px`; };
 
+    // 🚪 «Entrar»: al tocar una casa, a un vecino, el palacio, el tesoro o a los perros sale este botón junto a su ficha
+    const btEntrar = document.createElement("button"); btEntrar.type = "button"; btEntrar.className = "pl-entrar"; btEntrar.hidden = true; ficha.after(btEntrar);
+    const queEntrar = () => (fijado ? (fijado.id === "emperador" ? [{ persona: fijado }, "🚪 Entrar en el palacio"] : fijado.apuntado ? [{ persona: fijado }, "🚪 Entrar en su casa"] : null) : cosaF && /^(🏠|⛺|🏢|🏰|💰|🐕|🏗️ Pisos)/u.test(cosaF.titulo) ? [{ cosa: cosaF }, /^(🏰|💰|🐕)/u.test(cosaF.titulo) ? "🚪 Entrar en el palacio" : "🚪 Entrar"] : null);
+    const ponEntrar = () => { const q = !ficha.hidden && !btEntrar.dataset.carga && queEntrar(); if (btEntrar.dataset.carga) return; if (!q) { btEntrar.hidden = true; return; } if (btEntrar.textContent !== q[1]) btEntrar.textContent = q[1]; btEntrar.hidden = false;
+      const arriba = ficha.offsetTop - btEntrar.offsetHeight - 6; btEntrar.style.left = `${ficha.offsetLeft}px`; btEntrar.style.top = `${arriba >= techoF() ? arriba : ficha.offsetTop + ficha.offsetHeight + 6}px`; };
+    const entrar = (que, origen) => { const abre = () => window.PlanetaInterior.abrir({ motor, datos, ...que, origen: origen || btEntrar.getBoundingClientRect() }); if (window.PlanetaInterior) return abre();
+      btEntrar.dataset.carga = "1"; btEntrar.textContent = "Abriendo la puerta…"; const s = document.createElement("script"); s.src = INTERIOR; s.onload = () => { delete btEntrar.dataset.carga; abre(); }; s.onerror = () => { s.remove(); btEntrar.textContent = "No se ha podido entrar. Toca otra vez"; setTimeout(() => { delete btEntrar.dataset.carga; }, 2500); }; document.head.appendChild(s); };
+    btEntrar.addEventListener("click", () => { const q = queEntrar(); if (q && !btEntrar.dataset.carga) entrar(q[0]); });
     // arrastrar, pellizcar y rueda
     const punteros = new Map(); let arr = null, pellizco = null, movido = 0, raton = null;
     cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); punteros.set(e.pointerId, [e.clientX, e.clientY]); movido = 0; seguir = null;
@@ -325,8 +335,9 @@
     let toque = 0; for (const e of ["pointerdown", "pointermove", "wheel", "touchmove"]) cv.addEventListener(e, () => { toque = performance.now(); }, { passive: true });
     cv.addEventListener("pointerdown", () => { if (epoca && !epoca.m) epoca = null; });
     // Para la web pública (planeta-web/carnet.js): el motor que ya está en marcha y «llévame con esta persona» sin recargar.
-    window.PlanetaVista = { motor, seguirA(nombre) { const p = motor.gente.find((x) => x.nombre === nombre); if (!p) return false; seguir = fijado = p; epoca = null; zObjetivo = null; cam.z = Math.max(cam.z, 8); limitar(); return true; } };
+    window.PlanetaVista = { motor, entrar(que, origen) { if (motor) entrar(que, origen); }, seguirA(nombre) { const p = motor.gente.find((x) => x.nombre === nombre); if (!p) return false; seguir = fijado = p; epoca = null; zObjetivo = null; cam.z = Math.max(cam.z, 8); limitar(); return true; } };
     const bucle = (ahora) => {
+      if (window.PlanetaInterior?.abierto) { if (ahora - ultimo >= 100) { ultimo = ahora; motor.paso(0.1); } raf = requestAnimationFrame(bucle); return; } // 🚪 dentro de una casa: el planeta sigue su vida, pero no se pinta
       if (ahora - ultimo < 30 && ahora - toque > 700 && zObjetivo == null) { raf = requestAnimationFrame(bucle); return; }
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
       motor.paso(dt); zoomSuave(dt);
@@ -336,6 +347,7 @@
       if (SEC) niebla(g, cv.width, cv.height, ahora / 1000);
       let p = fijado || (raton && motor.quien(raton[0], raton[1])); if (p && enSecreto(p.x, p.y)) p = null;
       if (p && p._sx != null) mostrarFicha(p, p._sx, p._sy); else if (cosaF && !fijado) mostrarCosa(); else ficha.hidden = true;
+      ponEntrar();
       cv.style.cursor = raton && motor.quien(raton[0], raton[1]) ? "pointer" : "grab";
       if ((mini_t += dt) > 0.15) { mini_t = 0; pintarMini(); }
       if (!mapa.hidden && (mapa_t += dt) > 0.1) { mapa_t = 0; pintarMapa(); }

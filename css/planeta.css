@@ -64,3 +64,7 @@
 .pl-ficha .pl-arroba { color: #ffe08a; font-weight: 650; }
 .pl-ficha span { overflow-wrap: anywhere; } .pl-ficha .pl-teclado { color: #8af0ff; font-weight: 650; } /* ⌨️ el papel entero, sin cortarse, y de dónde salió */
 .pl-soc .pl-fila .pl-arroba { color: #ffe08a; }
+/* 🚪 «Entrar» en una casa: el botón que sale junto a la ficha (js/planeta.js); el interior trae sus propios estilos (js/planeta-interior.js) */
+.pl-entrar { position: absolute; z-index: 3; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid #2a1c00; background: linear-gradient(180deg, #ffd23f, #f0a81e); color: #241500; font: inherit; font-size: 15px; font-weight: 800; white-space: nowrap; cursor: pointer; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 rgba(120, 60, 0, .35), 0 3px 0 rgba(0, 0, 0, .6); -webkit-tap-highlight-color: transparent; }
+.pl-entrar:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 1px 0 rgba(0, 0, 0, .6); }
+.pl-entrar[hidden] { display: none; }
