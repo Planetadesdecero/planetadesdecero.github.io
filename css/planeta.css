@@ -62,4 +62,5 @@
   .pl-mini { right: 8px; bottom: 52px; width: 120px; height: 57px; }
 }
 .pl-ficha .pl-arroba { color: #ffe08a; font-weight: 650; }
+.pl-ficha span { overflow-wrap: anywhere; } .pl-ficha .pl-teclado { color: #8af0ff; font-weight: 650; } /* ⌨️ el papel entero, sin cortarse, y de dónde salió */
 .pl-soc .pl-fila .pl-arroba { color: #ffe08a; }

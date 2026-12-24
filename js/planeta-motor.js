@@ -1932,6 +1932,229 @@
     dia: ["Qué calor hace hoy", "Dicen que hay naves en el puerto", "¿Día o noche? Yo, día", "Este sol no se pone nunca", "Necesitamos más agua"],
     noche: ["¿Día o noche? Yo, noche", "Esas setas brillan más hoy", "¿Has oído al bosque?", "Mira cuántas estrellas", "Aquí nunca amanece"],
   };
+  // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+  // ⌨️ PAPELES QUE SE VEN (24-12-2026). «Me apunto, quiero ser» + lo que complete el teclado = su papel («Responsable de la nevera»,
+  // «Feliz con mi mamá»…). Aquí se mira qué palabras lleva el papel y se le da algo que se reconoce de un vistazo: un sombrero, algo
+  // en la mano, un detalle en la ropa y hasta dos cosas a su lado (una nevera, un globo, un trofeo). Si ninguna palabra encaja, lleva
+  // un cartelito y dice su papel en voz alta. Todo se pinta UNA vez (sombrero y mano, dentro de su propio dibujo; lo de al lado, en un
+  // dibujo por objeto que comparten todos): por fotograma solo se copia. El papel viene de un comentario: aquí es siempre texto.
+  // Piezas que van en el propio dibujo de la persona (miran a la derecha; quien mira a la izquierda las recibe en espejo).
+  // Cabeza: filas 0–5, columnas 0–7. Cuerpo: filas 6–9. La mano de delante queda en la columna 8.
+  const PAPEL_PIEZA = {
+    // — sombreros —
+    corona: (R) => { R(-1, 6, 2, 6, "#8a2be2"); R(-1, 11, 2, 1, "#ffd23f"); R(1, -1, 6, 2, "#ffd23f"); R(1, -3, 1, 2, "#ffd23f"); R(3, -3, 2, 2, "#ffd23f"); R(6, -3, 1, 2, "#ffd23f"); R(3, -1, 2, 1, "#e0304a"); R(1, 0, 1, 1, "#5fd0ff"); R(6, 0, 1, 1, "#5fd0ff"); R(3, -4, 2, 1, "#fff6c0"); },
+    gorrodormir: (R) => { R(1, -1, 6, 2, "#5a7fd8"); R(0, 0, 8, 1, "#ffffff"); R(0, -3, 5, 2, "#5a7fd8"); R(-2, -2, 3, 2, "#5a7fd8"); R(-3, 0, 2, 2, "#ffffff"); R(2, -2, 1, 1, "#ffe14a"); R(5, -1, 1, 1, "#ffe14a"); },
+    birrete: (R) => { R(2, -1, 4, 1, "#2a2a3a"); R(-1, -2, 10, 1, "#1a1a22"); R(1, -3, 6, 1, "#1a1a22"); R(8, -2, 1, 4, "#ffd23f"); R(3, -3, 2, 1, "#ffd23f"); },
+    copa: (R) => { R(-1, 0, 10, 1, "#1a1a22"); R(1, -5, 6, 5, "#22222c"); R(1, -2, 6, 1, "#2f9f4f"); R(2, -5, 1, 3, "#3a3a4a"); },
+    cono: (R) => { R(1, -1, 6, 2, "#ff5fa8"); R(2, -3, 4, 2, "#5fd0ff"); R(3, -5, 2, 2, "#ffd23f"); R(3, -7, 2, 2, "#ffffff"); R(2, -1, 1, 1, "#ffffff"); R(5, -2, 1, 1, "#ffffff"); },
+    aureola: (R) => { R(0, -3, 8, 1, "#ffd23f"); R(1, -4, 6, 1, "#ffe98a"); R(2, -3, 4, 1, "#fff8d0"); },
+    nuberayo: (R) => { R(0, -7, 8, 3, "#6a7088"); R(1, -8, 5, 1, "#7a8098"); R(-1, -6, 10, 2, "#5a6078"); R(4, -4, 1, 1, "#ffe14a"); R(3, -3, 2, 1, "#ffe14a"); R(3, -2, 1, 1, "#ffe14a"); },
+    nubelluvia: (R) => { R(0, -7, 8, 3, "#aab2c8"); R(1, -8, 5, 1, "#c8d0e0"); R(-1, -6, 10, 2, "#98a0b8"); R(1, -3, 1, 2, "#5fb0ff"); R(4, -4, 1, 2, "#5fb0ff"); R(6, -2, 1, 2, "#5fb0ff"); },
+    gafas: (R) => { R(-1, 0, 10, 1, "#e8c860"); R(1, -2, 6, 2, "#d9b24a"); R(1, -1, 6, 1, "#2f9fd0"); R(1, 3, 6, 1, "#16121f"); R(2, 3, 1, 1, "#5a6a9a"); R(5, 3, 1, 1, "#5a6a9a"); },
+    lana: (R) => { R(1, -1, 6, 2, "#d2304a"); R(0, 0, 8, 1, "#ffffff"); R(2, -2, 4, 1, "#d2304a"); R(3, -4, 2, 2, "#ffffff"); R(2, -1, 1, 1, "#ffffff"); R(5, -1, 1, 1, "#ffffff"); R(1, 6, 6, 1, "#d2304a"); R(6, 7, 1, 3, "#d2304a"); R(6, 9, 1, 1, "#ffffff"); },
+    chef: (R) => { R(1, -1, 6, 2, "#ffffff"); R(0, -4, 8, 3, "#ffffff"); R(1, -5, 6, 1, "#ffffff"); R(2, -3, 1, 2, "#d8dcea"); R(5, -3, 1, 2, "#d8dcea"); R(2, 6, 4, 4, "#ffffff"); },
+    embudo: (R) => { R(-1, 0, 10, 1, "#aab2c8"); R(0, -1, 8, 1, "#c8d0e0"); R(1, -2, 6, 1, "#aab2c8"); R(2, -3, 4, 1, "#aab2c8"); R(3, -7, 2, 4, "#aab2c8"); R(3, -7, 1, 4, "#e0e6f4"); },
+    cascobombero: (R) => { R(1, -2, 6, 3, "#d2304a"); R(-1, 0, 9, 1, "#b01f35"); R(2, -3, 4, 1, "#d2304a"); R(3, -2, 2, 2, "#ffd23f"); R(-2, 1, 2, 1, "#b01f35"); },
+    cofia: (R) => { R(1, -2, 6, 3, "#ffffff"); R(3, -2, 2, 3, "#e0304a"); R(2, -1, 4, 1, "#e0304a"); R(2, 6, 4, 4, "#ffffff"); R(3, 7, 1, 1, "#5fd0ff"); },
+    cascos: (R) => { R(1, -1, 6, 1, "#2a2a3a"); R(0, 0, 1, 3, "#2a2a3a"); R(7, 0, 1, 3, "#2a2a3a"); R(-1, 2, 2, 3, "#3fe8ff"); R(7, 2, 2, 3, "#3fe8ff"); R(6, 5, 2, 1, "#2a2a3a"); },
+    flor: (R) => { R(5, -2, 3, 3, "#ff6fa8"); R(6, -1, 1, 1, "#ffd23f"); R(4, -1, 1, 1, "#ff6fa8"); R(6, -3, 1, 1, "#ff6fa8"); },
+    bombilla: (R) => { R(2, -7, 4, 1, "#fff6b0"); R(1, -6, 6, 3, "#ffe14a"); R(2, -6, 1, 2, "#ffffff"); R(2, -3, 4, 1, "#ffe14a"); R(3, -2, 2, 1, "#9aa4b8"); R(-1, -7, 1, 1, "#ffe14a"); R(8, -7, 1, 1, "#ffe14a"); R(-2, -5, 1, 1, "#ffe14a"); R(9, -5, 1, 1, "#ffe14a"); },
+    duda: (R) => { R(2, -8, 4, 1, "#5fd0ff"); R(1, -7, 2, 1, "#5fd0ff"); R(5, -7, 2, 2, "#5fd0ff"); R(4, -5, 2, 1, "#5fd0ff"); R(3, -4, 2, 1, "#5fd0ff"); R(3, -2, 2, 1, "#5fd0ff"); },
+    cinta: (R) => { R(0, 1, 8, 1, "#e0304a"); R(-1, 2, 1, 2, "#e0304a"); R(3, 1, 2, 1, "#ffffff"); R(1, 6, 6, 3, "#ffffff"); R(3, 7, 2, 1, "#e0304a"); },
+    // — en la ropa —
+    corbata: (R) => { R(2, 6, 4, 1, "#ffffff"); R(3, 6, 2, 1, "#c42a3f"); R(4, 7, 1, 2, "#c42a3f"); R(1, 7, 1, 3, "#2a3050"); R(6, 7, 1, 3, "#2a3050"); },
+    pegatina: (R) => { R(2, 7, 4, 1, "#e0304a"); R(2, 8, 4, 2, "#ffffff"); R(3, 8, 2, 1, "#3a2f60"); },
+    // — en la mano —
+    telefono: (R) => { R(8, 4, 2, 5, "#22222c"); R(8, 5, 2, 3, "#7af0ff"); R(8, 5, 1, 1, "#ffffff"); },
+    cafe: (R) => { R(8, 7, 2, 3, "#ffffff"); R(10, 8, 1, 1, "#ffffff"); R(8, 7, 2, 1, "#6a3a1a"); R(8, 5, 1, 1, "#e8e8f0"); R(9, 4, 1, 1, "#e8e8f0"); },
+    pizza: (R) => { R(8, 5, 3, 1, "#d99a4a"); R(8, 6, 3, 1, "#ffd23f"); R(8, 7, 2, 1, "#ffc23f"); R(8, 8, 2, 1, "#ffd23f"); R(8, 9, 1, 1, "#ffc23f"); R(9, 6, 1, 1, "#c42a3f"); R(8, 8, 1, 1, "#c42a3f"); },
+    hamburguesa: (R) => { R(8, 5, 3, 1, "#d99a4a"); R(8, 4, 2, 1, "#e8b05a"); R(8, 6, 3, 1, "#4fae4f"); R(8, 7, 3, 1, "#6a3a1a"); R(8, 8, 3, 1, "#ffd23f"); R(8, 9, 3, 1, "#d99a4a"); },
+    taco: (R) => { R(8, 7, 3, 2, "#e8c24a"); R(8, 9, 2, 1, "#e8c24a"); R(8, 6, 3, 1, "#4fae4f"); R(9, 6, 1, 1, "#e0304a"); R(8, 5, 1, 1, "#6a3a1a"); R(10, 5, 1, 1, "#ffd23f"); },
+    papas: (R) => { R(8, 7, 3, 3, "#e0304a"); R(9, 8, 1, 1, "#ffd23f"); R(8, 4, 1, 3, "#ffd23f"); R(9, 3, 1, 4, "#ffe98a"); R(10, 5, 1, 2, "#ffd23f"); },
+    pan: (R) => { R(8, 7, 1, 3, "#d99a4a"); R(9, 5, 1, 4, "#d99a4a"); R(10, 3, 1, 4, "#d99a4a"); R(9, 6, 1, 1, "#f0c888"); R(10, 4, 1, 1, "#f0c888"); },
+    pollo: (R) => { R(8, 3, 3, 4, "#b86a2a"); R(9, 2, 1, 1, "#b86a2a"); R(8, 4, 1, 2, "#d98a4a"); R(9, 7, 1, 2, "#ffffff"); R(8, 9, 3, 1, "#ffffff"); },
+    helado: (R) => { R(8, 3, 2, 2, "#ff9fc0"); R(8, 5, 3, 2, "#fff6e0"); R(8, 2, 1, 1, "#e0304a"); R(8, 7, 2, 2, "#d99a4a"); R(8, 9, 1, 1, "#b87a34"); },
+    fruta: (R) => { R(8, 6, 3, 3, "#e0304a"); R(8, 6, 1, 1, "#ff8a9a"); R(9, 5, 1, 1, "#6a4528"); R(10, 4, 1, 1, "#4fae4f"); },
+    chocolate: (R) => { R(8, 4, 3, 3, "#5a3018"); R(9, 4, 1, 3, "#7a4828"); R(8, 5, 3, 1, "#7a4828"); R(8, 7, 3, 3, "#d0d4e0"); R(8, 8, 3, 1, "#e0304a"); },
+    huevo: (R) => { R(8, 8, 3, 1, "#2a2a3a"); R(6, 9, 2, 1, "#6a4528"); R(8, 7, 3, 1, "#ffffff"); R(9, 7, 1, 1, "#ffb81f"); },
+    cubiertos: (R) => { R(8, 3, 1, 7, "#c8ccd8"); R(7, 1, 1, 3, "#c8ccd8"); R(9, 1, 1, 3, "#c8ccd8"); R(8, 1, 1, 1, "#c8ccd8"); R(-1, 3, 1, 7, "#c8ccd8"); R(-2, 1, 2, 3, "#e0e4f0"); R(2, 6, 4, 3, "#ffffff"); R(2, 6, 4, 1, "#e0304a"); },
+    jarra: (R) => { R(8, 6, 2, 4, "#f0b030"); R(8, 5, 2, 1, "#ffffff"); R(9, 4, 1, 1, "#ffffff"); R(10, 7, 1, 2, "#e8e8f0"); R(8, 7, 1, 2, "#ffd870"); },
+    botella: (R) => { R(8, 5, 2, 5, "#7ad0ff"); R(8, 4, 2, 1, "#bfeaff"); R(8, 3, 2, 1, "#2f6fe0"); R(8, 7, 2, 1, "#ffffff"); },
+    cuchara: (R) => { R(8, 2, 2, 3, "#c08a54"); R(8, 5, 1, 5, "#c08a54"); R(8, 2, 1, 1, "#e0b070"); },
+    maletin: (R) => { R(8, 8, 3, 3, "#6a4528"); R(8, 8, 3, 1, "#8a5a34"); R(9, 7, 1, 1, "#3a2414"); R(9, 9, 1, 1, "#ffd23f"); },
+    tabla: (R) => { R(7, 4, 4, 6, "#c08a54"); R(8, 5, 3, 4, "#ffffff"); R(8, 4, 2, 1, "#9aa4b8"); R(8, 6, 2, 1, "#3a2f60"); R(8, 8, 2, 1, "#3ddc91"); },
+    libro: (R) => { R(8, 5, 3, 4, "#2f6fe0"); R(8, 5, 1, 4, "#1f4fa0"); R(9, 6, 2, 1, "#ffd23f"); R(9, 8, 2, 1, "#ffffff"); },
+    lapiz: (R) => { R(8, 0, 2, 8, "#ffd23f"); R(8, -1, 2, 1, "#ff9fb0"); R(8, 0, 2, 1, "#c8ccd8"); R(8, 8, 2, 1, "#f0c888"); R(8, 9, 1, 1, "#22222c"); R(8, 1, 1, 7, "#ffe98a"); },
+    rosa: (R) => { R(8, 3, 3, 3, "#e0304a"); R(9, 4, 1, 1, "#ff8a9a"); R(9, 6, 1, 4, "#3f9f4f"); R(10, 7, 1, 1, "#3f9f4f"); },
+    micro: (R) => { R(8, 3, 2, 3, "#9aa4b8"); R(8, 3, 1, 1, "#e0e6f4"); R(8, 6, 1, 3, "#22222c"); R(9, 5, 1, 1, "#6a7288"); },
+    pesa: (R) => { R(8, 6, 1, 3, "#3a3a4a"); R(10, 6, 1, 3, "#3a3a4a"); R(9, 7, 1, 1, "#c8ccd8"); R(8, 6, 1, 1, "#6a6a7a"); R(10, 6, 1, 1, "#6a6a7a"); },
+    espejo: (R) => { R(8, 2, 3, 4, "#d4af37"); R(8, 3, 2, 2, "#bfeaff"); R(8, 3, 1, 1, "#ffffff"); R(9, 6, 1, 4, "#d4af37"); },
+    mando: (R) => { R(7, 7, 4, 2, "#3a3a4a"); R(7, 9, 1, 1, "#3a3a4a"); R(10, 9, 1, 1, "#3a3a4a"); R(8, 7, 1, 1, "#e0304a"); R(10, 7, 1, 1, "#5fd0ff"); },
+    bolsas: (R) => { R(8, 7, 3, 4, "#ff6fa8"); R(8, 6, 1, 1, "#c84a80"); R(10, 6, 1, 1, "#c84a80"); R(9, 8, 1, 1, "#ffffff"); R(-3, 7, 3, 4, "#5fd0ff"); R(-3, 6, 1, 1, "#2f8fb0"); R(-1, 6, 1, 1, "#2f8fb0"); R(-2, 9, 1, 1, "#ffd23f"); },
+    camara: (R) => { R(7, 5, 4, 3, "#3a3a4a"); R(8, 4, 2, 1, "#3a3a4a"); R(8, 5, 2, 2, "#bfeaff"); R(8, 5, 1, 1, "#ffffff"); R(10, 3, 1, 1, "#ffe14a"); },
+    llave: (R) => { R(8, 1, 3, 3, "#ffd23f"); R(9, 2, 1, 1, "#8a6a10"); R(9, 4, 1, 6, "#ffd23f"); R(10, 7, 1, 1, "#ffd23f"); R(10, 9, 1, 1, "#ffd23f"); },
+    megafono: (R) => { R(7, 6, 1, 2, "#e0304a"); R(8, 5, 1, 4, "#e0304a"); R(9, 4, 1, 6, "#e0304a"); R(10, 3, 1, 8, "#ffffff"); R(8, 9, 1, 1, "#3a3a4a"); },
+    salvavidas: (R) => { R(8, 5, 3, 4, "#ffffff"); R(7, 6, 1, 2, "#ffffff"); R(9, 6, 1, 2, "#16121f"); R(8, 5, 1, 1, "#e0304a"); R(10, 5, 1, 1, "#e0304a"); R(8, 8, 1, 1, "#e0304a"); R(10, 8, 1, 1, "#e0304a"); },
+    paraguas: (R) => { R(8, -2, 1, 11, "#6a4528"); R(2, -5, 9, 1, "#2f6fe0"); R(0, -4, 11, 2, "#2f6fe0"); R(3, -5, 2, 1, "#ffd23f"); R(1, -4, 3, 2, "#ffd23f"); R(7, -5, 2, 1, "#ffd23f"); R(7, -4, 3, 2, "#ffd23f"); R(8, -6, 1, 1, "#6a4528"); },
+    varita: (R) => { R(8, 4, 1, 6, "#c8c8d8"); R(7, 2, 3, 1, "#ffe14a"); R(8, 1, 1, 3, "#ffe14a"); R(8, 2, 1, 1, "#ffffff"); R(10, 0, 1, 1, "#ffe14a"); R(6, 0, 1, 1, "#ffe14a"); },
+    ramo: (R) => { R(8, 3, 1, 2, "#ff6fa8"); R(9, 2, 2, 2, "#ffd23f"); R(10, 4, 1, 2, "#c06bff"); R(9, 4, 1, 1, "#ffffff"); R(8, 5, 2, 1, "#3f9f4f"); R(8, 6, 3, 2, "#f4ecd8"); R(8, 8, 2, 2, "#f4ecd8"); R(8, 7, 3, 1, "#e0304a"); },
+    avionpapel: (R) => { R(8, 5, 3, 1, "#ffffff"); R(7, 6, 3, 1, "#d8dcea"); R(9, 4, 2, 1, "#ffffff"); R(10, 3, 1, 1, "#ffffff"); R(8, 7, 1, 1, "#aab2c8"); },
+    almohada: (R) => { R(8, 5, 3, 5, "#ffffff"); R(8, 5, 1, 5, "#e0e6f4"); R(9, 6, 1, 1, "#9fd0ff"); R(10, 8, 1, 1, "#9fd0ff"); },
+    botiquin: (R) => { R(8, 7, 3, 4, "#ffffff"); R(9, 6, 1, 1, "#9aa4b8"); R(9, 8, 1, 2, "#e0304a"); R(8, 8, 3, 1, "#e0304a"); },
+    cartel: (R) => { R(8, 1, 1, 9, "#8a5a2b"); R(5, -7, 6, 7, "#f4ecd8"); R(5, -7, 6, 1, "#c08a54"); R(5, -1, 6, 1, "#c08a54"); R(6, -5, 4, 1, "#3a2f60"); R(6, -3, 3, 1, "#3a2f60"); R(9, -3, 1, 1, "#e0304a"); },
+  };
+  // Lo que va a su lado: [ancho, alto, a qué altura flota (0 = en el suelo), cómo se pinta]. Con contorno y sombreado, como todo lo demás.
+  const PAPEL_LADO = {
+    nevera: [6, 12, 0, (R) => { R(0, 0, 6, 11, "#e8eef4"); R(0, 0, 1, 11, "#ffffff"); R(0, 4, 6, 1, "#8a94a8"); R(4, 1, 1, 2, "#6a7288"); R(4, 6, 1, 3, "#6a7288"); R(1, 1, 1, 1, "#e0304a"); R(2, 2, 1, 1, "#ffd23f"); R(1, 6, 2, 2, "#fff6b0"); R(1, 9, 1, 1, "#3ddc91"); R(0, 11, 1, 1, "#3a3a4a"); R(5, 11, 1, 1, "#3a3a4a"); }],
+    casita: [8, 9, 0, (R) => { R(5, 0, 2, 2, "#8a5a2b"); R(2, 0, 4, 1, "#d2304a"); R(1, 1, 6, 1, "#d2304a"); R(0, 2, 8, 2, "#b01f35"); R(0, 2, 8, 1, "#e0485a"); R(1, 4, 6, 5, "#f0dcb0"); R(1, 4, 6, 1, "#d8c090"); R(2, 6, 2, 3, "#6a4528"); R(3, 7, 1, 1, "#ffd23f"); R(5, 5, 2, 2, "#7ad0ff"); R(5, 5, 1, 1, "#ffffff"); }],
+    mama: [7, 12, 0, (R) => { R(3, 6, 1, 6, "#8a5a2b"); R(1, 0, 2, 1, "#e0304a"); R(4, 0, 2, 1, "#e0304a"); R(0, 1, 7, 3, "#e0304a"); R(1, 4, 5, 1, "#e0304a"); R(2, 5, 3, 1, "#e0304a"); R(3, 6, 1, 1, "#e0304a"); R(1, 1, 1, 1, "#ff8a9a"); R(0, 2, 7, 1, "#ffffff"); R(1, 2, 1, 1, "#3a2f60"); R(3, 2, 1, 1, "#3a2f60"); R(5, 2, 1, 1, "#3a2f60"); }],
+    papa: [7, 12, 0, (R) => { R(3, 7, 1, 5, "#8a5a2b"); R(0, 0, 7, 7, "#d4af37"); R(1, 1, 5, 5, "#9fd0ff"); R(2, 1, 3, 1, "#3a2414"); R(2, 2, 3, 3, "#e0b48c"); R(2, 2, 1, 1, "#16121f"); R(4, 2, 1, 1, "#16121f"); R(1, 4, 5, 1, "#3a2414"); R(2, 5, 3, 1, "#2f6fe0"); R(3, 5, 1, 1, "#e0304a"); }],
+    familia: [9, 12, 0, (R) => { R(4, 7, 1, 5, "#8a5a2b"); R(0, 0, 9, 7, "#c08a54"); R(1, 1, 7, 5, "#bfeaff"); R(1, 2, 2, 2, "#e0b48c"); R(1, 1, 2, 1, "#6a4528"); R(1, 4, 2, 2, "#e0304a"); R(4, 3, 1, 1, "#f0c8a0"); R(4, 4, 1, 2, "#ffd23f"); R(6, 2, 2, 2, "#c8946c"); R(6, 1, 2, 1, "#22222c"); R(6, 4, 2, 2, "#3ddc91"); }],
+    osito: [6, 7, 0, (R) => { R(0, 0, 2, 2, "#b87a3a"); R(4, 0, 2, 2, "#b87a3a"); R(1, 1, 4, 3, "#b87a3a"); R(2, 2, 2, 2, "#f0d0a0"); R(1, 1, 1, 1, "#16121f"); R(4, 1, 1, 1, "#16121f"); R(1, 4, 4, 3, "#b87a3a"); R(2, 5, 2, 2, "#f0d0a0"); R(0, 4, 1, 2, "#b87a3a"); R(5, 4, 1, 2, "#b87a3a"); R(2, 4, 2, 1, "#e0304a"); }],
+    perro: [8, 6, 0, (R) => { R(0, 1, 1, 2, "#c8873a"); R(1, 2, 5, 3, "#c8873a"); R(5, 0, 3, 3, "#d89a4a"); R(5, 0, 1, 2, "#6a4520"); R(6, 1, 1, 1, "#16121f"); R(7, 2, 1, 1, "#16121f"); R(1, 5, 1, 1, "#a86a2a"); R(2, 5, 1, 1, "#c8873a"); R(4, 5, 1, 1, "#a86a2a"); R(5, 5, 1, 1, "#c8873a"); R(5, 3, 2, 1, "#e0304a"); R(2, 2, 2, 1, "#f0d0a0"); }],
+    gato: [7, 7, 0, (R) => { R(0, 0, 1, 4, "#8a8a9a"); R(1, 3, 5, 3, "#8a8a9a"); R(4, 1, 3, 3, "#9a9aaa"); R(4, 0, 1, 1, "#8a8a9a"); R(6, 0, 1, 1, "#8a8a9a"); R(5, 2, 1, 1, "#3ddc91"); R(6, 3, 1, 1, "#ff9fb0"); R(1, 6, 1, 1, "#7a7a8a"); R(2, 6, 1, 1, "#8a8a9a"); R(4, 6, 1, 1, "#7a7a8a"); R(5, 6, 1, 1, "#8a8a9a"); R(2, 3, 1, 3, "#5a5a6a"); R(0, 0, 1, 1, "#ffffff"); }],
+    balon: [4, 4, 0, (R) => { R(1, 0, 2, 1, "#ffffff"); R(0, 1, 4, 2, "#ffffff"); R(1, 3, 2, 1, "#e0e6f4"); R(1, 1, 1, 1, "#22222c"); R(3, 2, 1, 1, "#22222c"); R(2, 3, 1, 1, "#22222c"); }],
+    notas: [7, 7, 8, (R) => { R(1, 0, 5, 1, "!#c06bff"); R(1, 1, 1, 4, "!#c06bff"); R(5, 1, 1, 3, "!#c06bff"); R(0, 4, 2, 2, "!#e0a0ff"); R(4, 3, 2, 2, "!#e0a0ff"); R(3, 6, 1, 1, "!#ffe14a"); }],
+    coche: [10, 6, 0, (R) => { R(2, 0, 5, 2, "#e0304a"); R(0, 2, 10, 3, "#e0304a"); R(0, 2, 10, 1, "#ff6a7a"); R(3, 1, 1, 1, "#bfeaff"); R(5, 1, 1, 1, "#bfeaff"); R(9, 3, 1, 1, "#ffe14a"); R(0, 3, 1, 1, "#8a1020"); R(1, 4, 2, 2, "#22222c"); R(7, 4, 2, 2, "#22222c"); R(1, 4, 1, 1, "#9aa4b8"); R(7, 4, 1, 1, "#9aa4b8"); }],
+    sombrilla: [9, 13, 0, (R) => { R(4, 3, 1, 10, "#e0e6f4"); R(2, 0, 5, 1, "#e0304a"); R(0, 1, 9, 2, "#e0304a"); R(4, 0, 1, 1, "#ffffff"); R(2, 1, 2, 2, "#ffffff"); R(6, 1, 2, 2, "#ffffff"); R(2, 12, 5, 1, "#f0dca0"); }],
+    maleta: [6, 8, 0, (R) => { R(2, 0, 2, 2, "#3a2414"); R(0, 2, 6, 5, "#3f8fbf"); R(0, 2, 6, 1, "#6ab8e0"); R(1, 2, 1, 5, "#22506f"); R(4, 2, 1, 5, "#22506f"); R(2, 4, 2, 2, "#ffd23f"); R(0, 7, 1, 1, "#22222c"); R(5, 7, 1, 1, "#22222c"); }],
+    tarta: [7, 8, 0, (R) => { R(3, 0, 1, 1, "!#ffb81f"); R(3, 1, 1, 2, "#ffffff"); R(0, 3, 7, 2, "#ff9fc0"); R(0, 3, 7, 1, "#ffc8dc"); R(1, 5, 1, 1, "#ff9fc0"); R(4, 5, 1, 1, "#ff9fc0"); R(0, 5, 7, 3, "#f4ecd8"); R(0, 6, 7, 1, "#e0304a"); R(1, 2, 1, 1, "#e0304a"); R(5, 2, 1, 1, "#e0304a"); }],
+    globocorazon: [7, 13, 3, (R) => { R(3, 6, 1, 7, "!#e8e8f0"); R(1, 0, 2, 1, "#ff5fa0"); R(4, 0, 2, 1, "#ff5fa0"); R(0, 1, 7, 3, "#ff5fa0"); R(1, 4, 5, 1, "#ff5fa0"); R(2, 5, 3, 1, "#ff5fa0"); R(3, 6, 1, 1, "#ff5fa0"); R(1, 1, 1, 2, "#ffc0dc"); }],
+    globofeliz: [6, 13, 3, (R) => { R(3, 6, 1, 7, "!#e8e8f0"); R(1, 0, 4, 1, "#ffd23f"); R(0, 1, 6, 4, "#ffd23f"); R(1, 5, 4, 1, "#ffd23f"); R(1, 1, 1, 1, "#fff6c0"); R(1, 2, 1, 1, "#22222c"); R(4, 2, 1, 1, "#22222c"); R(1, 3, 1, 1, "#22222c"); R(4, 3, 1, 1, "#22222c"); R(2, 4, 2, 1, "#22222c"); }],
+    amigocarton: [6, 12, 0, (R) => { R(1, 0, 4, 4, "#c8955a"); R(0, 4, 6, 5, "#c8955a"); R(1, 9, 1, 3, "#c8955a"); R(4, 9, 1, 3, "#c8955a"); R(1, 1, 1, 1, "#22222c"); R(4, 1, 1, 1, "#22222c"); R(1, 2, 1, 1, "#22222c"); R(2, 3, 2, 1, "#22222c"); R(4, 2, 1, 1, "#22222c"); R(0, 6, 6, 1, "#e8dcc0"); R(2, 5, 2, 1, "#a87a40"); R(0, 4, 1, 5, "#e0b070"); }],
+    bolsa: [6, 8, 0, (R) => { R(2, 0, 2, 1, "#c8a05a"); R(1, 1, 4, 1, "#8a6a2a"); R(1, 2, 4, 1, "#c8a05a"); R(0, 3, 6, 4, "#c8a05a"); R(1, 7, 4, 1, "#a88040"); R(0, 3, 1, 3, "#e0c080"); R(2, 3, 2, 1, "#2f7f3f"); R(2, 4, 1, 1, "#2f7f3f"); R(2, 5, 2, 1, "#2f7f3f"); R(3, 6, 1, 1, "#2f7f3f"); R(5, 7, 1, 1, "#ffd23f"); }],
+    trofeo: [6, 9, 0, (R) => { R(1, 0, 4, 4, "#ffd23f"); R(0, 0, 1, 3, "#e8b82a"); R(5, 0, 1, 3, "#e8b82a"); R(2, 0, 1, 3, "#fff6c0"); R(2, 4, 2, 2, "#e8b82a"); R(1, 6, 4, 1, "#ffd23f"); R(0, 7, 6, 2, "#6a4528"); R(2, 7, 2, 1, "#ffd23f"); }],
+    globo: [6, 10, 0, (R) => { R(1, 0, 4, 1, "#2f7fe0"); R(0, 1, 6, 4, "#2f7fe0"); R(1, 5, 4, 1, "#2f7fe0"); R(1, 1, 2, 2, "#3fae4f"); R(3, 3, 2, 2, "#3fae4f"); R(4, 1, 1, 1, "#3fae4f"); R(0, 1, 1, 1, "#9fd0ff"); R(2, 6, 2, 2, "#9aa4b8"); R(1, 8, 4, 2, "#6a4528"); R(1, 8, 4, 1, "#8a5a34"); }],
+    maceta: [5, 8, 0, (R) => { R(0, 1, 2, 2, "#3fae4f"); R(3, 0, 2, 2, "#4fce5f"); R(2, 1, 1, 4, "#3fae4f"); R(0, 5, 5, 1, "#d87a4a"); R(1, 6, 3, 2, "#c06a3a"); R(0, 1, 1, 1, "#8ae89a"); }],
+    despertador: [6, 8, 0, (R) => { R(0, 0, 2, 1, "#ffd23f"); R(4, 0, 2, 1, "#ffd23f"); R(1, 1, 4, 1, "#e0304a"); R(0, 2, 6, 4, "#e0304a"); R(1, 6, 4, 1, "#e0304a"); R(1, 2, 4, 4, "#ffffff"); R(3, 2, 1, 3, "#22222c"); R(3, 4, 2, 1, "#22222c"); R(0, 7, 1, 1, "#22222c"); R(5, 7, 1, 1, "#22222c"); }],
+    tele: [8, 9, 0, (R) => { R(2, 0, 1, 2, "#9aa4b8"); R(5, 0, 1, 2, "#9aa4b8"); R(1, 0, 1, 1, "#9aa4b8"); R(6, 0, 1, 1, "#9aa4b8"); R(0, 2, 8, 6, "#3a3a4a"); R(1, 3, 5, 4, "!#7af0ff"); R(1, 3, 2, 1, "!#ffffff"); R(3, 5, 2, 2, "!#ff6fa8"); R(7, 3, 1, 1, "#ffd23f"); R(7, 5, 1, 1, "#e0304a"); R(1, 8, 1, 1, "#22222c"); R(6, 8, 1, 1, "#22222c"); }],
+    regalo: [6, 7, 0, (R) => { R(1, 0, 2, 1, "#ffd23f"); R(3, 0, 2, 1, "#ffd23f"); R(0, 1, 6, 2, "#ff5f7a"); R(0, 3, 6, 4, "#e0304a"); R(2, 1, 2, 6, "#ffd23f"); R(0, 1, 2, 1, "#ff8a9a"); }],
+    senal: [9, 12, 0, (R) => { R(4, 0, 1, 12, "#8a5a2b"); R(4, 1, 4, 2, "#f4ecd8"); R(8, 1, 1, 2, "#f4ecd8"); R(5, 2, 2, 1, "#3a2f60"); R(1, 5, 4, 2, "#ffd23f"); R(0, 5, 1, 2, "#ffd23f"); R(2, 6, 2, 1, "#3a2f60"); R(4, 8, 3, 2, "#9fd0ff"); R(5, 9, 1, 1, "#3a2f60"); }],
+    visto: [7, 12, 0, (R) => { R(3, 7, 1, 5, "#8a5a2b"); R(1, 0, 5, 1, "#2fbf6f"); R(0, 1, 7, 5, "#2fbf6f"); R(1, 6, 5, 1, "#2fbf6f"); R(1, 1, 2, 1, "#8af0b8"); R(1, 3, 1, 1, "#ffffff"); R(2, 4, 1, 1, "#ffffff"); R(3, 3, 1, 1, "#ffffff"); R(4, 2, 1, 1, "#ffffff"); R(5, 1, 1, 1, "#ffffff"); }],
+    calendario: [6, 9, 0, (R) => { R(1, 0, 1, 2, "#9aa4b8"); R(4, 0, 1, 2, "#9aa4b8"); R(0, 1, 6, 2, "#e0304a"); R(0, 3, 6, 5, "#ffffff"); R(2, 4, 2, 1, "#22222c"); R(3, 5, 1, 1, "#22222c"); R(2, 6, 2, 1, "#22222c"); R(0, 7, 6, 1, "#d8dcea"); R(0, 8, 1, 1, "#6a4528"); R(5, 8, 1, 1, "#6a4528"); }],
+    caja: [7, 7, 0, (R) => { R(0, 0, 3, 1, "#e0b070"); R(4, 0, 3, 1, "#e0b070"); R(0, 1, 7, 6, "#c8955a"); R(3, 1, 1, 6, "#f4ecd8"); R(1, 3, 1, 1, "#3a2414"); R(5, 2, 1, 1, "#3a2414"); R(5, 3, 1, 1, "#3a2414"); R(5, 5, 1, 1, "#3a2414"); R(0, 1, 7, 1, "#a87a40"); }],
+  };
+  // Las familias de palabras, de lo más concreto a lo más de relleno: [nombre, palabras, piezas (H sombrero, M mano, C ropa, L al lado, E tamaño), frases].
+  // Las palabras se buscan sin tildes y en minúsculas. Las frases no dicen si quien habla es él o ella.
+  const PAPELES = [
+    ["nevera", /\b(nevera|refri\w*|frigo\w*|heladera|congelador)\b/, { L: "nevera" }, ["Nadie abre la nevera sin mi permiso", "Queda medio limón. Informo", "¿Quién ha dejado la puerta abierta?", "La luz de dentro se apaga. Lo he comprobado"]],
+    ["mama", /\b(mama|mami|mamita|madre|mamas)\b/, { L: "mama" }, ["Mi mamá dice que os abriguéis", "Esto se lo cuento a mi mamá", "Mamá, ¡salgo en un planeta!", "Como la comida de mamá, ninguna"]],
+    ["papa", /\b(papa|papi|papito|padre)\b/, { L: "papa" }, ["Mi papá aparca naves a la primera", "Papá, mira, ¡sin manos!", "Eso mi papá lo arregla con cinta", "Este chiste es de mi papá. Perdón"]],
+    ["familia", /\b(familia|herman[oa]s?|abuel[oa]s?|ti[oa]s?|prim[oa]s?|hij[oa]s?|sobrin[oa]s?)\b/, { L: "familia" }, ["Traigo la foto de la familia. Mirad", "En la foto no cabíamos todos", "Los domingos, comida familiar"]],
+    ["bebe", /\b(bebes?|nin[oa]s?|juguetes?|peluches?)\b/, { L: "osito" }, ["Se llama Señor Osito. De usted", "No es mío, se lo guardo a alguien", "El osito también vota"]],
+    ["perro", /\b(perr[oa]s?|perrit[oa]s?|cachorr\w*|lomito)\b/, { L: "perro" }, ["No muerde. Solo opina", "Lo saco yo o me saca él: no está claro", "¿Quién se porta bien? ¡Tú!"]],
+    ["gato", /\b(gat[oa]s?|gatit[oa]s?|michi\w*|minin\w*)\b/, { L: "gato" }, ["El gato manda. Yo traduzco", "Ha tirado un vaso. Otra vez", "Me mira raro. O sea, normal"]],
+    ["futbol", /\b(futbol|balon|pelota|gol|goles|partido|cancha)\b/, { L: "balon" }, ["¡Pásala!", "Era gol. Lo vio todo el planeta", "¿Jugamos? Faltan dos y alguien de portero"]],
+    ["musica", /\b(musica|cancion\w*|cantar|canto|cantando|bail\w+|concierto|guitarra|rap|reggaeton|ritmo)\b/, { L: "notas", M: "micro" }, ["La, la, la… ¿cómo seguía?", "Esta me la sé", "Sube el volumen, planeta"]],
+    ["coche", /\b(coche|carro|auto|moto|camion|camioneta|conduc\w+|manej\w+)\b/, { L: "coche" }, ["¿Dónde se aparca aquí?", "Lo tengo recién lavado", "Pi, pi. Paso"]],
+    ["playa", /\b(playa|mar|verano|sol|calor|piscina|arena)\b/, { H: "gafas", L: "sombrilla" }, ["Yo aquí estoy de vacaciones", "¿Alguien tiene crema?", "A la sombra se piensa mejor"]],
+    ["viaje", /\b(viaj\w+|vacacion\w*|maletas?|avion|aeropuerto|hotel)\b/, { L: "maleta" }, ["Vengo de lejos. Traigo imanes", "¿Aquí hay tienda de recuerdos?", "No he deshecho la maleta desde que llegué"]],
+    ["telefono", /\b(telefono|movil|celular|cel|mensajes?|chat|whats\w*|llam\w+|internet|wifi|redes)\b/, { M: "telefono" }, ["¿Alguien sabe la clave del wifi?", "Un momento, que me escriben", "Aquí hay una rayita de cobertura"]],
+    ["cafe", /\b(cafe|cafes|cafecito)\b/, { M: "cafe" }, ["Antes del café no soy nadie", "Este es el tercero. De la mañana", "¿Café? Siempre es buena hora"]],
+    ["pizza", /\b(pizzas?)\b/, { M: "pizza" }, ["La última porción es mía. Está escrito", "¿Con piña? Aquí se vota todo", "Pizza para desayunar: sí"]],
+    ["hamburguesa", /\b(hamburgues\w+|burger)\b/, { M: "hamburguesa" }, ["Con todo. Y doble de todo", "No comparto. Bueno, un mordisco", "Se me ha caído el pepinillo. Drama"]],
+    ["taco", /\b(tacos?|burritos?|arepas?|empanadas?|quesadillas?)\b/, { M: "taco" }, ["¿Con salsa de la que pica? Sí", "Uno más y ya. Bueno, dos", "Se come con la cabeza de lado"]],
+    ["papas", /\b(papas fritas|patatas?|papitas)\b/, { M: "papas" }, ["Solo una. Mentira", "¿Quién me ha quitado una?", "Las de abajo son las mejores"]],
+    ["pan", /\b(pan|bocadillos?|sandwich\w*|bocata)\b/, { M: "pan" }, ["Recién hecho. Oled", "Le falta el pico. He sido yo", "Con pan todo mejora"]],
+    ["pollo", /\b(pollo|pollito|alitas)\b/, { M: "pollo" }, ["El muslo es mío", "Crujiente por fuera. Como yo", "¿Alguien quiere? Tarde"]],
+    ["helado", /\b(helados?|paleta)\b/, { M: "helado" }, ["Se derrite. Voy con prisa", "De fresa. No se discute", "En invierno también, claro"]],
+    ["fruta", /\b(frutas?|manzanas?|platanos?|naranjas?|fresas?|sandia|mango)\b/, { M: "fruta" }, ["Una al día. Hoy llevo tres", "Está en su punto", "¿Quieres? Tiene vitaminas"]],
+    ["chocolate", /\b(chocolate\w*|dulces?|caramelos?|galletas?|golosinas?)\b/, { M: "chocolate" }, ["Es la última onza. No miréis", "El chocolate no se comparte: se defiende", "Un trocito y ya. Otro"]],
+    ["pastel", /\b(pastel\w*|tartas?|torta|postres?|queque)\b/, { L: "tarta" }, ["¿Soplamos la vela? No es de nadie", "El trozo grande, para mí", "Hoy hay tarta porque sí"]],
+    ["huevo", /\b(huevos?|tortilla)\b/, { M: "huevo" }, ["¿Con cebolla o sin cebolla? Se vota", "Vuelta y vuelta", "No se me ha roto ninguno. Hoy"]],
+    ["cocina", /\b(cocin\w+|chef|recetas?)\b/, { H: "chef", M: "cuchara" }, ["Le falta sal. Siempre le falta sal", "El secreto es no mirar la receta", "¡Oído, cocina!"]],
+    ["comida", /\b(comida|comer|comiendo|hambre|cena|cenar|almuerz\w*|almorzar|desayun\w+|merienda|plato|arroz|sopa|pasta|carne|ensalada|delicios\w+)\b/, { M: "cubiertos" }, ["¿Qué hay de comer?", "Yo ya estoy en la mesa", "¿Repetir? Pensaba que no lo preguntabais"]],
+    ["bebida", /\b(cerveza|vino|refresco|jugo|zumo|batido|bebida|chela|birra|brind\w+)\b/, { M: "jarra" }, ["¡Salud, vecinos!", "Brindo por este planeta", "Que no se caliente"]],
+    ["agua", /\b(agua|sed|beber)\b/, { M: "botella" }, ["Hay que beber más agua", "Dos litros al día. Voy por el primero", "¿Alguien tiene sed?"]],
+    ["trabajo", /\b(trabaj\w+|oficina|empresa|negocios?|chamba|curro|reunion\w*)\b/, { M: "maletin", C: "corbata" }, ["Tengo una reunión. No sé de qué", "Os lo mando por escrito", "¿Esto cuenta como horas extra?"]],
+    ["jefe", /\b(jefe|jefa|responsable|encargad\w+|director\w*|lider|duen[oa]|capitan\w*|gerente)\b/, { M: "tabla" }, ["Lo apunto todo. Todo", "Esto hay que firmarlo tres veces", "Informe del día: todo en orden. Creo"]],
+    ["escuela", /\b(escuela|colegio|cole|clases?|estudi\w+|tareas?|deberes|profe\w*|maestr[oa]s?|universidad|examen\w*|alumn\w+|aprend\w+)\b/, { H: "birrete", M: "libro" }, ["¿Esto entra en el examen?", "Los deberes se los comió un alien", "Hoy toca repaso"]],
+    ["leer", /\b(leer|leo|leyendo|libros?|cuentos?|historias?|novela|escrib\w+|cartas?|poema\w*)\b/, { M: "lapiz" }, ["Érase una vez un planeta…", "Lo apunto antes de que se me olvide", "El lápiz es grande porque tengo mucho que contar"]],
+    ["amor", /\b(amor|amores|novi[oa]s?|enamor\w+|quier\w+|querer|amar|amo|ama|ame|corazon\w*|besos?|carino|pareja|espos[oa]|marido)\b/, { L: "globocorazon", M: "rosa" }, ["Ay… el amor", "Esta rosa ya tiene destino", "Suspiro. Otra vez suspiro"]],
+    ["amigo", /\b(amig\w+|compa|companer\w+|colegas?|panas?|parcer\w+|compadre|cuates?)\b/, { L: "amigocarton" }, ["Os presento a mi colega. Es de cartón", "No habla mucho, pero escucha genial", "Vamos a todas partes. Lo llevo yo"]],
+    ["dinero", /\b(dinero|plata|millonari\w+|ric[oa]s?|pagar|pago|pagos|banco|euros?|pesos?|dolar\w*|billetes?|oro)\b/, { H: "copa", L: "bolsa" }, ["Acepto monedas, pagos y aplausos", "No es mío: es del banco. El banco soy yo", "¿Tienes cambio de mil?"]],
+    ["casa", /\b(casa|casita|hogar|depa|departamento|cuarto|habitacion|vecin\w+)\b/, { L: "casita" }, ["Como en casa, en ningún sitio", "Es pequeña, pero la llevo conmigo", "Pasad, pasad. Bueno, no cabéis"]],
+    ["dormir", /\b(dorm\w+|duerm\w+|cama|siesta|sueno|descans\w+|cansad\w+|pereza|floj\w+|vag[oa]s?|despert\w+|almohada)\b/, { H: "gorrodormir", M: "almohada" }, ["Cinco minutitos más", "No duermo: descanso los ojos", "¿Ya es la hora de la siesta?", "Zzz… ¿eh? Sí, sí, os escucho"]],
+    ["rey", /\b(rey|reina|reyes|princes\w*|principe)\b/, { H: "corona" }, ["La corona es de verdad. Casi", "Saludo así, girando la mano", "No le digáis al Emperador lo de la corona"]],
+    ["fiesta", /\b(fiestas?|cumple\w*|celebr\w+|navidad\w*|regalos?|nochebuena)\b/, { H: "cono", L: "regalo" }, ["¡Fiesta! ¿De qué? Da igual", "El regalo no se abre hasta que yo diga", "Traigo confeti para emergencias"]],
+    ["juego", /\b(jugar|juego|juegos|jugando|jugador\w*|videojuegos?|consola|gamer|partida)\b/, { H: "cascos", M: "mando" }, ["Una partida más y lo dejo", "Eso ha sido la conexión, no yo", "No me habléis: estoy a punto de ganar"]],
+    ["tele", /\b(tele|television|peliculas?|pelis?|series?|capitulos?)\b/, { L: "tele" }, ["No me contéis el final", "Un capítulo más y a dormir", "Solo se ve un canal: el del Emperador"]],
+    ["foto", /\b(fotos?|selfi\w*|camara|videos?|grab\w+)\b/, { M: "camara" }, ["¡Patata!", "Ha salido movida. Otra", "Salís con los ojos cerrados. Otra vez"]],
+    ["compras", /\b(comprar|compras?|comprando|tiendas?|super|supermercado|ropa|zapat\w+|ofertas?)\b/, { M: "bolsas" }, ["Estaba de oferta", "No necesitaba nada. He comprado de todo", "¿Bolsa? Ya tengo. Dos"]],
+    ["deporte", /\b(fuertes?|gym|gimnasio|ejercicio|musculos?|entren\w+|deporte\w*|correr|pesas)\b/, { H: "cinta", M: "pesa" }, ["Hoy toca pierna", "Una más. Venga, otra", "Pesa menos de lo que parece. Mentira"]],
+    ["guapo", /\b(guap\w+|bonit\w+|hermos\w+|lind\w+|bell[oa]s?|precios\w+|elegantes?)\b/, { M: "espejo", H: "flor" }, ["Espejito, espejito…", "Hoy el pelo me ha quedado bien", "Este es mi lado bueno. Y este también"]],
+    ["medico", /\b(doctor\w*|medic[oa]s?|hospital|dentista|veterinari\w+)\b/, { H: "cofia", M: "botiquin" }, ["Diga treinta y tres", "Eso se cura con una siesta", "¿Dónde duele? ¿Y si aprieto aquí?"]],
+    ["bombero", /\b(bomber\w+|fuego|incendio)\b/, { H: "cascobombero" }, ["¿Fuego? Ah, no: es la forja", "Bajo gatos de los árboles. Gratis", "Que no cunda el pánico"]],
+    ["cielo", /\b(dios|bendi\w+|angel\w*|cielo|sant[oa]s?|rezar|milagros?)\b/, { H: "aureola" }, ["Yo me porto bien. Casi siempre", "La aureola es de quita y pon", "Paz, vecinos"]],
+    ["idea", /\b(ideas?|pensar|pienso|pensando|inteligentes?|list[oa]s?|genio|cerebro|sabi[oa]s?)\b/, { H: "bombilla" }, ["¡Tengo una idea! Se me ha ido", "Lo he pensado mucho. Dos minutos", "Se me acaba de encender algo"]],
+    ["pregunta", /\b(pregunt\w+|dudas?|quien|por que|no se)\b/, { H: "duda" }, ["¿Y si…? No, nada", "Tengo una pregunta. Bueno, catorce", "¿Alguien sabe a qué he venido?"]],
+    ["enfado", /\b(enfad\w+|enoj\w+|mal[oa]s?|mal humor|odio|pele\w+|brav[oa]s?|peor)\b/, { H: "nuberayo" }, ["No es mal humor. Es mi cara", "Hoy no me habléis. Bueno, un poco", "La nube viene conmigo"]],
+    ["triste", /\b(tristes?|llor\w+|sol[oa]|extran\w+|pena)\b/, { H: "nubelluvia" }, ["Solo me llueve a mí", "No lloro: es la nube", "Un abrazo no vendría mal"]],
+    ["lluvia", /\b(lluvia|llover|llueve|paraguas|tormenta)\b/, { M: "paraguas" }, ["Por si acaso", "Dijeron que hoy no llovía", "Aquí debajo caben dos"]],
+    ["frio", /\b(frio|invierno|nieve|hielo|helada)\b/, { H: "lana" }, ["¿Soy yo o refresca?", "Me lo tejió alguien que me quiere", "Con gorro se piensa mejor"]],
+    ["noche", /\b(noche|luna|estrellas?|magia|deseos?|suenos)\b/, { M: "varita" }, ["Pide un deseo. Ese no", "La estrella va con pilas", "Buenas noches a quien las tenga"]],
+    ["flor", /\b(flor|flores|gracias|jardin\w*|ramo)\b/, { M: "ramo" }, ["Son para ti. Bueno, para quien pase", "Gracias, gracias, muchas gracias", "Las riego cada día. Menos hoy"]],
+    ["libre", /\b(volar|vuelo|volando|libres?|libertad|pajaro\w*|alas)\b/, { M: "avionpapel" }, ["Este vuela de verdad. Mirad. Bueno…", "Libre como el viento. Con horario", "Algún día llegará a la luna"]],
+    ["hablar", /\b(habl\w+|decir|digo|dice|grit\w+|verdad\w*|mentir\w+|palabras?|contar)\b/, { M: "megafono" }, ["¡ATENCIÓN! Nada, probando", "Lo digo bajito: ¡HOLA!", "Yo solo digo la verdad. A gritos"]],
+    ["ayuda", /\b(ayud\w+|favor|necesit\w+|salvar|cuid\w+|socorro)\b/, { M: "salvavidas" }, ["¿Alguien necesita algo? Voy", "Por favor y gracias, siempre", "Salvo lo que haga falta: gatos, planes, tardes"]],
+    ["llave", /\b(llaves?|puertas?|abrir|cerrar|candado)\b/, { M: "llave" }, ["Abre algo. Aún no sé qué", "¿Habéis cerrado bien?", "Tengo la llave. Me falta la puerta"]],
+    ["mejor", /\b(mejor\w*|campeon\w*|ganador\w*|ganar|gano|crack|numero uno|primer[oa]?|maquina|leyenda|famos\w+|importantes?)\b/, { L: "trofeo" }, ["El trofeo me lo he dado yo", "No es por presumir. Bueno, sí", "Primer puesto. Éramos pocos"]],
+    ["mundo", /\b(mundo|planeta|tierra|universo|pais|galaxia)\b/, { L: "globo" }, ["El mundo cabe aquí. Más o menos", "Estamos… por aquí. Creo", "Gira solo. Yo lo vigilo"]],
+    ["persona", /\b(personas?|human[oa]s?|gente|alguien|normal\w*)\b/, { C: "pegatina" }, ["Hola, soy una persona. Lo pone aquí", "Persona a tiempo completo", "Mucho gusto. El gusto es mío. Y vuestro"]],
+    ["loco", /\b(loc[oa]s?|rar[oa]s?|tont[oa]s?|payas[oa]s?|locura)\b/, { H: "embudo" }, ["El embudo es por estilo", "Normal no es. Mejor", "Yo me entiendo. A ratos"]],
+    ["grande", /\b(grandes?|alt[oa]s?|gigantes?|enormes?|mayor)\b/, { E: 1.3 }, ["Desde aquí arriba se ve el Palacio", "¿Qué tal por ahí abajo?", "Cuidado con las puertas. Lo digo por mí"]],
+    ["pequeno", /\b(pequen\w+|chiquit\w*|bajit\w+|mini|poquito)\b/, { E: 0.74 }, ["Abulto poco, pero opino mucho", "¿Alguien me sube a hombros?", "Lo bueno viene en frasco pequeño"]],
+    ["feliz", /\b(feliz|felices|felicidad|content\w+|alegr\w+|sonri\w+|reir|risas?|divert\w+)\b/, { L: "globofeliz" }, ["¡Qué día más bueno!", "Hoy sonrío gratis", "El globo sonríe más que yo. Casi"]],
+    ["bien", /\b(bien|buen|buen[oa]s?|genial|perfect\w+|excelente|increible|vale|claro)\b/, { L: "visto" }, ["Todo bien. Todo muy bien", "Aprobado. Con sello", "Buenísimo. No sé el qué, pero buenísimo"]],
+    ["camino", /\b(ir|voy|vamos|vas|camino|lleg\w+|salir|salgo|calle|lejos|cerca|aqui|alla|alli|ahi|lugar|donde)\b/, { L: "senal" }, ["Por aquí. O por allí", "Voy. Estoy yendo. Casi", "Todos los caminos llevan al Palacio"]],
+    ["tiempo", /\b(horas?|tiempo|tarde|temprano|reloj|rato|momento|minutos?|ahora|luego|despues|antes|pronto)\b/, { L: "despertador" }, ["Llego tarde. ¿A qué? No sé", "Cinco minutos. De los míos", "Suena a las tres de la madrugada. Siempre"]],
+    ["calendario", /\b(hoy|manana|ayer|dias?|semanas?|mes|meses|ano|anos|siempre|nunca|lunes|martes|miercoles|jueves|viernes|sabado|domingo|finde)\b/, { L: "calendario" }, ["Hoy es hoy. Mañana, ya veremos", "Lo tengo apuntado. No sé dónde", "¿Para siempre? Vale, me apunto"]],
+    ["vida", /\b(vida|vivir|vivo|viva|nacer|crecer|plantas?|arbol\w*)\b/, { L: "maceta" }, ["Le hablo y crece. Lo juro", "La vida es regar y esperar", "Ha salido una hoja nueva. Fiesta"]],
+    ["cosa", /\b(cosas?|algo|todo|nada|eso|esto|igual|cualquier\w*)\b/, { L: "caja" }, ["Aquí guardo cosas. No preguntéis cuáles", "Dentro hay algo. O nada. Sorpresa", "Lo tengo todo bajo control. En la caja"]],
+  ];
+  const PAPEL_TECLADO_F = ["Yo solo pulsé la del medio", "Mi teclado me conoce demasiado", "No lo elegí yo: fue el teclado", "Le di a la del medio y aquí estoy", "Mi teclado sabrá lo que dijo"];
+  const papelLimpio = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  // Qué lleva quien tiene ese papel: { ids, H, M, C, lado: [hasta dos objetos], frases, cartel }. No toca el lienzo: vale también para las pruebas.
+  function papelDe(rol, teclado) {
+    const t = papelLimpio(rol), out = { ids: [], H: null, M: null, C: null, E: null, lado: [], frases: [], cartel: false, teclado: Boolean(teclado) }; if (!t) return null;
+    const R = String(rol).trim(); let n = 0;
+    for (const [id, re, piezas, frases] of PAPELES) { if (n >= 3 || !re.test(t)) continue; let puso = false;
+      for (const k of ["L", "H", "M", "C", "E"]) { const v = piezas[k]; if (!v || n >= 3) continue;
+        if (k === "L") { if (out.lado.length < 2) { out.lado.push(v); puso = true; n++; } } else if (!out[k]) { out[k] = v; puso = true; n++; } }
+      if (puso) { out.ids.push(id); out.frases.push(...frases); } }
+    if (!out.ids.length) { out.cartel = true; out.M = "cartel"; out.ids.push("cartel"); out.frases.push(`Soy «${R}». No preguntéis`, `«${R}». Lo pone en mi cartel`, `¿«${R}»? A tiempo completo`, `Se busca: «${R}». Ah, que soy yo`, "El cartel lo he pintado yo"); }
+    else out.frases.push(`Soy «${R}»`, `«${R}», para servir al planeta`);
+    if (teclado) out.frases.push(...PAPEL_TECLADO_F);
+    return out;
+  }
+  // Dentro del dibujo de la persona (una vez por postura): el sombrero, lo de la ropa y lo de la mano, mirando hacia donde mire.
+  function papelViste(p, R, dir) {
+    const Rm = dir > 0 ? R : (i, j, w, h, c) => R(8 - i - w, j, w, h, c);
+    for (const k of ["C", "H", "M"]) { const f = p.papel[k] && PAPEL_PIEZA[p.papel[k]]; if (f) f(Rm); }
+  }
+  const PAPEL_SPR = {};
+  function papelSprite(k, lado) { // el objeto de al lado, mirando a un lado u otro: se pinta una vez para todo el planeta
+    const id = k + (lado < 0 ? "<" : ">"); if (PAPEL_SPR[id]) return PAPEL_SPR[id];
+    const [w, h, alza, pinta] = PAPEL_LADO[k], S = pixelSprite(w, h, lado < 0 ? (R) => pinta((i, j, ww, hh, c) => R(w - i - ww, j, ww, hh, c)) : pinta);
+    S.alza = alza; S.dx = 5 + w / 2; S.w = w; return (PAPEL_SPR[id] = S);
+  }
+  function papelLado(ctx, p, sx, sy, z) { // por fotograma: copiar uno o dos dibujos ya hechos (el primero delante, el segundo detrás)
+    const L = p.papel.lado, d = (p.dir || 1) * (p.papel.M ? -1 : 1); // con algo en la mano, lo de al lado va detrás: no se tapan
+    for (let i = 0; i < L.length; i++) { const lado = i ? -d : d, S = papelSprite(L[i], lado);
+      ctx.drawImage(S.cv, Math.round(sx + (lado * S.dx - S.ax - 0.5) * z), Math.round(sy - (S.ay + 1 + S.alza) * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z)); }
+  }
+  // A quién se le pone: a quien vino del teclado y a los «constructores» con un papel propio. Nunca a quien ya tiene aspecto propio.
+  function papelesPon(gente, estado) {
+    const H = new Map(), YA = new Map(); for (const h of estado.habitantes || []) if (h && h.nombre && (h.teclado || h.oficio === "obrero")) H.set(h.nombre, h);
+    for (const p of gente) { const h = p.apuntado && H.get(p.nombre); if (!h || !h.rol) continue; p.teclado = Boolean(h.teclado);
+      if (!h.teclado && (p.oficio || /^constructor/i.test(h.rol))) continue;
+      if (p.skin || p.disfraz || p.duende || p.armadura || p.especial || p.careta || p.raza || p.id === "emperador") continue;
+      const kP = (h.teclado ? "t|" : "n|") + h.rol; if (!YA.has(kP)) YA.set(kP, papelDe(h.rol, h.teclado)); const P0 = YA.get(kP); if (!P0) continue; const P = { ...P0, lado: P0.lado, frases: P0.frases }; // papeles repetidos: se miran una vez
+      if (p.oficio) { if (p.gorro) P.H = null; P.C = null; if (!P.H && !P.M && !P.lado.length) continue; } // conserva su oficio: solo se le añade lo que no lo tapa
+      else { Object.defineProperty(p, "gorro", { value: undefined, writable: true, configurable: true, enumerable: true }); if (P.H) Object.defineProperty(p, "sombrero2", { value: false, writable: true, configurable: true, enumerable: true }); }
+      p.papel = P; p.rol = String(h.rol); p._spr = null; if (P.E && !p.escala) p.escala = P.E; p.frases = [...P.frases, FRASES.comun[0], FRASES.comun[3], FRASES.comun[5]]; }
+  }
+  // ══ fin de ⌨️ PAPELES QUE SE VEN ═══════════════════════════════════════════════════════════════════════════════════
   // Conversaciones de verdad cuando dos vecinos se cruzan: el primero dice una, el otro contesta y el primero cierra
   const CHARLAS = [
     ["¿Has visto el ovni de antes?", "¡Sí! Casi se lleva mi tejado", "Yo creo que buscan pan"],
@@ -2632,7 +2855,7 @@
       const ms = Date.now(); if (ms - cacheInv.t < 250 && ms >= cacheInv.t) return cacheInv.v;
       const t0 = Date.parse(I.desde), t1 = Date.parse(I.fin), t2 = Date.parse(I.batalla), t3 = t2 + 24 * 60e3, t4 = t1 + 864e5, gana = n >= I.meta; let v = null;
       const naves = Math.min(9, 2 + Math.floor((ms - t0) / 864e5)); // cada día aterriza una más
-      if (ms >= t0 && ms < t2) v = { fase: ms < t1 ? "cuenta" : "vispera", falta: (ms < t1 ? t1 : t2) - ms, naves, u: ms >= t2 - 15 * 60e3 ? 1 - (t2 - ms) / (15 * 60e3) : -1 };
+      if (ms >= t0 && ms < t2) v = { fase: ms < t1 ? "cuenta" : "vispera", falta: (ms < t1 ? t1 : t2) - ms, ataca: t2 - ms, naves, u: ms >= t2 - 15 * 60e3 ? 1 - (t2 - ms) / (15 * 60e3) : -1 };
       else if (ms >= t2 && ms < t3) v = { fase: "batalla", u: (ms - t2) / (t3 - t2), naves };
       else if (ms >= t3 && ms < t4) v = { fase: gana ? "victoria" : "reparar", u: (ms - t3) / (t4 - t3), naves: 0 };
       cacheInv = { t: ms, v: v && { ...base, ...v } }; return cacheInv.v;
@@ -2860,9 +3083,12 @@
       const pts = [], borde = (k) => { const a = k * 6.283 - Math.PI / 2, c = Math.cos(a), q = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** 0.45 * RX, cy + Math.sign(q) * Math.abs(q) ** 0.45 * RY]; }, linea = []; // rectángulo de esquinas redondas que abraza la ciudad, con tramos de 12 px
       { let prev = borde(0), acum = 12; for (let k = 1; k <= 6000; k++) { const q = borde(k / 6000); acum += Math.hypot(q[0] - prev[0], q[1] - prev[1]); prev = q; if (acum >= 12) { linea.push(q); acum = 0; } } } const n = linea.length;
       for (let i = 0; i < n; i++) { const x = envolver(P0.x + linea[i][0], PW), y = P0.y + linea[i][1], b = bioEn(mapa, Math.floor(x / T), Math.floor(y / T));
-        const puerta = Math.abs(y - P0.y - PLANO.palacio.av) < 14 || Math.abs(haciaX(x, P0.x, PW)) < 14 || Boolean(P2 && P2.puerta(x, y)), malo = b === "agua" || b === "hondo" || obras.some((o) => Math.abs(distX(x, o.x, PW)) < 30 && y > o.y - 30 && y < o.y + 14);
+        const puerta = Math.abs(y - P0.y - PLANO.palacio.av) < 14 || Math.abs(haciaX(x, P0.x, PW)) < 14 || Boolean(P2 && P2.puerta(x, y)), malo = b === "agua" || b === "hondo" || [...obras, ...Object.entries(FIJOS).filter(([, v]) => Array.isArray(v)).map(([tipo, v]) => ({ tipo, x: envolver(P0.x + v[0], PW), y: P0.y + v[1] }))].some((o) => { const dx = Math.abs(distX(x, o.x, PW)), dy = y - o.y; // no pisa nada (los campos y la cueva tienen sitio fijo y se ponen después: FIJOS)
+          if (o.tipo === "cueva") return dx < 80 && dy > -42 && dy < 34; // la cueva hace de muralla: el muro acaba en la roca y sigue al otro lado (creador, 24-12-2026)
+          if (o.tipo === "campo_super") return dx < CAMPO_S.A + 14 && dy > -(CAMPO_S.B * 2 + 14) && dy < 40; if (o.tipo === "cuartel") return dx < CUARTEL.A + 14 && dy > -(2 * CUARTEL.B + 14) && dy < 40;
+          return dx < 30 && dy > -30 && dy < 14; });
         pts.push(puerta || malo ? null : { x, y }); }
-      for (let i = 0; i < n; i++) { const A2 = pts[i], B2 = pts[(i + 1) % n]; if (!A2 || !B2) continue; ANILLO.push({ x: A2.x, y: A2.y, bx: distX(B2.x, A2.x, PW), by: B2.y - A2.y, torre: ANILLO.length % 8 === 0 }); }
+      for (let i = 0; i < n; i++) { const A2 = pts[i], B2 = pts[(i + 1) % n]; if (!A2 || !B2) continue; ANILLO.push({ x: A2.x, y: A2.y, bx: distX(B2.x, A2.x, PW), by: B2.y - A2.y, torre: ANILLO.length % 8 === 0 && (Math.abs(A2.y - P0.y - PLANO.palacio.av) > 46 || Math.abs(haciaX(A2.x, P0.x, PW)) < 120) }); }
       const hoy = Number(estado.dia) || 1, dh = (estado.habitantes || []).reduce((s2, h2) => s2 + Math.max(0, hoy - (Number(h2.dia) || hoy)), 0); const nHab = (estado.habitantes || []).length; HECHOS = Math.min(ANILLO.length, Math.floor(dh / 2)); HOY_T = Math.min(ANILLO.length - HECHOS, Math.floor((dh + nHab) / 2) - Math.floor(dh / 2)); /* al principio, cada vecino medio tramo al día */
       if (estado.muro != null) { HECHOS = Math.min(ANILLO.length, estado.muro); HOY_T = Math.min(ANILLO.length - HECHOS, Math.floor(N_OBR + (nHab - N_OBR) / 4)); } // desde el día 3: un tramo por constructor y uno por cada 4 de los demás
       for (const m of ANILLO.slice(0, HECHOS)) { obras.push({ tipo: "muro", lugar: "palacio", x: m.x, y: m.y, bx: m.bx, by: m.by, auto: true }); if (m.torre) obras.push({ tipo: "torre_muro", lugar: "palacio", x: m.x, y: m.y + 1, auto: true }); }
@@ -3517,6 +3743,7 @@
       // nadie sin trabajo. El casco, solo mientras está en su turno (norma del creador, 22-12-2026); fuera de él, su aspecto de siempre
       const suyo = p.sombrero2, enObra = () => (p.trabajo ? enTurno(p.trabajo.turno, horaAhora()) : franja() === "trabajo") && !faseAtaque();
       Object.defineProperty(p, "gorro", { get: () => (enObra() ? "minero" : undefined), configurable: true, enumerable: true }); Object.defineProperty(p, "sombrero2", { get: () => suyo && !enObra(), configurable: true, enumerable: true }); }
+    papelesPon(gente, estado); // ⌨️ papeles que se ven: cada uno lleva lo que dice su papel
     for (const p of gente) if (p.apuntado) { p.palViva = p.pal; const h = (estado.habitantes || []).find((q) => q && q.nombre === p.nombre); if (h?.renacido) renace(p, h.renacido); }
     const NIGRO = gente.find((p) => p.apuntado && p.oficio === "nigromante") || null;
     const VECINO = estado.vecino?.nombre ? gente.find((p) => p.apuntado && p.nombre === estado.vecino.nombre) || null : null; if (VECINO) { VECINO.vecino = true; const f = estado.vecino.frase; VECINO.frases = f ? [f, f, f, "¡Hoy soy el vecino del día!"] : ["¡Hoy soy el vecino del día!", "¿Habéis visto mi estrella?"]; VECINO.charla = 2; }
@@ -4400,6 +4627,7 @@
       if (p.renacido && !p.careta) { const e = RENACIDOS[p.renacido.tipo].ojos; R(dir > 0 ? 3 : 2, 3, 1, 1, e); R(dir > 0 ? 5 : 4, 3, 1, 1, e); R(1, 9, 1, 1, e); R(5, 10, 1, 1, e); R(2, 6, 1, 1, "#120c20"); } // ojos que brillan y costuras
       if (p.baston) { R(dir > 0 ? 8 : -1, 1, 1, 11, "#5a3a20"); R(dir > 0 ? 8 : -1, -1, 2, 2, "#c06bff"); }
       if (p.mochila) R(dir > 0 ? -1 : 8, 6, 1, 4, "#8a5a2b");
+      if (p.papel) papelViste(p, R, dir); // ⌨️ el sombrero y lo que lleva en la mano, según su papel
       const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const g = cv.getContext("2d");
       const lleno = (X, Y) => X >= 0 && Y >= 0 && X < SW && Y < SH && cel[Y][X];
       g.fillStyle = "#120c20";
@@ -4472,6 +4700,7 @@
           ctx.save(); ctx.globalAlpha = 0.55 * u; ctx.fillStyle = "#dff6ff"; for (let q = 0; q < 3; q++) { const f = (reloj * 1.8 + q / 3) % 1; ctx.fillRect(Math.round(sx - d * (9 + f * 9) * z - 2 * z), Math.round(sy - (alto + 3 + q * 2.6) * z), Math.round(4 * z * (1 - f)), Math.max(1, Math.round(0.6 * z))); } ctx.restore(); // estela
           ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - (6 + alto) * z)); ctx.rotate(d * 1.15 * u); ctx.drawImage(postura(p, Math.floor(reloj * 7) % 2, p.dir, true), Math.round(-(4 + PAD_X) * z * k), Math.round(-(6 + PAD_Y) * z * k), Math.round(SW * z * k), Math.round(SH * z * k)); ctx.restore(); return; } }
       ctx.drawImage(postura(p, paso, p.dir), Math.round(sx - (4 + PAD_X) * z * k), Math.round(sy - (12 + PAD_Y) * z * k - bote + boteT), Math.round(SW * z * k), Math.round(SH * z * k));
+      if (p.papel && p.papel.lado.length && z >= 1.4) papelLado(ctx, p, sx, sy - bote + boteT, z); // ⌨️ lo que lleva a su lado (ya pintado: solo se copia)
       if (p.lleva && reloj < p.lleva.hasta && !p.carga) cosita(ctx, p.lleva.i, sx + ((p.dir || 1) * 4 - 2) * z, sy - (9 + (reloj > p.lleva.hasta - 42 ? 0 : 6)) * z - bote, z * 0.8);
       if (p.paga != null && p.pagaA) { const u2 = p.paga, mx = haciaX(p.pagaA[0], p.x, PW) * z * u2, my = (p.pagaA[1] - p.y) * z * u2 - Math.sin(u2 * 3.14) * 9 * z; ctx.fillStyle = "#6a4a00"; ctx.fillRect(sx + mx - 1.4 * z, sy - 8 * z + my - 1.4 * z, 2.8 * z, 2.8 * z); ctx.fillStyle = "#ffd23f"; ctx.fillRect(sx + mx - z, sy - 8 * z + my - z, 2 * z, 2 * z); ctx.fillStyle = "#fff6c0"; ctx.fillRect(sx + mx - z, sy - 8 * z + my - z, z, z); }
       if (p.carga === "piedra") bloque(ctx, sx + (p.dir || 1) * 3 * z, sy - 5.5 * z - bote, z, (p.x | 0) % 3);
@@ -4819,7 +5048,7 @@
     const CHARLA_FIN_I = [["¡Hemos ganado!", "¡Viva el Emperador!", "¡Lo hemos conseguido!", "¿Hay fiesta, no?", "¡Y que no vuelvan!", "Esto lo contaré mañana"], ["Se van…", "Volverán. Y seremos más", "¡Seguimos en pie!", "¿Estáis todos bien?", "Mañana, a reconstruir", "El palacio ni lo han tocado"]];
     const batallaInv = () => { const A = faseAtaque(); if (!A?.invasion || A.fase === "reparar") return null; const m = A.fase === "aviso" ? -15 * (1 - A.u) : A.u * 24; return { m, E: m < 0 ? { id: "aviso" } : escenaInv(m), gana: invasion().fuerza >= 1 }; };
     function finInv() { for (const g of ["guerrero", "guardia", "mago", "heroe", "duende"]) for (const p of REPARTO[g]) { p.inv = null; if (p.duende) p.escala = 1.28; if (/^inv/.test(p.clave || "")) { p.clave = null; p.estado = "tarea"; p.espera = 1 + p.r() * 4; } } REPARTO = null; SITIOS_I.clear(); if (EMP) { EMP.oculto = false; EMP.invDijo = null; } }
-    const FRASES_EMP_I = [[-14.8, () => "Que vengan. Hoy llevo las nueve piezas"], [-6, () => "Nadie se mueve hasta que yo lo diga"], [0.15, () => "¡A vuestros puestos!"], [3.05, (o) => (o.defensa === "muralla" ? "¡Que no pase ni uno de las puertas!" : "¡Dejadlos entrar! De la plaza no salen")], [7.55, (o) => (o.proteger === "casas" ? "¡Primero, las casas!" : o.proteger === "cuartel" ? "¡Al cuartel! Sin armas no hay batalla" : "¡El palacio no se toca!")], [12.6, () => "Así que tú eres la Reina"], [14.7, () => "Aguantad. Ya casi es mi turno"], [17.05, () => "Ya está bien"], [22.4, (o, g) => (g ? "El planeta es nuestro" : "Volverán. Y seremos más")]];
+    const FRASES_EMP_I = [[-14.8, () => "Que vengan. Hoy llevo las nueve piezas"], [-6, () => "Nadie se mueve hasta que yo lo diga"], [0.15, () => "¡A vuestros puestos!"], [3.05, (o) => (o.defensa === "muralla" ? "¡Que no pase ni uno de las puertas!" : "¡Dejadlos entrar! Del palacio no pasan")], [7.55, (o) => (o.proteger === "casas" ? "¡Primero, las casas!" : o.proteger === "cuartel" ? "¡Al cuartel! Sin armas no hay batalla" : "¡El palacio no se toca!")], [12.6, () => "Así que tú eres la Reina"], [14.7, () => "Aguantad. Ya casi es mi turno"], [17.05, () => "Ya está bien"], [22.4, (o, g) => (g ? "El planeta es nuestro" : "Volverán. Y seremos más")]];
     function emperadorInv(p, B) { // en su alfombra, dando órdenes; en el remate despega (lo pinta batalla(), por encima de todo)
       const F = vueloEmp(B.m); p.oculto = F.alza > 0; p.estado = "quieto"; p.dir = 1;
       let k = -1; for (let i = 0; i < FRASES_EMP_I.length; i++) if (B.m >= FRASES_EMP_I[i][0]) k = i;
@@ -5232,7 +5461,7 @@
       if (gana && m >= 21.9) fuegosInv(ctx, pant, u, t);
     }
     // 📣 el rótulo grande de la noche: cuenta atrás, escena (n/6), lo que se vota, lo elegido y el sello del final. Pensado para el móvil.
-    const TEXTO_OP_I = { muralla: "aguantar en las puertas de la muralla", plaza: "esperarlos en la plaza", casas: "proteger las casas", palacio: "proteger el palacio", cuartel: "proteger el cuartel", contraataque: "¡contraataque!", escudo: "levantar el gran escudo" };
+    const TEXTO_OP_I = { muralla: "aguantar en las puertas de la muralla", plaza: "esperarlos delante del palacio", casas: "proteger las casas", palacio: "proteger el palacio", cuartel: "proteger el cuartel", contraataque: "¡contraataque!", escudo: "levantar el gran escudo" };
     const SUB_I = { llegada: "Nueve naves vienen del sur", reina: "De ella salen todos los demás", final: "" };
     function rotuloInv(ctx, W, H, t) {
       if (SIN || hora != null) return; const V = invasion(); if (!V) return; let l1 = null, l2 = "", col = "#ffd23f", pg = null, sello = null; const gana = V.fuerza >= 1, nC = NIGRO ? PlanetaCaidos(estado.habitantes || [], Number(estado.dia) || 1, 31, semilla, true, gana).length : 0, cae = nC ? ` · ${nC === 1 ? "1 caído: vuelve" : nC + " caídos: vuelven"} mañana a las 12:00` : "";
@@ -5240,8 +5469,9 @@
       if (V.fase === "vispera" && V.u >= 0) { const s = Math.ceil(V.falta / 1000); l1 = `🚨 ATACAN EN ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; l2 = `Somos ${V.n}${V.n < V.meta ? " de " + V.meta : ""}. ¡Todos a sus puestos!`; col = "#ff6a5a"; pg = V.u; }
       else if (V.fase === "batalla") { const E = escenaInv(V.u * 24); l1 = `${E.emo} ${E.i + 1}/${ESCENAS_INV.length} · ${E.nombre.toUpperCase()}`; pg = E.u;
         if (E.id === "final") { l1 = gana ? "🎆 6/6 · ¡VICTORIA!" : "🏳️ 6/6 · SE RETIRAN"; if (E.m >= 22.3) fin(); }
-        if (E.vota && estado.evento_vivo) { l2 = `🗳️ Votad en el chat: ${E.vota.pregunta} · ${Math.max(0, Math.ceil(E.vota.queda))} s`; col = "#5af0ff"; }
-        else if (E.opcion) l2 = (E.votada ? "✅ El chat ha elegido: " : "👑 Decide el Emperador: ") + TEXTO_OP_I[E.opcion];
+        if (E.vota && estado.evento_vivo && E.vota.opciones.includes(dichoInv(E.vota.id))) l2 = "✅ Decidido: " + TEXTO_OP_I[dichoInv(E.vota.id)]; // ya decidido: no se sigue pidiendo el voto (el directo cierra la votación medio minuto antes de la escena)
+        else if (E.vota && estado.evento_vivo) { l2 = `🗳️ Votad en el chat: ${E.vota.pregunta}`; col = "#5af0ff"; } // sin segundos: la cuenta atrás de verdad es la del panel de la votación
+        else if (E.opcion) l2 = (E.votada ? "✅ Decidido: " : "👑 Decide el Emperador: ") + TEXTO_OP_I[E.opcion];
         else l2 = E.id === "final" ? (gana ? "Las naves caen una a una" : "Se llevan a su Reina herida") : SUB_I[E.id] || ""; }
       else if ((V.fase === "victoria" || V.fase === "reparar") && Date.now() - Date.parse(estado.invasion.batalla) < 28 * 60e3) fin();
       if (!l1 && !sello) return; ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
@@ -6058,7 +6288,7 @@
   // estado.evento_vivo (aunque sea {}), el rótulo pide el voto en el chat. Lo lee también la herramienta del directo.
   const ESCENAS_INV = [
     { id: "llegada", nombre: "Llegan las naves", emo: "🛸", hora: "22:00", a: 0, b: 3 },
-    { id: "defensa", nombre: "La primera oleada", emo: "🦷", hora: "22:03", a: 3, b: 7.5, vota: 1.5, pregunta: "¿Muralla o plaza?", opciones: ["muralla", "plaza"], defecto: "muralla" },
+    { id: "defensa", nombre: "La primera oleada", emo: "🦷", hora: "22:03", a: 3, b: 7.5, vota: 1.5, pregunta: "¿En la muralla o delante del palacio?", opciones: ["muralla", "plaza"], defecto: "muralla" },
     { id: "proteger", nombre: "Brutos y zancudos", emo: "👹", hora: "22:07", a: 7.5, b: 12.5, vota: 1.5, pregunta: "¿Casas, palacio o cuartel?", opciones: ["casas", "palacio", "cuartel"], defecto: "palacio" },
     { id: "reina", nombre: "Llega la Reina", emo: "👑", hora: "22:12", a: 12.5, b: 17 },
     { id: "remate", nombre: "El Emperador despega", emo: "⚡", hora: "22:17", a: 17, b: 21.5, vota: 1.5, pregunta: "¿Contraataque o escudo?", opciones: ["contraataque", "escudo"], defecto: "contraataque" },
@@ -6076,4 +6306,5 @@
   window.PlanetaMotor.RAMAS_IMPERIO = RAMAS_IMPERIO; window.PlanetaMotor.ramaImperial = ramaImperial; window.PlanetaMotor.spritePerro = spritePerro; window.PlanetaMotor.OFICIOS_IDS = [...Object.keys(OFICIOS), ...Object.keys(TRABAJO)]; // 🏛️ Funcionarios del Imperio y 🗂️ familias (la prueba mira que cada oficio tenga la suya)
   window.PlanetaMotor.ESCENAS_INVASION = ESCENAS_INV; window.PlanetaMotor.SONIDOS_INVASION = SONIDOS_INV;
   window.PlanetaMotor.dibujaMascota = dibujaMascota; window.PlanetaMotor.MASCOTAS = MASCOTA_N; // 🐶 las mascotas de los vecinos (estado.mascotas)
+  window.PlanetaMotor.papelDe = papelDe; window.PlanetaMotor.PAPELES = PAPELES.map((f) => f[0]); // ⌨️ papeles que se ven (la tarjeta y las pruebas)
 })();

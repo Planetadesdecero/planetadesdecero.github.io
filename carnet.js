@@ -2,8 +2,9 @@
 //  · arriba, el día, cuántos vecinos hay y la cuenta atrás del próximo episodio (cada noche a las 23:00 de Madrid);
 //  · abajo, «Busca tu @» (con sugerencias mientras escribes), «Entrar» (cómo apuntarse) y qué se vota hoy;
 //  · la bienvenida de la primera visita (qué es esto, en tres pasos);
-//  · el carnet de habitante: una imagen vertical para historias con tu personaje, tu rango, tu oficio, dónde vives y
-//    desde qué día. Se comparte (en el móvil abre el menú de compartir) o se descarga.
+//  · la tarjeta de habitante: una imagen vertical para historias con tu personaje y lo que lleva, tu papel en grande («Mi teclado
+//    dice que soy…» si lo eligió tu teclado; si no, «En este planeta soy…»), tu @, tu número y la dirección. Se comparte (en el
+//    móvil abre el menú de compartir) o se descarga.
 // Enlace directo a un carnet: planetadesdecero.com/?yo=<usuario>
 // No guarda nada de quien mira, salvo una marca en su propio navegador para no repetirle la bienvenida.
 (() => {
@@ -25,7 +26,21 @@
   const FASE = { cimientos: "poniendo los cimientos", casa_obra: "levantando su casa", cabana: "ya tiene su cabaña" };
   const numero = (p) => (datos.habitantes || []).filter((h) => !h.sn).findIndex((h) => h.nombre === p.nombre) + 1; // por orden de llegada
 
-  // ── el carnet: 1080×1920 (formato historia) ──
+  // ── la tarjeta para compartir: 1080×1920 (formato historia) ──
+  // ⌨️ (24-12-2026) «Mi teclado dice que soy…»: su personaje grande con lo que lleva, su papel en letra enorme, su @, su número y la
+  // dirección. Quien no vino del teclado tiene la suya: «En este planeta soy…». Todo lo que viene de un comentario (papel, nombre, @)
+  // se escribe con fillText: es texto, nunca HTML.
+  const partir = (g, txt, ancho, maxLineas) => { // parte un texto en líneas que caben (una palabra larguísima se queda sola y luego encoge la letra)
+    const pal = String(txt).split(/\s+/).filter(Boolean), L = []; let l = "";
+    for (const w of pal) { const t = l ? `${l} ${w}` : w; if (l && g.measureText(t).width > ancho) { L.push(l); l = w; } else l = t; } if (l) L.push(l);
+    return L.length <= maxLineas && L.every((x) => g.measureText(x).width <= ancho) ? L : null;
+  };
+  function papelDe(p) { // qué pone en grande y con qué título
+    if (p.teclado && p.rol) return { titulo: "MI TECLADO DICE QUE SOY…", papel: p.rol, teclado: true };
+    if (p.obrero && !p.papel) return { titulo: "EN ESTE PLANETA…", papel: "Construyo la ciudad" }; // sin decir constructor ni constructora
+    if (p.papel || p.oficio || p.trabajo || p.especial) return { titulo: "EN ESTE PLANETA SOY…", papel: p.rol || "Habitante" };
+    return { titulo: "EN ESTE PLANETA SOY…", papel: "Habitante" };
+  }
   function carnet(p) {
     const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
     const fondo = g.createLinearGradient(0, 0, 0, H); fondo.addColorStop(0, "#22114a"); fondo.addColorStop(0.55, "#0d0724"); fondo.addColorStop(1, "#05030f"); g.fillStyle = fondo; g.fillRect(0, 0, W, H);
@@ -34,52 +49,52 @@
     const F = (peso, t) => `${peso} ${t}px Ubuntu, system-ui, -apple-system, "Segoe UI", sans-serif`;
     // una caja con relieve de píxel: sombra dura debajo, filo de luz arriba
     const caja = (x, y, w, h, r, color, { sombra = 10, luz = "rgba(255,255,255,.28)" } = {}) => { g.fillStyle = "rgba(0,0,0,.55)"; g.beginPath(); g.roundRect(x, y + sombra, w, h, r); g.fill(); g.fillStyle = color; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip(); g.fillStyle = luz; g.fillRect(x, y, w, 6); g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(x, y + h - 8, w, 8); g.restore(); };
-    g.font = F(900, 50); g.fillStyle = "#ffd23f"; g.fillText("🪐  PLANETA DESDE CERO", W / 2, 290);
-    const n = numero(p);
-    g.font = F(800, 34); g.fillStyle = "#cfc8ff"; g.fillText(n > 0 ? `CARNET DE HABITANTE  ·  N.º ${n}` : "CARNET DE HABITANTE", W / 2, 344);
-
-    // el personaje en su sitio, de cerca
+    const relieve = (txt, x, y, color, hondo = 6) => { g.fillStyle = "rgba(0,0,0,.6)"; g.fillText(txt, x, y + hondo); g.fillStyle = color; g.fillText(txt, x, y); };
     // En una historia, Instagram tapa la franja de arriba (foto y nombre) y la de abajo (responder): todo lo que hay que leer va
-    // entre y≈250 y y≈1700. Si el nombre lleva su @ debajo o las chapas no caben en una fila, la foto encoge para que quepa todo.
-    const rg = PlanetaMotor.RANGOS[p.rango || 0] || PlanetaMotor.RANGOS[0];
-    const chA = `${rg[1]} ${rg[0]}`, chB = p.oficio || p.trabajo ? `🛠️ ${p.rol}` : p.obrero ? "🧱 Constructor" : "🧑‍🚀 Habitante";
-    g.font = F(800, 44); const wa = g.measureText(chA).width + 72, wb = g.measureText(chB).width + 72, dosFilas = wa + wb + 24 > W - 100;
-    const conArroba = !!(p.usuario && limpio(p.nombre) !== p.usuario);
-    const S = 700 - (conArroba ? 48 : 0) - (dosFilas ? 100 : 0), X = (W - S) / 2, Y = 372, Z = 16, vista = document.createElement("canvas"); vista.width = S; vista.height = S;
-    // La foto se hace en la puerta de su casa, sin bocadillos ni gente por medio (creador, 23-12-2026: «los bocadillos tapan al personaje»).
-    // Es solo para la foto: enseguida todo vuelve a donde estaba. Quien aún no tiene casa sale donde esté.
-    const antes = { estado: p.estado, dice: p.dice, hasta: p.hasta, x: p.x, y: p.y, dir: p.dir, oculto: p.oculto, vuelo: p.vuelo }, hogar = motor.obras.find((o) => o.dueno === p.nombre), alto = hogar ? 15 : 6;
-    if (hogar) { p.x = hogar.x; p.y = hogar.y + 11; } p.estado = "quieto"; p.dice = ""; p.dir = 1; p.oculto = false; p.vuelo = 0;
+    // entre y≈250 y y≈1700.
+    const P = papelDe(p), n = numero(p);
+    g.font = F(900, 40); g.fillStyle = "#ffd23f"; g.fillText("🪐  PLANETA DESDE CERO", W / 2, 272);
+    g.font = F(900, P.teclado ? 60 : 64); relieve(P.titulo, W / 2, 346, "#ffffff");
+
+    // el personaje, grande y con lo que lleva: la foto se hace en la puerta de su casa, sin bocadillos ni gente por medio (creador,
+    // 23-12-2026: «los bocadillos tapan al personaje»). Es solo para la foto: enseguida todo vuelve a donde estaba.
+    const S = 540, X = (W - S) / 2, Y = 382, Z = 24, vista = document.createElement("canvas"); vista.width = S; vista.height = S;
+    const antes = { estado: p.estado, dice: p.dice, hasta: p.hasta, x: p.x, y: p.y, dir: p.dir, oculto: p.oculto, vuelo: p.vuelo }, hogar = motor.obras.find((o) => o.dueno === p.nombre), alto = 7;
+    if (hogar) { p.x = hogar.x; p.y = hogar.y + 13; } p.estado = "quieto"; p.dice = ""; p.dir = 1; p.oculto = false; p.vuelo = 0;
     const lejos = (q) => { const d = Math.abs(q.x - p.x); return Math.min(d, motor.PW - d) > 30 || Math.abs(q.y - p.y + 8) > 34; }, fueraFoto = motor.gente.filter((q) => q !== p && !q.oculto && !lejos(q)); fueraFoto.forEach((q) => { q.oculto = true; });
     const vg = vista.getContext("2d"), cam = { x: p.x, y: p.y - alto, z: Z, todo: true, sinNombres: true };
     try { motor.dibujar(vg, cam, S, S); if (!propio) motor.dibujar(vg, cam, S, S); } finally { Object.assign(p, antes); fueraFoto.forEach((q) => { q.oculto = false; }); }
     caja(X - 12, Y - 12, S + 24, S + 24, 52, "#ffd23f", { sombra: 14, luz: "rgba(255,255,255,.6)" });
     g.save(); g.beginPath(); g.roundRect(X, Y, S, S, 42); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(vista, X, Y); g.restore();
-    const fy = Y + S / 2 + alto * Z - 13 * Z * 0.6 * (hogar ? 1.45 : 1) - 18; g.fillStyle = "#120c20"; g.beginPath(); g.moveTo(W / 2 - 32, fy - 48); g.lineTo(W / 2 + 32, fy - 48); g.lineTo(W / 2, fy + 4); g.fill(); g.fillStyle = "#ffd23f"; g.beginPath(); g.moveTo(W / 2 - 24, fy - 44); g.lineTo(W / 2 + 24, fy - 44); g.lineTo(W / 2, fy - 4); g.fill(); // flecha: «este eres tú»
 
-    // nombre y datos
-    let y = Y + S + 106;
-    let t = p.nombre.length > 18 ? 64 : 84; g.font = F(900, t); while (g.measureText(p.nombre).width > W - 120 && t > 40) g.font = F(900, t -= 4);
-    g.fillStyle = "rgba(0,0,0,.6)"; g.fillText(p.nombre, W / 2, y + 6); g.fillStyle = "#ffffff"; g.fillText(p.nombre, W / 2, y);
-    if (p.usuario && limpio(p.nombre) !== p.usuario) { y += 58; g.font = F(700, 42); g.fillStyle = "#cfc8ff"; g.fillText(`@${p.usuario}`, W / 2, y); y -= 10; } // lleva otro nombre: debajo, su @
-    const chip = (txt, cx, cy, col, fondoC) => { g.font = F(800, 44); const w = g.measureText(txt).width + 72; caja(cx - w / 2, cy - 50, w, 80, 24, fondoC, { sombra: 7 }); g.fillStyle = col; g.fillText(txt, cx, cy + 6); return w; };
-    y += 96;
-    if (!dosFilas) { const x0 = (W - wa - wb - 24) / 2; chip(chA, x0 + wa / 2, y, "#241500", "#ffd23f"); chip(chB, x0 + wa + 24 + wb / 2, y, "#ffffff", "#3b2d6e"); }
-    else { chip(chA, W / 2, y, "#241500", "#ffd23f"); y += 100; chip(chB, W / 2, y, "#ffffff", "#3b2d6e"); }
+    // su papel, en letra enorme: la más grande que quepa en tres líneas como mucho
+    const papel = String(P.papel).toUpperCase(), ancho = W - 130; let t = 124, lineas = null;
+    for (; t >= 44; t -= 4) { g.font = F(900, t); lineas = partir(g, papel, ancho, t > 96 ? 2 : 3); if (lineas) break; }
+    if (!lineas) { g.font = F(900, 44); lineas = [papel]; while (g.measureText(lineas[0]).width > ancho && lineas[0].length > 4) lineas[0] = lineas[0].slice(0, -2) + "…"; t = 44; }
+    const inter = Math.round(t * 1.04), y0 = Y + S + 22, hueco = 276, alt = lineas.length * inter; let y = y0 + (hueco - alt) / 2 + t * 0.84;
+    for (const l of lineas) { relieve(l, W / 2, y, "#ffd23f", Math.max(5, Math.round(t / 14))); y += inter; }
+
+    // quién es: su nombre (y su @ si lleva otro), su número y desde cuándo
+    y = y0 + hueco + 56;
+    const conArroba = !!(p.usuario && limpio(p.nombre) !== p.usuario), quien = conArroba ? `${p.nombre}  ·  @${p.usuario}` : p.nombre;
+    let tn = 60; g.font = F(900, tn); while (g.measureText(quien).width > W - 120 && tn > 34) g.font = F(900, tn -= 2);
+    relieve(quien, W / 2, y, "#ffffff", 5);
+    const rg = PlanetaMotor.RANGOS[p.rango || 0] || PlanetaMotor.RANGOS[0];
+    const chip = (txt, cx, cy, col, fondoC) => { g.font = F(800, 40); const w = g.measureText(txt).width + 64; caja(cx - w / 2, cy - 48, w, 76, 24, fondoC, { sombra: 7 }); g.fillStyle = col; g.fillText(txt, cx, cy + 4); return w; };
+    g.font = F(800, 40); const chA = n > 0 ? `Habitante n.º ${n}` : "Habitante", chB = `${rg[1]} ${rg[0]}`, wa = g.measureText(chA).width + 64, wb = g.measureText(chB).width + 64, x0 = (W - wa - wb - 22) / 2;
+    y += 84; chip(chA, x0 + wa / 2, y, "#241500", "#ffd23f"); chip(chB, x0 + wa + 22 + wb / 2, y, "#ffffff", "#3b2d6e");
     const casa = casaDe(p), lugar = p.oficio ? motor.LUGARES[p.lugar]?.nombre : casa ? "Barrio del Palacio" : motor.LUGARES[p.lugar]?.nombre;
-    const cabe = (txt, t0) => { let t = t0; g.font = F(700, t); while (g.measureText(txt).width > W - 120 && t > 26) g.font = F(700, t -= 2); return txt; };
-    g.fillStyle = "#cfc8ff";
-    y += 94; g.fillText(cabe(`📍 Vive en: ${lugar || "el planeta"}`, 40), W / 2, y);
-    const mas = [casa ? `🏠 ${FASE[casa.tipo] || "construyendo su casa"}` : "", p.desde ? `📅 desde el Día ${p.desde}` : ""].filter(Boolean).join("   ·   ");
-    if (mas) { y += 56; g.fillText(cabe(mas, 38), W / 2, y); }
+    const mas = [lugar ? `📍 ${lugar}` : "", p.desde ? `📅 desde el Día ${p.desde}` : ""].filter(Boolean).join("   ·   ");
+    if (mas) { y += 80; let tm = 34; g.font = F(700, tm); while (g.measureText(mas).width > W - 120 && tm > 24) g.font = F(700, tm -= 2); g.fillStyle = "#cfc8ff"; g.fillText(mas, W / 2, y); }
 
     // pie: la invitación (lo que hace que otros se apunten) y, debajo, el HUECO DEL ENLACE: una placa con la dirección, del tamaño
     // del sticker de enlace de Instagram. Quien sube la historia pone su sticker justo encima; si no lo pone, se lee la dirección igual.
-    caja(90, 1452, W - 180, 112, 30, "#d2304a", { sombra: 12 });
-    g.font = F(900, 46); g.fillStyle = "#ffffff"; g.fillText("¿Te vienes? Comenta ME APUNTO", W / 2, 1524);
-    caja(210, 1602, W - 420, 104, 52, "#f4f1ff", { sombra: 8, luz: "rgba(255,255,255,.9)" });
-    g.font = F(900, 44); g.fillStyle = "#2a1b63"; g.fillText(`🔗 ${WEB}`, W / 2, 1670);
-    g.font = F(800, 36); g.fillStyle = "#ffd23f"; g.globalAlpha = 0.85; g.fillText("@planetadesdecero", W / 2, 1800); g.globalAlpha = 1;
+    caja(70, 1486, W - 140, P.teclado ? 118 : 104, 30, "#d2304a", { sombra: 12 });
+    if (P.teclado) { g.font = F(900, 38); g.fillStyle = "#ffffff"; g.fillText("¿Y tú? Comenta «me apunto, quiero ser»", W / 2, 1534); g.font = F(800, 34); g.fillStyle = "#ffe0e6"; g.fillText("y pulsa siempre la palabra del medio ⌨️", W / 2, 1580); }
+    else { g.font = F(900, 46); g.fillStyle = "#ffffff"; g.fillText("¿Te vienes? Comenta ME APUNTO", W / 2, 1554); }
+    caja(210, 1630, W - 420, 92, 46, "#f4f1ff", { sombra: 8, luz: "rgba(255,255,255,.9)" });
+    g.font = F(900, 44); g.fillStyle = "#2a1b63"; g.fillText(`🔗 ${WEB}`, W / 2, 1692);
+    g.font = F(800, 34); g.fillStyle = "#ffd23f"; g.globalAlpha = 0.85; g.fillText("@planetadesdecero", W / 2, 1796); g.globalAlpha = 1;
     return cv;
   }
 
@@ -87,7 +102,7 @@
   const OBRA_TXT = { granja: "la granja", forja: "la forja", capilla: "la capilla", mercado: "el mercado", muralla: "la muralla", torre: "la torre de vigía", pozo: "el pozo", puente: "el puente" };
   function diario(p) {
     const hoy = Number(datos.dia) || 1, desde = Number(p.desde) || hoy, h = (d, n) => { let x = 0; for (const c of p.nombre + d + n) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
-    const casa = casaDe(p), amigo = p.amigo?.nombre, oficio = p.oficio ? p.rol.toLowerCase() : null, out = [];
+    const casa = casaDe(p), amigo = p.amigo?.nombre, oficio = p.oficio && !p.teclado ? p.rol.toLowerCase() : null, out = [];
     for (let d = desde; d <= hoy && out.length < 30; d++) {
       const ob = (datos.obras || []).find((o) => Number(o.dia) === d && !o.auto), dias = d - desde;
       let t;
@@ -131,6 +146,7 @@
     .cn-lleg .m1, .cn-lleg .m2, .cn-lleg .m3 { min-height: 58px; } .cn-lleg .m1 i, .cn-lleg .m2 i, .cn-lleg .m3 i { font-size: 28px; } .cn-lleg .m1 { background: rgba(255, 210, 63, .2); box-shadow: inset 0 0 0 2px rgba(255, 210, 63, .6); } .cn-lleg .m2 { background: rgba(200, 212, 235, .16); box-shadow: inset 0 0 0 2px rgba(200, 212, 235, .45); } .cn-lleg .m3 { background: rgba(214, 140, 80, .17); box-shadow: inset 0 0 0 2px rgba(214, 140, 80, .5); }
     .cn-nota { font-size: 13px; color: var(--tenue, #a79fd0) !important; margin: 10px 0 0 !important; }
     .cn-no { margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(210, 48, 74, .16); border: 2px solid rgba(210, 48, 74, .5); text-align: left; } .cn-no p { margin: 4px 0 10px; }
+    .cn-papel { margin: 2px 0 12px !important; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; } .cn-papel span { color: #8af0ff; font-size: 14px; font-weight: 700; }
     .cn-img { width: 100%; border-radius: 14px; margin: 8px 0 12px; display: block; box-shadow: 0 5px 0 rgba(0, 0, 0, .5); }
     .cn-acc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cn-acc .ancho { grid-column: 1 / -1; }
     .cn-diario { text-align: left; margin-top: 14px; border-top: 2px solid var(--filo, #3a2f60); padding-top: 12px; } .cn-diario h3 { margin: 0 0 6px; font-size: 16px; }
@@ -291,27 +307,31 @@
     if (!p) return pedir(u, `<div class="cn-no"><b>@${esc(q)} aún no vive aquí.</b><p>Comenta <b>ME APUNTO</b> en el último vídeo y esta noche, a las 23:00, llegas en la nave 🚀 Si ya comentaste hoy, vuelve después del episodio.</p>
       ${apuntarme()}</div>`);
     history.replaceState(null, "", `?yo=${encodeURIComponent(q)}${location.hash}`);
-    const cv = carnet(p), url = cv.toDataURL("image/png");
+    const P = papelDe(p), cv = carnet(p), url = cv.toDataURL("image/png");
     const f = ventana(`<h2>${esc(p.nombre)} vive aquí</h2>
+      <p class="cn-papel"><b>${esc(P.papel)}</b>${P.teclado ? "<br><span>Lo eligió su teclado ⌨️</span>" : ""}</p>
       <div class="cn-acc"><button class="px oro ancho" data-a="mapa">🗺️ Ver dónde está ahora</button></div>
-      <img class="cn-img" alt="Carnet de ${esc(p.nombre)}" src="${url}">
+      <img class="cn-img" alt="Tarjeta de ${esc(p.nombre)}" src="${url}">
       <div class="cn-acc"><button class="px oro" data-a="compartir">📤 Compartir</button><button class="px liso" data-a="bajar">⬇️ Descargar</button></div>
-      <p class="cn-nota">Súbelo a tus historias y menciona a @planetadesdecero 🪐<br>Truco: pon el sticker de enlace justo encima de la dirección.</p>
+      <p class="cn-nota" data-nota>Súbela a tus historias y menciona a @planetadesdecero 🪐<br>Truco: pon el sticker de enlace justo encima de la dirección.</p>
       <div class="cn-diario"><h3>📖 Su diario</h3>${diario(p).map(([d, t]) => `<div><b>Día ${d}</b> ${esc(t)}</div>`).join("")}</div>`);
-    const nombre = `carnet-${q}.png`;
-    f.addEventListener("click", async (e) => {
+    const nombre = `planeta-${q.replace(/[^a-z0-9._-]/g, "") || "habitante"}.png`;
+    // 📤 El iPhone solo abre «compartir» si se pide dentro del mismo toque: por eso el archivo se prepara YA, al enseñar la tarjeta,
+    // y al pulsar no se espera a nada. Si aún no estuviera (móvil muy lento) o el móvil no sabe compartir imágenes, se descarga.
+    let archivo = null, enlaceBlob = null; try { cv.toBlob((blob) => { if (!blob) return; try { archivo = new File([blob], nombre, { type: "image/png" }); } catch {} try { enlaceBlob = URL.createObjectURL(blob); } catch {} }, "image/png"); } catch {}
+    const texto = `${P.teclado ? `Mi teclado dice que soy «${P.papel}» en el Planeta desde Cero` : "Vivo en el Planeta desde Cero"} 🪐 @planetadesdecero · https://${WEB}/?yo=${encodeURIComponent(q)}`;
+    const nota = f.querySelector("[data-nota]"), avisa = (t) => { if (nota) nota.textContent = t; };
+    f.addEventListener("click", (e) => {
       const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
       if (a === "mapa") { // sin recargar: la cámara se va con esa persona
         if (window.PlanetaVista?.seguirA?.(p.nombre)) return cerrarAhora?.();
         f.remove(); location.hash = "#?seguir=" + encodeURIComponent(p.nombre); location.reload(); return;
       }
-      const bajar = () => { const l = document.createElement("a"); l.href = url; l.download = nombre; l.click(); };
+      const bajar = () => { const l = document.createElement("a"); l.href = enlaceBlob || url; l.download = nombre; l.rel = "noopener"; document.body.appendChild(l); l.click(); l.remove(); avisa("Guardada en tus descargas. En el iPhone también puedes dejar el dedo sobre la imagen y elegir «Guardar en Fotos»."); };
       if (a === "bajar") return bajar();
-      try {
-        const blob = await new Promise((r) => cv.toBlob(r, "image/png")), file = new File([blob], nombre, { type: "image/png" });
-        if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `Vivo en el Planeta desde Cero 🪐 @planetadesdecero · https://${WEB}/?yo=${encodeURIComponent(q)}` });
-        else bajar();
-      } catch (err) { if (err?.name !== "AbortError") bajar(); }
+      let puede = false; try { puede = Boolean(archivo && navigator.share && navigator.canShare?.({ files: [archivo] })); } catch {}
+      if (!puede) return bajar();
+      try { navigator.share({ files: [archivo], text: texto }).catch((err) => { if (err?.name !== "AbortError") bajar(); }); } catch { bajar(); }
     });
   }
 
