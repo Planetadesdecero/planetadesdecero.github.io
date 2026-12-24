@@ -630,10 +630,137 @@
   function emperador(q, m, t) { const PM = window.PlanetaMotor; if (!m.emperador || !PM?.spriteEmperador) return; const n = m.equipo || 0, S = PM.spriteEmperador(m.era, n, Math.floor(t * 1.6) % 2), k = 0.62, vuela = n > 4 ? 3 + Math.sin(t * 1.7) * 1.2 : 0, g = q.ctx, x = 76, y = 104;
     q.R(x - 16, y - 1, 32, 3, SOMBRA); g.imageSmoothingEnabled = false; g.drawImage(S.cv, Math.round(x - S.ax * k), Math.round(y - vuela - (S.ay - 1) * k), S.cv.width * k, S.cv.height * k); }
 
+  // ── ⚖️ LA SALA DE JUICIOS (palacio, cuarta pestaña · 24-12-2026). Idea del creador: un vecino pidió ser juez, y juzga. ──
+  // Qué hay: estrado con su mazo y su balanza, quien juzga asomando detrás, banquillo, mesa de pruebas, mesa de la defensa,
+  // guardias (vecinos que lo son de verdad) y público en bancos (vecinos de verdad, siempre los mismos para el mismo juicio).
+  // Dos ambientes: «alegre» (de día, banderines, sol por los ventanales) y «serio» (de noche, lluvia, relámpagos y velas).
+  // Fuera de las horas de juicio la sala está vacía, con un cartel y la fecha del próximo.
+  // El calendario: los juicios fijos de aquí más los que traigan los datos (datos.juicios). Cada uno puede llevar «desde»: antes de
+  // esa hora NO existe (ni cartel, ni fecha, ni nada). Lo secreto no se escribe en este archivo, que es público: viene en los datos
+  // cuando toca (turno/herramientas/planeta-web.mjs lo filtra como los demás secretos).
+  const JUICIOS_FIJOS = [{ id: "bocadillos", n: 1, abre: "2026-12-27T03:00:00+01:00", horas: 24, tono: "alegre", caso: "Los bocadillos de la guardia", acusados: "perros", pruebas: "bocadillos", opciones: ["CULPABLES", "INOCENTES"],
+    nota: "Alguien se ha comido los bocadillos de la guardia. Los acusados tienen migas en el hocico y cara de no haber roto un plato. ¿Culpables o inocentes? Dilo en el vídeo de hoy." }];
+  function juiciosDe(datos, ahora = Date.now()) { const M = new Map(); for (const j of [...JUICIOS_FIJOS, ...(Array.isArray(datos?.juicios) ? datos.juicios : [])]) { if (!j || !j.id) continue; const a = { ...(M.get(j.id) || {}), ...j }; M.set(j.id, a); }
+    return [...M.values()].filter((j) => Number.isFinite(Date.parse(j.abre)) && !(j.desde && !(ahora >= Date.parse(j.desde)))).map((j) => ({ ...j, t0: Date.parse(j.abre), t1: Date.parse(j.abre) + (Number(j.horas) || 24) * 36e5 })).sort((a, b) => a.t0 - b.t0); }
+  const J_ = { estrado: [48, 63, 56, 23], tarima: [36, 62, 80, 30], guardias: [[22, 92], [130, 92]], banquillo: [46, 110, 60, 14], pruebas: [112, 104, 30, 18], defensa: [10, 104, 30, 18], bancos: [[10, 142], [94, 142], [10, 160], [94, 160]], cartel: [48, 97, 56, 35], juez: [76, 70], MAD: "#6a3c22", MAD2: "#8a5a34" };
+  const CARTELES = [["CERRADO", "por falta de delitos"], ["HOY NO SE JUZGA", "el mazo está descansando"], ["SALA LIBRE", "nadie ha hecho nada (dicen)"], ["VUELVAN OTRO DÍA", "y a ser posible, inocentes"]];
+  const diaMes = (t) => { const d = new Date(t); return `${d.getDate()} ${["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][d.getMonth()]}`; };
+  const diaLargo = (t) => { const d = new Date(t); return `${d.getDate()} de ${["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"][d.getMonth()]}`; };
+  // quién hay en la sala: sale del censo de verdad. { id } abre ese juicio aunque no sea su hora (para grabar un vídeo); { vacia } la deja sin nadie
+  function salaJuicio({ motor, datos, hora = 12, ahora = Date.now(), id = null, vacia = false, ambiente = null, quien = {} }) {
+    const L = juiciosDe(datos, ahora), J = vacia ? null : id ? L.find((j) => j.id === id) || null : L.find((j) => ahora >= j.t0 && ahora < j.t1) || null, prox = L.find((j) => j.t0 > ahora && j !== J) || null, pasado = L.filter((j) => j.t1 <= ahora && j.veredicto).at(-1) || null;
+    const G = (motor?.gente || []).filter((g) => g.apuntado && !g.oculto && !g.nino), u = (s) => String(s || "").replace(/^@/, "").toLowerCase(), por = (us) => (motor?.gente || []).find((g) => g.usuario && u(g.usuario) === u(us)) || null;
+    const juez = (J?.juez && por(J.juez)) || G.find((g) => /\bjue(z|za|ces)\b|magistrad/i.test(g.rol || "")) || null, tono = ambiente || J?.tono || null, clave = "juicio|" + (J?.id || "vacia");
+    const acusados = J && Array.isArray(J.acusados) ? J.acusados.map(por).filter(Boolean) : [], fuera = new Set([juez, ...acusados]);
+    const orden = (l) => l.map((g) => [h32(clave + g.nombre), g]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const guardias = J ? orden(G.filter((g) => !fuera.has(g) && /guardia|soldad|centinela|vigilan/i.test(g.rol || ""))).slice(0, 2) : []; for (const g of guardias) fuera.add(g);
+    const publico = J ? orden(G.filter((g) => !fuera.has(g) && !g.escala)).slice(0, Math.max(0, Math.min(12, quien.publico ?? 12))) : [];
+    const perros = J?.acusados === "perros" ? (motor?.PERROS?.length ? motor.PERROS : [{ raza: "sabueso", i: 0 }, { raza: "pastor", i: 1 }]).map((d, i) => ({ raza: d.raza, nombre: d.nombre || (i ? "Ares" : "Chico") })) : [];
+    const m = { tipo: "juicio", clave, juicio: J, proximo: prox, tono, lluvia: tono === "serio", juez, guardias, publico, perros, acusados, pruebas: J?.pruebas || null, emperadorJ: Boolean(J && (quien.emperador ?? J.acusados === "perros")), motor, cartel: CARTELES[h32("cartel|" + new Date(ahora).toDateString()) % CARTELES.length], g: {} };
+    if (tono === "alegre") m.luz = "dia"; else if (tono === "serio") m.luz = "noche";
+    const nomJ = juez ? juez.nombre : "", quienes = perros.length ? perros.map((d) => d.nombre).join(" y ") : acusados.map((a) => a.nombre).join(" y ");
+    const cuando = prox ? `Próximo juicio: ${diaLargo(prox.t0)}.` : "Próximo juicio: cuando alguien la líe.";
+    const sub = J ? `Caso ${J.n || "nuevo"} · ${J.caso || "Juicio en curso"}` : "Palacio del Emperador";
+    const nota = J ? `${J.nota || "Juicio en curso. Silencio en la sala."}${quienes ? ` En el banquillo: ${quienes}.` : ""}${nomJ ? ` Preside ${nomJ}.` : ""}` : `Hoy no se juzga a nadie: o nadie ha hecho nada, o nadie lo ha visto. ${cuando}${nomJ ? ` Juzgará ${nomJ}, que lo pidió en un comentario.` : ""}`;
+    const chips = J ? [nomJ ? `⚖️ Su señoría: ${nomJ}` : "", J.opciones ? `Se vota: ${J.opciones.join(" o ")}` : "", publico.length ? `${publico.length} vecinos de público` : "", "Silencio en la sala (más o menos)"] : [nomJ ? `⚖️ Su señoría: ${nomJ}` : "", prox ? `📅 ${diaLargo(prox.t0)}` : "", pasado ? `Último veredicto: ${pasado.veredicto}` : "", "Se ruega no tocar el mazo"];
+    return { m, sub, nota, chips: chips.filter(Boolean), juicio: J, proximo: prox };
+  }
+  // cuándo golpea el mazo: en un vídeo, a los segundos que diga el guion (m.g.mazo = [0.4, 0.8]); en la web, tres golpes cada 7 s
+  const golpeMazo = (m, t) => { const tl = m.tl ?? t, L = Array.isArray(m.g?.mazo) ? m.g.mazo : m.juicio ? [5, 5.4, 5.8].map((x) => x + Math.floor(tl / 7) * 7) : []; let d = 9; for (const x of L) { const k = tl - x; if (k > -0.16 && k < d) d = k; } return d; }; // <0: subiendo; 0-0.12: golpe; después, reposo
+  function fondoJuicio(q, m) { const { R, caja, mueble } = q, P = PALACIO[m.era], MAD = J_.MAD, MAD2 = J_.MAD2, serio = m.tono === "serio", V = { ...m, c: { marco: ORO, madera2: MAD2, cortina: serio ? "#3a2a5a" : P.tela }, nivelCasa: 2, bioma: "palacio" };
+    muroPalacio(q, m);
+    // zócalo de madera con cuarterones en la pared del fondo
+    R(IZ, 43, DE - IZ, 15, OUT); R(IZ, 44, DE - IZ, 13, MAD); R(IZ, 44, DE - IZ, 1, tono(MAD, 0.3)); for (let x = IZ + 2; x < DE - 6; x += 12) { R(x, 47, 9, 8, tono(MAD, -0.22)); R(x + 1, 48, 7, 6, tono(MAD, 0.08)); R(x + 1, 48, 7, 1, tono(MAD, 0.3)); R(x + 7, 49, 1, 5, tono(MAD, -0.3)); }
+    for (const x of [20, 110]) ventana(q, x, 12, 22, 28, V);
+    if (serio) for (const x of [20, 110]) { R(x + 2, 14, 18, 6, "#2a2a44"); R(x + 2, 20, 12, 3, "#34345a"); R(x + 9, 23, 11, 2, "#2a2a44"); R(x + 10, 12 + 1, 2, 26, ORO); R(x + 1, 25, 20, 2, ORO); } // nubarrones (y la cruceta otra vez encima)
+    for (const x of [7, 135]) columna(q, x, m);
+    // respaldo del sillón de quien juzga, con su escudo, y el sello de la justicia en lo alto
+    R(62, 62, 30, 2, SOMBRA); caja(62, 22, 28, 42, MAD); R(64, 24, 1, 38, tono(MAD, 0.3)); caja(65, 27, 22, 34, serio ? "#5a2a4a" : P.tela); for (let y = 31; y < 58; y += 7) for (let x = 68 + ((y / 7) % 2 ? 4 : 0); x < 85; x += 8) R(x, y, 2, 2, tono(serio ? "#5a2a4a" : P.tela, -0.28)); caja(60, 18, 32, 6, ORO); R(62, 19, 28, 1, "#fff6c0");
+    caja(70, 9, 12, 11, ORO); R(72, 11, 8, 7, "#2a1c3a"); R(75, 11, 2, 7, ORO); R(72, 12, 8, 1, ORO); R(72, 13, 2, 2, ORO); R(78, 13, 2, 2, ORO); R(74, 17, 4, 1, ORO); // el sello: una balanza pequeña
+    if (!serio) { const F = ["#e04a8a", "#4ac8d8", "#ffd23f", "#7ad84a", "#b48aff", "#ff8a3f"]; let k = 0; for (const [a, b] of [[IZ + 2, 60], [92, DE - 2]]) for (let x = a; x < b - 5; x += 7, k++) { const y = 9 + Math.round(Math.sin((x - a) / (b - a) * 3.14159) * 3); R(x, y, 7, 1, OUT); R(x + 1, y + 1, 5, 2, F[k % 6]); R(x + 2, y + 3, 3, 1, F[k % 6]); R(x + 3, y + 4, 1, 1, tono(F[k % 6], -0.25)); } } // banderines
+    for (const x of [47, 101]) { R(x, 30, 4, 2, OUT); R(x + 1, 30, 2, 1, ORO); R(x + 1, 32, 2, 5, OUT); R(x + 1, 32, 1, 4, MAD2); } // apliques (la llama, en lo vivo)
+    // tarima de dos escalones
+    const [tx, ty, tw, th] = J_.tarima; R(tx - 2, ty + th, tw + 6, 2, SOMBRA); caja(tx - 4, ty + th - 8, tw + 8, 8, tono(P.col, -0.12)); R(tx - 2, ty + th - 6, tw + 4, 1, tono(P.col, 0.3)); caja(tx, ty, tw, th - 7, P.col); R(tx + 2, ty + 2, tw - 4, 1, tono(P.col, 0.35)); R(tx + 2, ty + th - 10, tw - 4, 1, tono(P.col, -0.2));
+    // alfombra del pasillo, de la puerta al banquillo
+    const T = serio ? "#3a2a5a" : P.tela; R(61, 126, 30, 46, OUT); R(62, 126, 28, 46, T); R(63, 126, 2, 46, ORO); R(87, 126, 2, 46, ORO); for (let y = 130; y < 170; y += 8) { R(74, y, 4, 4, tono(T, -0.22)); R(75, y + 1, 2, 2, ORO); } R(62, 126, 28, 1, tono(T, 0.25));
+    // banquillo: la baranda de detrás y la tarima donde se sientan
+    const [bx, by, bw] = J_.banquillo; R(bx + 1, by + 14, bw, 2, SOMBRA); for (let x = bx + 3; x < bx + bw - 3; x += 6) { R(x, by - 9, 2, 10, OUT); R(x, by - 9, 1, 10, MAD2); } caja(bx, by - 12, bw, 4, MAD); R(bx + 2, by - 11, bw - 4, 1, tono(MAD, 0.35)); for (const x of [bx, bx + bw - 4]) { caja(x, by - 16, 4, 18, MAD); R(x, by - 18, 4, 3, OUT); R(x + 1, by - 18, 2, 2, ORO); }
+    mueble(bx, by + 14, bw, 6, 8, MAD2, tono(MAD2, 0.22)); for (let x = bx + 4; x < bx + bw - 6; x += 10) R(x, by + 10, 7, 2, tono(MAD2, -0.25)); caja(bx + 20, by + 9, 20, 4, ORO); R(bx + 22, by + 10, 16, 2, "#2a1c3a"); for (let x = bx + 23; x < bx + 37; x += 3) R(x, by + 10, 2, 2, "#fff6c0");
+    // mesa de pruebas (derecha) y mesa de la defensa (izquierda): iguales, una a cada lado
+    for (const [k, M] of [["pruebas", J_.pruebas], ["defensa", J_.defensa]]) { const [x, y, w, h] = M; if (k === "defensa" && m.emperadorJ) continue; mueble(x, y + h, w, 9, 9, MAD, tono(MAD, 0.25)); R(x + 3, y + 12, w - 6, 4, tono(MAD, -0.2)); R(x + 3, y + 12, w - 6, 1, tono(MAD, 0.2)); caja(x + w / 2 - 5, y + 11, 10, 4, ORO); R(x + w / 2 - 3, y + 12, 6, 2, k === "pruebas" ? "#d2304a" : "#3a6ac8");
+      if (!m.juicio) continue;
+      if (k === "defensa") { caja(x + 4, y + 2, 9, 5, "#f4f0e0"); R(x + 5, y + 3, 6, 1, "#8a8478"); R(x + 5, y + 5, 4, 1, "#8a8478"); caja(x + 16, y + 1, 5, 6, "#5a8ac8"); R(x + 17, y + 2, 2, 2, "#bfe8ff"); caja(x + 23, y + 3, 4, 3, MAD2); R(x + 24, y, 1, 4, "#f4f0e0"); } // papeles, jarra de agua y tintero con pluma
+      else if (m.pruebas === "bocadillos") { R(x + 2, y + 7, 14, 1, SOMBRA); caja(x + 1, y + 2, 15, 6, "#f4f0e8"); R(x + 3, y + 3, 11, 3, "#dcd6cc"); R(x + 4, y + 4, 2, 1, "#c8a060"); R(x + 8, y + 5, 1, 1, "#b07a34"); R(x + 10, y + 3, 2, 1, "#c8a060"); R(x + 12, y + 5, 1, 1, "#b07a34"); // el plato, vacío y con migas
+        R(x + 18, y + 7, 11, 1, SOMBRA); R(x + 17, y - 2, 12, 10, OUT); R(x + 18, y - 1, 10, 3, "#e0b068"); R(x + 18, y - 1, 10, 1, "#f4d498"); R(x + 18, y + 2, 10, 1, "#7ad84a"); R(x + 18, y + 3, 10, 1, "#ffd23f"); R(x + 18, y + 4, 10, 1, "#d2304a"); R(x + 18, y + 5, 10, 2, "#d8a85a"); R(x + 18, y + 6, 10, 1, "#b88a44");
+        R(x + 25, y - 2, 4, 4, tono(MAD, 0.25)); R(x + 26, y + 2, 3, 3, tono(MAD, 0.25)); R(x + 24, y - 1, 1, 3, OUT); R(x + 25, y + 2, 1, 2, OUT); R(x + 26, y + 4, 1, 1, OUT); // medio bocadillo, con su mordisco
+        caja(x + 5, y - 4, 7, 6, "#ffd23f"); R(x + 8, y - 3, 1, 4, OUT); R(x + 7, y - 2, 1, 1, OUT); for (const [a, b] of [[-2, 20], [-5, 21], [-9, 19], [-13, 21], [-16, 20], [-20, 22], [-24, 20]]) { R(x + a, y + b, 1, 1, "#c8a060"); R(x + a - 1, y + b + 1, 1, 1, "#b07a34"); } } // la etiqueta «1» y el rastro de migas hasta el banquillo
+      else { caja(x + 2, y + 2, 13, 5, "#e8dcc0"); R(x + 4, y + 3, 6, 1, "#8a5a34"); R(x + 6, y + 5, 7, 1, "#d2304a"); R(x + 1, y + 2, 2, 5, "#c8b890"); R(x + 14, y + 2, 2, 5, "#c8b890"); caja(x + 18, y + 3, 8, 4, "#f4f0e0"); R(x + 21, y + 4, 2, 2, "#d2304a"); R(x + 19, y - 1, 2, 5, OUT); R(x + 19, y - 1, 1, 4, ORO); R(x + 18, y - 3, 4, 3, OUT); R(x + 19, y - 2, 2, 1, ORO); } } // un plano enrollado, una carta lacrada y una llave
+    if (!m.juicio) { // 🪧 sala vacía: el cartel, colgado de la baranda del banquillo
+      const [x, y, w] = J_.cartel; R(x + 2, y + 34, w - 2, 2, SOMBRA); for (const a of [x + 8, x + w - 10]) { R(a, y - 3, 2, 4, OUT); R(a, y - 3, 1, 4, "#c3cbe0"); } caja(x, y, w, 34, MAD); caja(x + 2, y + 2, w - 4, 30, "#f4ecd8"); R(x + 3, y + 3, w - 6, 1, "#ffffff"); }
+  }
+  // el estrado va en lo vivo: tapa a quien juzga de cintura para abajo
+  function estrado(q, m, t) { const { R, caja, mueble } = q, [x, y, w, h] = J_.estrado, MAD = J_.MAD, d = golpeMazo(m, t);
+    mueble(x, y + h, w, 16, 7, MAD, tono(MAD, 0.28)); for (const a of [x + 3, x + w - 15]) { R(a, y + 10, 12, 10, tono(MAD, -0.25)); R(a + 1, y + 11, 10, 8, tono(MAD, 0.1)); R(a + 1, y + 11, 10, 1, tono(MAD, 0.35)); } caja(x + 20, y + 9, 16, 12, ORO); R(x + 22, y + 11, 12, 8, "#2a1c3a"); R(x + 27, y + 11, 2, 8, ORO); R(x + 23, y + 12, 10, 1, ORO); R(x + 23, y + 13, 3, 2, ORO); R(x + 30, y + 13, 3, 2, ORO); R(x + 25, y + 18, 6, 1, ORO);
+    // la balanza: sus platillos suben y bajan (de buen humor si el juicio es alegre; muy despacio si es serio)
+    const bx = x + 4, by = y + 5, inc = Math.round(Math.sin(t * (m.tono === "serio" ? 0.5 : 1.6)) * (m.juicio ? 1.6 : 0)); R(bx + 3, by, 6, 2, OUT); R(bx + 4, by, 4, 1, ORO); R(bx + 5, by - 12, 2, 12, OUT); R(bx + 5, by - 12, 1, 12, ORO); R(bx + 4, by - 14, 4, 3, OUT); R(bx + 5, by - 13, 2, 1, "#fff6c0");
+    R(bx - 1, by - 11 + inc, 6, 1, ORO); R(bx + 7, by - 11 - inc, 6, 1, ORO); for (const [a, s] of [[bx - 2, inc], [bx + 8, -inc]]) { R(a, by - 10 + s, 1, 5, tono(ORO, -0.3)); R(a + 5, by - 10 + s, 1, 5, tono(ORO, -0.3)); R(a - 1, by - 5 + s, 8, 2, OUT); R(a, by - 5 + s, 6, 1, ORO); }
+    // el mazo y su tas
+    const mx = x + w - 14, my = y + 5; caja(mx - 1, my - 1, 9, 3, tono(MAD, -0.3));
+    if (d < 0) { R(mx + 4, my - 12, 3, 10, OUT); R(mx + 4, my - 12, 2, 10, "#c08a54"); caja(mx - 1, my - 18, 12, 7, J_.MAD2); R(mx + 1, my - 17, 1, 5, ORO); R(mx + 8, my - 17, 1, 5, ORO); }
+    else { R(mx + 7, my - 5, 8, 3, OUT); R(mx + 7, my - 5, 8, 2, "#c08a54"); caja(mx - 2, my - 8, 11, 7, J_.MAD2); R(mx, my - 7, 1, 5, ORO); R(mx + 6, my - 7, 1, 5, ORO);
+      if (d < 0.14) { for (const [a, b] of [[-4, -8], [10, -9], [-5, -2], [12, -3], [3, -11]]) R(mx + a, my + b, 2, 2, "#fff6c0"); R(mx - 2, my - 5, 1, 1, "#ffd23f"); R(mx + 9, my - 6, 1, 1, "#ffd23f"); } }
+    if (m.luz !== "dia") { for (const a of [x - 5, x + w + 3]) { R(a - 1, y + 14, 4, 2, OUT); R(a, y + 14, 2, 1, ORO); R(a, y + 4, 2, 10, OUT); R(a, y + 4, 1, 10, ORO); R(a - 1, y + 1, 4, 4, OUT); R(a, y + 1, 2, 3, "#f4f0e0"); q.llama(a + 1, y + 1, t + a, 1); } } // velas
+  }
+  const banco = (q, x, y) => { const { R, caja } = q, M = "#7a4a2a"; R(x + 1, y + 9, 48, 2, SOMBRA); caja(x, y, 48, 9, M); R(x + 2, y + 2, 44, 1, tono(M, 0.3)); for (let a = x + 3; a < x + 44; a += 11) { R(a, y + 4, 8, 3, tono(M, -0.22)); } for (const a of [x - 1, x + 46]) { caja(a, y - 5, 3, 14, tono(M, -0.12)); R(a, y - 6, 3, 2, OUT); R(a + 1, y - 6, 1, 1, ORO); } };
+  // un perro sentado que ladea la cabeza: el cuerpo quieto y la cabeza (del collar para arriba) girando sobre el cuello
+  function perroJuicio(q, S, x, y, k, espejo, ang, migas) { const g = q.ctx, W = S.width, H = S.height, C = 17, px = 19; g.save(); g.imageSmoothingEnabled = false; g.translate(x, y); g.scale(espejo ? -k : k, k);
+    g.drawImage(S, 0, C, W, H - C, -W / 2, -H + C, W, H - C); g.translate(-W / 2 + px, -H + C); g.rotate(ang); g.drawImage(S, 0, 0, W, C, -px, -C, W, C);
+    if (migas) { g.fillStyle = "#c8903c"; g.fillRect(27 - px, 14 - C, 1, 1); g.fillRect(29 - px, 13 - C, 1, 1); g.fillStyle = "#8a5a24"; g.fillRect(28 - px, 15 - C, 1, 1); g.fillRect(25 - px, 15 - C, 1, 1); } g.restore(); }
+  function vivoJuicio(q, m, t) { const { R, caja } = q, g = q.ctx, M = m.motor, serio = m.tono === "serio", tl = m.tl ?? t, G = m.g || {}, vivoG = (k) => (k in G ? G[k] : !serio && Boolean(m.juicio));
+    for (const x of [20, 110]) ventana(q, x, 12, 22, 28, m, t, true);
+    for (const x of [48, 102]) { if (m.era >= 4) R(x, 25, 2, 5, m.era === 4 ? "#ff3fa8" : "#fff6c0"); else q.llama(x + 1, 30, t + x, 1); }
+    const gente = (p, x, y, dir, sube = 0) => { if (!p || !M?.retrato) return; const S = M.retrato(p, dir, 0, false), k = 2 * (S.k || 1); R(Math.round(x) - 7, y - 1, 14, 3, SOMBRA); g.imageSmoothingEnabled = false; g.drawImage(S.cv, Math.round(x - S.ax * k), Math.round(y - sube - S.ay * k), S.cv.width * k, S.cv.height * k); };
+    // quien juzga, detrás del estrado (da un saltito con cada golpe de mazo)
+    const d = golpeMazo(m, t); if (m.juez && m.juicio) { const [x, y0] = J_.juez, y = y0 - (d > -0.16 && d < 0.1 ? 1 : 0), B = "#f4f0e8", B2 = "#cfc8d8"; gente(m.juez, x, y0, 1, y0 - y);
+      R(x - 9, y - 13, 18, 14, OUT); R(x - 8, y - 12, 16, 13, "#241a36"); R(x - 8, y - 12, 2, 13, "#3a2c52"); R(x - 2, y - 13, 5, 7, OUT); R(x - 1, y - 13, 1, 6, B); R(x + 1, y - 13, 1, 6, B); // toga con su babero blanco
+      R(x - 8, y - 27, 16, 5, OUT); R(x - 7, y - 26, 14, 4, B); R(x - 6, y - 26, 12, 1, "#ffffff"); for (let i = -6; i < 7; i += 3) R(x + i, y - 24, 1, 2, B2);
+      for (const s of [-1, 1]) { const a = s < 0 ? x - 10 : x + 7; R(a, y - 24, 4, 13, OUT); R(a + (s < 0 ? 1 : 0), y - 23, 3, 11, B); for (let j = 0; j < 4; j++) R(a + (s < 0 ? 1 : 0), y - 21 + j * 3, 3, 1, B2); } }
+    estrado(q, m, t);
+    m.guardias.forEach((p, i) => { const [x, y] = J_.guardias[i]; gente(p, x, y, i ? -1 : 1); const lx = x + (i ? -9 : 8); R(lx, y - 30, 2, 30, OUT); R(lx, y - 30, 1, 29, "#8a5a34"); R(lx - 1, y - 35, 4, 6, OUT); R(lx, y - 34, 2, 4, "#c3cbe0"); }); // con su lanza
+    // el banquillo
+    const [bx, by, bw] = J_.banquillo, PM = window.PlanetaMotor;
+    if (m.perros.length && PM?.spritePerro) m.perros.forEach((p, i) => { const S = PM.spritePerro(p.raza, "sienta", Math.floor(t * 2.2 + i) % 2), x = bx + (i ? bw - 16 : 16), y = by + 7, ang = vivoG("ladea") ? 0.3 * Math.max(-1, Math.min(1, Math.sin(tl * 1.15 + i * 1.4) * 2.4)) : 0, k = 0.92;
+      R(x - 9, y, 18, 2, SOMBRA); perroJuicio(q, S, x, y, k, Boolean(i), ang, m.pruebas === "bocadillos");
+      if (vivoG("migas")) for (let j = 0; j < 3; j++) { const f = (tl * 0.55 + j / 3 + i * 0.4) % 1, sx = x + (i ? -1 : 1) * (9 + j) * k; g.globalAlpha = Math.min(1, (1 - f) * 2); R(Math.round(sx + Math.sin(f * 6 + j) * 1.2), Math.round(y - 14 * k + f * 13), 1, 1, j % 2 ? "#c8903c" : "#8a5a24"); } g.globalAlpha = 1; });
+    m.acusados.forEach((p, i) => gente(p, bx + bw / 2 + (i - (m.acusados.length - 1) / 2) * 20, by + 8, 1));
+    // el Emperador, de abogado defensor (son sus perros): junto a la mesa de la defensa
+    if (m.emperadorJ && PM?.spriteEmperador) { const S = PM.spriteEmperador(m.era, PM.equipoEmp?.({}) || 0, Math.floor(t * 1.6) % 2), k = 0.4, x = 26, y = 121; R(x - 13, y - 1, 26, 3, SOMBRA); g.imageSmoothingEnabled = false; g.drawImage(S.cv, Math.round(x - S.ax * k), Math.round(y - (S.ay - 1) * k), S.cv.width * k, S.cv.height * k); }
+    // el público, fila a fila (los de delante tapan a los de detrás), y sus bancos por delante de cada fila
+    J_.bancos.forEach(([x, y], b) => { for (let i = 0; i < 3; i++) { const p = m.publico[b * 3 + i]; if (!p) continue; const n = b * 3 + i, mur = vivoG("murmullo"), sube = mur && Math.sin(tl * 3.1 + n * 1.7) > 0.72 ? 1 : 0, px = x + 8 + i * 16; gente(p, px, y + 7, x < 60 ? 1 : -1, sube);
+        if (mur && (Math.floor(tl / 1.3 + n * 0.37) + n) % 5 === 0) { const yy = y - 22; R(px + 3, yy, 11, 7, OUT); R(px + 4, yy + 1, 9, 5, "#ffffff"); R(px + 5, yy + 7, 2, 1, OUT); R(px + 5, yy + 6, 2, 1, "#ffffff"); for (let k = 0; k < 3; k++) R(px + 6 + k * 2 + (k ? 0 : 0), yy + 3, 1, 1, OUT); } } banco(q, x, y); });
+    if (!m.juicio) { // lo que dice el cartel
+      const [x, y, w] = J_.cartel, cx = x + w / 2, cabe = (txt, peso, tam, ancho) => { g.font = `${peso} ${tam}px system-ui,sans-serif`; while (g.measureText(txt).width > ancho && tam > 3) g.font = `${peso} ${tam -= 0.5}px system-ui,sans-serif`; }; g.textAlign = "center"; g.textBaseline = "alphabetic";
+      cabe(m.cartel[0], 900, 8, w - 8); g.fillStyle = "#a81c34"; g.fillText(m.cartel[0], cx, y + 11); cabe(m.cartel[1], 700, 5, w - 8); g.fillStyle = "#3a2a1a"; g.fillText(m.cartel[1], cx, y + 17);
+      R(x + 6, y + 19, w - 12, 1, "#c8b890"); cabe("PRÓXIMO JUICIO", 800, 4.5, w - 8); g.fillStyle = "#6a5a48"; g.fillText("PRÓXIMO JUICIO", cx, y + 24); const f = m.proximo ? diaMes(m.proximo.t0).toUpperCase() : "YA SE VERÁ"; cabe(f, 900, 7.5, w - 8); g.fillStyle = "#1c1428"; g.fillText(f, cx, y + 31); g.textAlign = "start"; }
+    if (m.luz === "dia" && m.tono !== "serio") { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.055 + 0.012 * Math.sin(t * 0.8); g.fillStyle = "#fff0b0"; for (const [x, s] of [[22, 1], [112, -1]]) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x + 18, 40); g.lineTo(x + 18 + s * 44, 150); g.lineTo(x + s * 30, 150); g.closePath(); g.fill(); } g.restore(); // el sol entra por los ventanales
+      for (let i = 0; i < 8; i++) { const f = (t * 0.05 + i / 8) % 1, x = 24 + ((i * 37) % 104), y = 60 + ((i * 53) % 70) - f * 14; g.globalAlpha = Math.sin(f * 3.14159) * 0.7; R(Math.round(x + Math.sin(t * 0.6 + i) * 3), Math.round(y), 1, 1, "#fff6c0"); } g.globalAlpha = 1; } // motas de polvo al sol
+  }
+  // después de la penumbra: la lluvia en los cristales, el relámpago y las sombras largas del juicio serio
+  function despuesJuicio(q, m, t) { if (!m.lluvia) return; const { R } = q, g = q.ctx, rayo = (() => { const c = t % 9.5; return c > 6 && c < 6.12 ? 1 : c > 6.25 && c < 6.5 ? 0.6 * (1 - (c - 6.25) / 0.25) : 0; })();
+    for (const x of [20, 110]) { if (rayo) { g.globalAlpha = rayo * 0.85; R(x + 2, 14, 18, 24, "#dfe8ff"); g.globalAlpha = 1; } for (let i = 0; i < 9; i++) { const f = (t * 1.9 + i * 0.37) % 1, a = x + 3 + ((i * 7) % 16), b = 14 + Math.floor(f * 21); R(a, b, 1, 3, "rgba(190,210,255,.75)"); } for (let i = 0; i < 3; i++) { const f = (t * 0.22 + i / 3) % 1; R(x + 5 + i * 6, 15 + Math.floor(f * 21), 1, 1, "#dfe8ff"); } }
+    g.save(); g.globalCompositeOperation = "multiply"; g.globalAlpha = 0.34; g.fillStyle = "#1a1438"; for (const [x, s] of [[7, 1], [135, -1]]) { g.beginPath(); g.moveTo(x, 76); g.lineTo(x + 10, 76); g.lineTo(x + 10 + s * 26, SY); g.lineTo(x + s * 14, SY); g.closePath(); g.fill(); } g.restore(); // las columnas alargan su sombra
+    if (rayo) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = rayo * 0.16; g.fillStyle = "#bfd0ff"; g.fillRect(0, 0, RW, RH); g.restore(); } }
+  const lucesJuicio = (m) => (m.tono === "serio" ? [{ x: 44, y: 62, r: 30, c: "#ffb86a", a: 0.55, fl: 1 }, { x: 108, y: 62, r: 30, c: "#ffb86a", a: 0.55, fl: 1 }, { x: 76, y: 54, r: 22, c: "#ffd8a0", a: 0.3, fl: 0 }, { x: 76, y: 106, r: 36, c: "#bfd0ff", a: 0.22, fl: 0 }, { x: 49, y: 28, r: 20, c: "#ff9a3f", a: 0.4, fl: 1 }, { x: 103, y: 28, r: 20, c: "#ff9a3f", a: 0.4, fl: 1 }, { x: 31, y: 26, r: 24, c: "#8aa0ff", a: 0.32, fl: 0 }, { x: 121, y: 26, r: 24, c: "#8aa0ff", a: 0.32, fl: 0 }]
+    : [{ x: 44, y: 62, r: 36, c: "#ffb86a", a: 0.5, fl: 1 }, { x: 108, y: 62, r: 36, c: "#ffb86a", a: 0.5, fl: 1 }, { x: 49, y: 28, r: 34, c: "#ff9a3f", a: 0.5, fl: 1 }, { x: 103, y: 28, r: 34, c: "#ff9a3f", a: 0.5, fl: 1 }, { x: 76, y: 120, r: 60, c: "#ffd23f", a: 0.2, fl: 0 }]);
+  // para las pruebas: lo que ocupa el suelo (nada se pisa) → [x, y, w, h, nombre]
+  function huecosJuicio(m) { const H = [[J_.tarima[0] - 4, J_.tarima[1], J_.tarima[2] + 8, J_.tarima[3], "tarima"], [J_.banquillo[0], J_.banquillo[1] - 16, J_.banquillo[2], 30, "banquillo"], [...J_.pruebas, "mesa de pruebas"], [...J_.defensa, "mesa de la defensa"], ...J_.bancos.map(([x, y], i) => [x - 1, y - 6, 50, 17, "banco " + (i + 1)]), ...J_.guardias.map(([x, y], i) => [x - 9, y - 6, 18, 7, "guardia " + (i + 1)])];
+    return m?.emperadorJ ? H.filter((h) => h[4] !== "mesa de la defensa").concat([[10, 106, 32, 17, "Emperador"]]) : H; }
+
   // ── qué se pinta en cada tipo de cuarto ──
   const ESCENA = {
     casa: { fondo: fondoCasa, vivo: vivoCasa, luces: lucesCasa }, obra: { fondo: fondoObra, vivo: vivoObra, luces: () => [{ x: 76, y: 110, r: 70, c: "#8aa0ff", a: 0.18, fl: 0 }] }, libre: { fondo: fondoLibre, vivo: vivoLibre, luces: () => [] },
     trono: { fondo: fondoTrono, vivo: vivoTrono, luces: lucesTrono }, tesoro: { fondo: fondoTesoro, vivo: vivoTesoro, luces: lucesTesoro }, salon: { fondo: fondoSalon, vivo: vivoSalon, luces: lucesSalon },
+    juicio: { fondo: fondoJuicio, vivo: vivoJuicio, luces: lucesJuicio, despues: despuesJuicio }, // ⚖️
   };
   // pinta(ctx, m, t, S, { motor, p }): el cuarto entero en ctx, a S píxeles por punto. Lo quieto se guarda en m._f y solo se copia.
   function pinta(ctx, m, t, S, env = {}) {
@@ -642,7 +769,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(m._f, 0, 0); ctx.setTransform(S, 0, 0, S, 0, 0); const q = pincel(ctx);
     E0.vivo(q, m, t);
     if (m.tipo === "trono") emperador(q, m, t); else if (m.tipo === "salon") perros(q, m, t); else if (m.tipo === "casa" || m.tipo === "obra") { if (m.dentro) persona(q, m, t, env.motor, env.p, m.tipo === "obra" ? [66, 146, 1, 0] : env.pos); if (m.tipo === "casa") mascota(q, m, t); }
-    noche(q, m, t, m._luces); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    noche(q, m, t, m._luces); if (E0.despues) E0.despues(q, m, t); ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   // ── quién vive dónde, y dónde anda ahora ──
@@ -669,6 +796,7 @@
       if (cual === "tesoro") { const mon = Math.max(0, (datos?.tesoro?.monedas || 0) - (datos?.tesoro?.gastado || 0)); return { m: { ...base, tipo: "tesoro", monedas: mon }, titulo: "Tesoro Imperial", sub: `${mon.toLocaleString("es-ES")} ${mon === 1 ? "moneda" : "monedas"}`, nota: mon ? "Cada «me gusta» en un vídeo es una moneda, y aquí están todas. Contadas. Dos veces." : "Ni una moneda. El ratón dice que él no ha sido.", chips: [datos?.tesoro?.gastado ? `Ya gastadas: ${datos.tesoro.gastado}` : "", "Al llenarse, se construye también lo que perdió una votación"] }; }
       if (cual === "salon") { const P = (motor.PERROS || []).map((d) => ({ raza: d.raza, nombre: d.nombre || (d.i ? "Border collie" : "Sabueso"), duerme: /duerme|tumbado/.test(d.hace) || d.pose === "duerme" })), dur = P.filter((d) => d.duerme).length;
         return { m: { ...base, tipo: "salon", perros: P }, titulo: "Salón de la chimenea", sub: P.map((d) => d.nombre).join(" y ") || "El rincón de los perros", nota: !P.length ? "El fuego está encendido y los cojines, calientes." : dur === P.length ? "Duermen junto al fuego. Si sueñan, sueñan con huesos imperiales." : dur ? "Uno duerme y el otro vigila con un ojo abierto." : "Ahora mismo están de guardia, pero pasan por aquí cada dos por tres a mirar los cojines.", chips: ["Sus cojines no se tocan", "El retrato lo eligió el Emperador"] }; }
+      if (cual === "juicio") { const J = salaJuicio({ motor, datos, hora }); return { m: { ...base, ...J.m }, titulo: "Sala de juicios", sub: J.sub, nota: J.nota, chips: J.chips }; } // ⚖️
       const E = motor.gente.find((g) => g.id === "emperador"), P0 = motor.LUGARES.palacio; let esta = false; if (E && !E.oculto) { let dx = Math.abs(E.x - P0.x); if (dx > motor.PW / 2) dx = motor.PW - dx; esta = Math.hypot(dx, E.y - P0.y) < 130; }
       const d = E && !esta ? dondeAnda(motor, datos, E) : null;
       return { m: { ...base, tipo: "trono", emperador: esta, equipo: PM()?.equipoEmp?.(datos || {}) || 0 }, titulo: "Sala del trono", sub: "Palacio del Emperador", nota: esta ? "El Emperador recibe. Se entra sin llamar, pero con respeto." : `El trono está vacío: el Emperador ha salido${d?.lugar ? ` (${d.lugar})` : ""}. Sentarse no está prohibido. Tampoco permitido.`, chips: [ERAS[era].n, `${n.toLocaleString("es-ES")} vecinos`] }; };
@@ -740,7 +868,7 @@
     const medir = () => { const r = esc.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1), S = Math.max(1, Math.floor(Math.min((r.width - 6) * dpr / RW, (r.height - 16) * dpr / RH))); if (S !== est.S || cv.width !== RW * S) { est.S = S; cv.width = RW * S; cv.height = RH * S; cv.style.width = RW * S / dpr + "px"; cv.style.height = RH * S / dpr + "px"; } };
     const poner = (R1) => { est.R = R1; tB.textContent = R1.titulo; tS.textContent = R1.sub || ""; nota.textContent = R1.nota || ""; cv.setAttribute("aria-label", `${R1.titulo}. ${R1.nota || ""}`);
       chips.replaceChildren(...(R1.chips || []).filter(Boolean).map((c) => crea("span", "", c)));
-      salas.replaceChildren(); salas.hidden = !R1.salas; if (R1.salas) for (const [k, n] of [["trono", "👑 Trono"], ["tesoro", "💰 Tesoro"], ["salon", "🔥 Chimenea"]]) { const b = crea("button", "pi-b", n); b.type = "button"; b.setAttribute("aria-pressed", String(R1.sala === k)); b.addEventListener("click", () => { poner(resolver({ ...o, persona: null, cosa: null, sala: k })); cv.style.animation = "none"; void cv.offsetWidth; cv.style.animation = ""; }); salas.append(b); }
+      salas.replaceChildren(); salas.hidden = !R1.salas; if (R1.salas) for (const [k, n] of [["trono", "👑 Trono"], ["tesoro", "💰 Tesoro"], ["salon", "🔥 Chimenea"], ["juicio", "⚖️ Juicios"]]) { const b = crea("button", "pi-b", n); b.type = "button"; b.setAttribute("aria-pressed", String(R1.sala === k)); b.addEventListener("click", () => { poner(resolver({ ...o, persona: null, cosa: null, sala: k })); cv.style.animation = "none"; void cv.offsetWidth; cv.style.animation = ""; }); salas.append(b); }
       acc.replaceChildren(); est.timbres?.remove(); est.timbres = null; cv.hidden = Boolean(R1.lista);
       if (R1.lista) { const T = crea("div", "pi-timbres"); for (const nom of R1.lista) { const b = crea("button"), s = crea("span", "", nom); b.type = "button"; b.append(s); b.addEventListener("click", () => { const p = o.motor.gente.find((x) => x.apuntado && x.nombre === nom); if (p) poner(resolver({ ...o, persona: p, cosa: null })); }); T.append(b); } esc.append(T); est.timbres = T; }
       if (R1.propia && R1.m.tipo === "casa") { const b = crea("button", "pi-b oro", "📤 Compartir mi casa"); b.type = "button"; b.addEventListener("click", () => foto(est)); acc.append(b); }
@@ -794,5 +922,5 @@
       const txt = `Así es mi casa en el Planeta desde Cero 🪐 @planetadesdecero · https://${WEB}/?yo=${encodeURIComponent(u)}`; try { navigator.share({ files: [archivo], text: txt }).catch((err) => { if (err?.name !== "AbortError") bajar(); }); } catch { bajar(); } });
   }
 
-  window.PlanetaInterior = { abrir, cerrar, get abierto() { return Boolean(abierta); }, resolver, modelo, huecos, pinta, tarjeta, RW, RH, OFICIOS: Object.keys(OFICIO), DE_OFICIO, PAPELES: Object.keys(PAPEL), DE_PAPEL, ERAS: ERAS.map((e) => e.n) };
+  window.PlanetaInterior = { juicio: (o) => { const J = salaJuicio(o), era = o.era ?? o.motor?.nivel?.() ?? 2; return { ...J, m: { clave: "palacio", era, luz: luzDe(o.hora ?? 12), hora: o.hora ?? 12, palacio: true, ...J.m } }; }, juiciosDe, huecosJuicio, abrir, cerrar, get abierto() { return Boolean(abierta); }, resolver, modelo, huecos, pinta, tarjeta, RW, RH, OFICIOS: Object.keys(OFICIO), DE_OFICIO, PAPELES: Object.keys(PAPEL), DE_PAPEL, ERAS: ERAS.map((e) => e.n) };
 })();
