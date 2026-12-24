@@ -3,7 +3,7 @@
  "dia": 5,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 45,
+ "seguidores": 51,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -5228,8 +5228,17 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/DhTptN9Dtoh/",
-  "youtube": "https://www.youtube.com/shorts/SQwwB-5hoFs"
+  "instagram": "https://www.instagram.com/reel/DhWOfbFAS3o/"
+ },
+ "votacion": {
+  "dia": 5,
+  "opciones": [
+   "Cantera",
+   "Molino"
+  ],
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/DhWOfbFAS3o/"
+  }
  },
  "nave": "2026-12-24T22:00:00.000Z"
 }
