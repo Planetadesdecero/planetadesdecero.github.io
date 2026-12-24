@@ -2873,6 +2873,7 @@
     let cacheInv = { t: -1, v: null };
     function invasion() {
       const I = estado.invasion; if (!I) return null;
+      if (hora == null) { const ms0 = Date.now(); if (ms0 - cacheInv.t < 250 && ms0 >= cacheInv.t) return cacheInv.v; } // (pulido, 24-12-2026) primero la respuesta guardada: antes contaba a todos los vecinos en cada llamada, y se llama decenas de veces por fotograma
       const n = I.vecinos ?? (estado.habitantes || []).filter((h) => h && h.nombre).length, base = { n, meta: I.meta, fuerza: Math.min(1, n / I.meta), k: 31 };
       if (hora != null) { const f = (I.video || []).find((q) => reloj >= q.a && reloj < q.b); return f ? { ...base, fase: f.fase, avance: f.avance, naves: 9, u: (f.u0 ?? 0) + ((f.u1 ?? 1) - (f.u0 ?? 0)) * (reloj - f.a) / (f.b - f.a) } : null; }
       const ms = Date.now(); if (ms - cacheInv.t < 250 && ms >= cacheInv.t) return cacheInv.v;
@@ -3403,6 +3404,13 @@
         if (Math.abs(distX(x, P0.x, PW)) < 850 && y > P0.y + 20 && y < P0.y + PLANO.palacio.av + CIUDAD2.SUR + 60) return true; // la ciudad, la de hoy y la que viene
         if (obras.some((o) => o.tipo === "campo_super" ? cerca(o.x, o.y, CAMPO_S.A + 30, CAMPO_S.B * 2 + 60, 24) : o.tipo === "doma" ? cerca(o.x, o.y, CAMPO_D.A + 24, 130, 30) : o.tipo === "cuartel" ? cerca(o.x, o.y, CUARTEL.A + 40, 2 * CUARTEL.B + 60, 30) : o.tipo === "cueva" ? cerca(o.x, o.y, 84, 90, 40) : cerca(o.x, o.y, 34, 60, 14))) return true;
         return ANILLO.some((q) => q && cerca(q.x, q.y, 24, 50, 16)); };
+      // 🪦 (pulido, 24-12-2026) el cementerio no se mueve de un día a otro: su sitio se apunta en estado.fijos.cementerio (fijarCasas), como la muralla. Mientras siga libre
+      // (nada encima, ni agua ni calzada), ahí se queda, y su verja sale al punto más cercano de la carretera grande. Si un día deja de valer, se busca otro como siempre.
+      const libre = (x, y) => { let ok = !pisa(x, y); for (let a = -60; a <= 60 && ok; a += 12) for (let b = -44; b <= 44 && ok; b += 11) if (!andable(envolver(x + a, PW), y + b) || CAMINOS.tiles[Math.floor((y + b) / T) * MW + envolver(Math.floor((x + a) / T), MW)]) ok = false; return ok; };
+      const CANDS = ["noche", "dia"].flatMap((id) => Array.from({ length: 70 }, (_, k) => [id, 430 + k * 15])), FC = FIJOS.cementerio && !Array.isArray(FIJOS.cementerio) ? FIJOS.cementerio : null;
+      if (FC) { const x = envolver(P0.x + FC.x, PW), y = P0.y + FC.y; let mejor = null; if (libre(x, y)) for (const [id, s0] of CANDS) { const via = RED.palacio?.[id]; if (!via) continue; const [vx, vy] = enLinea(via, s0), d = Math.hypot(haciaX(vx, x, PW), vy - (y + (FC.abajo ? 64 : -64))); if (!mejor || d < mejor.d) mejor = { d, via, s0, vx, vy }; }
+        if (mejor && mejor.d < 60) { const { via, s0, vx, vy } = mejor; let s1 = Math.min(s0, 420), cerca = enLinea(via, s1); while (s1 > 60 && !recorrido(P0.x + 20, P0.y + 80, cerca[0], cerca[1])) cerca = enLinea(via, s1 -= 30);
+          const va = []; for (let q = s1; q < s0; q += 12) va.push(enLinea(via, q).slice(0, 2)); va.push([vx, vy], [x, y + (FC.abajo ? 40 : -40)]); return (CEM_VIA = { x, y, va }), { x, y, ok: true, via: [vx, vy], abajo: Boolean(FC.abajo) }; } }
       for (const [id, s0] of ["noche", "dia"].flatMap((id) => Array.from({ length: 70 }, (_, k) => [id, 430 + k * 15]))) { const via = RED.palacio?.[id]; if (!via) continue; const [vx, vy] = enLinea(via, s0);
         for (const dy of [-64, 64, -84, 84]) { const x = vx, y = vy + dy; let ok = !pisa(x, y); for (let a = -60; a <= 60 && ok; a += 12) for (let b = -44; b <= 44 && ok; b += 11) if (!andable(envolver(x + a, PW), y + b) || CAMINOS.tiles[Math.floor((y + b) / T) * MW + envolver(Math.floor((x + a) / T), MW)]) ok = false; if (!ok) continue;
           let s1 = Math.min(s0, 420), cerca = enLinea(via, s1); while (s1 > 60 && !recorrido(P0.x + 20, P0.y + 80, cerca[0], cerca[1])) cerca = enLinea(via, s1 -= 30); // hasta donde llega la red de calles…
@@ -4897,10 +4905,10 @@
       }
       ctx.restore();
     }
-    function bocadillo(ctx, x, y, txt, z) {
+    function bocadillo(ctx, x, y, txt, z, estricto) { // (pulido, 24-12-2026) estricto: si después de subir cuatro veces sigue sin caber, no sale (con miles de vecinos se amontonaban)
       ctx.font = `600 ${Math.max(11, Math.min(16, 3.4 * z)) * LETRA}px sans-serif`;
       const w = ctx.measureText(txt).width + 14 * LETRA, h = Math.max(18, Math.min(26, 5.6 * z)) * LETRA, bx = Math.round(x - w / 2); let by = Math.round(y - h);
-      for (let n = 0; n < 4 && !libreR(bx, by, w, h); n++) by -= h + 5; PUESTOS_R.push([bx, by, w, h, null]); // (23-12) los bocadillos tampoco se amontonan: el que no cabe, sube
+      for (let n = 0; n < 4 && !libreR(bx, by, w, h); n++) by -= h + 5; if (estricto && !libreR(bx, by, w, h)) return false; PUESTOS_R.push([bx, by, w, h, null]); // (23-12) los bocadillos tampoco se amontonan: el que no cabe, sube
       ctx.fillStyle = "rgba(255,255,255,.94)"; ctx.fillRect(bx, by, w, h); ctx.fillRect(Math.round(x - 2), by + h, 4, 4);
       ctx.fillStyle = "#1b1530"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, by + h / 2 + 1); ctx.textBaseline = "alphabetic";
     }
@@ -5602,6 +5610,32 @@
     // pintar a quien está DELANTE (más abajo que su base). Los de detrás siguen tapados. (22-12: «o las pasan por encima o al revés»)
     let TAPAN = [];
     const tapa = (x, yb, w, h) => TAPAN.push({ x, yb, w, h });
+    // 🏙️ (pulido, 24-12-2026) QUIEN ESTÁ DETRÁS DE UN EDIFICIO ALTO NO SE VE. Los edificios van pintados en el suelo (trozos del mapa) y la gente, después: quien andaba por la
+    // calle de detrás de unos pisos salía dibujado encima de la fachada y del tejado. Ahora, de cada edificio alto (pisos, bloques, naves, torres y muralla) se guarda su
+    // silueta la primera vez que alguien pasa por detrás (como mucho dos por fotograma, 160 guardadas), y a quien está detrás se le pinta en un lienzo aparte, se le recorta
+    // la silueta y se pone en la pantalla: se ve solo lo que asoma. No cuesta nada por fotograma para quien no está detrás de nada (una consulta a una rejilla de 128 px).
+    const TAPA_T = { pisos: [150, 250], pisos_l: [150, 250], bloque_dia: [90, 150], bloque_noche: [90, 150], nave2: [130, 120], torre_magia: [50, 130], torre_muro: [72, 104], muro: [28, 44] };
+    let TAPA_G = null, TAPA_N = 0, TAPA_LZ = null; const TAPA_S = new Map();
+    function tapaRejilla() { TAPA_G = new Map(); for (const o of obras) { const d = TAPA_T[o.tipo]; if (!d || o.viva || (o.tipo === "muro" && Math.abs(o.by) > 3)) continue; // (el muro de canto no tapa a nadie: no tiene nada delante)
+        const t = { o, x: o.tipo === "muro" ? o.x + o.bx / 2 : o.x, y: o.y, hw: d[0], alto: d[1], S: null }; for (let c = Math.floor((t.x - d[0] - 8) / 128); c <= Math.floor((t.x + d[0] + 8) / 128); c++) { const k = envolver(c, PW / 128); if (!TAPA_G.has(k)) TAPA_G.set(k, []); TAPA_G.get(k).push(t); } } }
+    function tapaSilueta(t) { if (TAPA_N <= 0) return null; TAPA_N--; const o = t.o, w = t.hw * 2, h = t.alto + 30, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d", { willReadFrequently: true });
+      g.translate(Math.round(t.hw - t.x), Math.round(t.alto + 4 - t.y)); edificios(g, [], { id: o.tipo, o }, o.x, o.y); const im = g.getImageData(0, 0, w, h), d = im.data; let a = w, b = h, c = -1, e = -1;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = (j * w + i) * 4 + 3; if (d[q] > 200) { d[q] = 255; if (i < a) a = i; if (i > c) c = i; if (j < b) b = j; if (j > e) e = j; } else d[q] = 0; } // solo lo macizo: las sombras del suelo no tapan a nadie
+      if (c < 0) return (t.S = { nada: true }); const r = document.createElement("canvas"); r.width = c - a + 1; r.height = e - b + 1; r.getContext("2d").putImageData(im, -a, -b);
+      t.S = { cv: r, x0: a - t.hw, y0: b - t.alto - 4, w: r.width, h: r.height }; TAPA_S.set(t, 1); if (TAPA_S.size > 160) { const v = TAPA_S.keys().next().value; v.S = null; TAPA_S.delete(v); } return t.S; }
+    // ¿qué edificios altos tiene delante? (está detrás quien tiene los pies más arriba que la base del edificio y cae dentro de su silueta)
+    function tapadoPor(p) { if (!TAPA_G) tapaRejilla(); const L = TAPA_G.get(envolver(Math.floor(p.x / 128), PW / 128)); if (!L) return null; let R = null;
+      for (const t of L) { if (p.y >= t.y - 2 || p.y < t.y - t.alto - 4) continue; const dx = haciaX(p.x, t.x, PW); if (dx < -t.hw - 8 || dx > t.hw + 8) continue; const S = t.S || tapaSilueta(t); if (!S || S.nada) continue;
+        if (dx < S.x0 - 7 || dx > S.x0 + S.w + 7 || p.y <= t.y + S.y0 || p.y - 18 >= t.y + S.y0 + S.h) continue; (R = R || []).push(t);
+        if (dx > S.x0 + 2 && dx < S.x0 + S.w - 2 && p.y - 15 > t.y + S.y0 && p.y < t.y + S.y0 + S.h) R.lleno = true; } // entero detrás: ni rótulo ni bocadillo
+      return R; }
+    function pintaTapado(ctx, p, x, y, zp, z, R) { const A = Math.round(56 * zp), B = Math.round(104 * zp), w = A * 2, h = B + Math.round(14 * zp); if (!TAPA_LZ) TAPA_LZ = document.createElement("canvas"); if (TAPA_LZ.width !== w || TAPA_LZ.height !== h) { TAPA_LZ.width = w; TAPA_LZ.height = h; }
+      const g = TAPA_LZ.getContext("2d"), ox = A - Math.round(x), oy = B - Math.round(y), n0 = COLA_R ? COLA_R.length : 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = false; g.translate(ox, oy);
+      if (!(p.tarea === "duerme" && p.estado === "tarea")) { g.fillStyle = "rgba(10,6,24,.35)"; g.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); }
+      sprite(g, p, x, y - (p.monta ? 7.5 * zp : 0) - (p.brinco > reloj ? Math.round(Math.abs(Math.sin((p.brinco - reloj) * 7)) * 5 * zp) : 0), zp);
+      if (COLA_R) for (let i = n0; i < COLA_R.length; i++) COLA_R[i][0] = ctx.getTransform(); // (los rótulos que haya apuntado, con las cuentas de la pantalla, no las del lienzo)
+      g.globalCompositeOperation = "destination-out"; for (const t of R) { const S = t.S; g.drawImage(S.cv, Math.round(x + (haciaX(t.x, p.x, PW) + S.x0) * z), Math.round(y + (t.y - p.y + S.y0) * z), Math.round(S.w * z), Math.round(S.h * z)); }
+      g.globalCompositeOperation = "source-over"; ctx.drawImage(TAPA_LZ, -ox, -oy); }
     // el tráfico de las eras: carros a motor (3), coches que vuelan sobre la avenida y el paseo (4), y naves y ascensor orbital (5)
     function transito(ctx, pant, zp, z, t, fuera) { const E = NIVEL_PUEBLO;
       const R = (x, y, a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); };
@@ -5733,7 +5767,7 @@
         for (let k = 0; k < 16; k++) { const q = (t * 0.16 + hash3(k, 1, 361, 1)) % 1, a = (hash3(k, 2, 361, 1) - 0.5) * 54 + Math.sin(t * 2 + k) * 2, b = -34 + q * 56; ctx.globalAlpha = Math.min(1, (1 - q) * 3); R(a, b, 1.4, 1, ["#ff9ac0", "#ffffff", "#ffd0e0"][k % 3]); } ctx.globalAlpha = 1;
         if (h >= 18 && h < 20) for (let k = 0; k < 3; k++) { const q = (t * 0.35 + k / 3) % 1, a = Math.sin(t + k * 2) * 6 - 2, b = -14 - q * 20; ctx.globalAlpha = 1 - q; R(a, b, 2, 2, "#ff4a7a"); R(a + 3, b, 2, 2, "#ff4a7a"); R(a, b + 1, 5, 2, "#ff4a7a"); R(a + 1, b + 3, 3, 1, "#ff4a7a"); R(a + 2, b + 4, 1, 1, "#ff4a7a"); } ctx.globalAlpha = 1;
         if (z >= 1.2) cartel(ctx, x, y + 38 * z, `💍 Boda de ${BODA[0].nombre} y ${BODA[1].nombre}`, z, null); } }
-      if (zp >= 0.9) { cementerio(ctx, pant, W, H, z, true); memoria(ctx, pant, W, H, z, u, t); }
+      if (zp >= 0.9) cementerio(ctx, pant, W, H, z, true); if (z >= 0.9) memoria(ctx, pant, W, H, z, u, t); // (pulido, 24-12-2026) museo, vitrinas y monumentos también de lejos: en móvil desaparecían al alejarse y la explanada quedaba vacía
       // 16) las casas del barrio se levantan a lo largo del día: estacas y montón de tablas el primer día, paredes tabla a tabla y tejado el segundo
       if (zp >= 0.9 && hora == null) { const ut = Math.max(0, Math.min(1, (h - 9) / 11)); for (const o of obras) {
         if (o.tipo !== "cimientos" && o.tipo !== "casa_obra") continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y)) continue; tapa(x + 4 * z, y + 5 * z, 44 * z, 30 * z); ctx.save(); ctx.translate(x, y + z); ctx.scale(1.38, 1.38); ctx.translate(-x, -y);
@@ -6102,6 +6136,7 @@
       }
       // todo lo que está de pie (gente, animales y, de cerca, plantas que se mueven), ordenado por altura: lo de abajo, delante
       const vis = [], cosas = [];
+      TAPA_N = 2; // 🏙️ (pulido) siluetas nuevas de edificio por fotograma, como mucho
       for (const p of gente) { if (p.oculto) continue; const [x, y] = pant(p.x, p.y); p._sx = null; if (x > -20 * z && y > -20 * z && x < W + 20 * z && y < H + 20 * z) { vis.push([p, x, y]); cosas.push([y, 0, p, x]); } }
       if (zp >= 0.9) for (const a of fauna) { const [x, y] = pant(a.x, a.y); if (x > -30 * z && y > -40 * z && x < W + 30 * z && y < H + 30 * z) cosas.push([a.vuela ? y + 1e5 : y, 1, a, x]); }
       if (vivo) for (let cy = cy0; cy <= Math.min(Math.ceil(PH / CH) - 1, Math.floor((y1 + 40) / CH)); cy++) for (let cx = Math.floor((x0 - 20) / CH); cx <= Math.floor((x1 + 20) / CH); cx++) {
@@ -6163,17 +6198,20 @@
         }
         const p = c;
         p._sx = x; p._sy = y; p._z = zp;
+        const TP = p.vuelo > 0.02 || p.escala > 1.2 ? null : tapadoPor(p); p._tap = Boolean(TP && TP.lleno); if (TP && zp < 0.9) { if (TP.lleno) continue; } else if (TP) { pintaTapado(ctx, p, x, y, zp, z, TP); continue; } // 🏙️ (pulido) quien está detrás de un edificio alto: solo lo que asoma
         if (zp < 0.9) { ctx.fillStyle = p.id === "emperador" ? "#ffd23f" : (p.pal && p.pal.c) || "#ffffff"; ctx.fillRect(Math.round(x - 1.5), Math.round(y - 5), 3, 5); continue; }
         if (!(p.tarea === "duerme" && p.estado === "tarea")) { ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); }
         if (p.brinco > reloj) { ctx.save(); ctx.translate(0, -Math.round(Math.abs(Math.sin((p.brinco - reloj) * 7)) * 5 * zp)); sprite(ctx, p, x, y, zp); ctx.restore(); continue; } // 🎒 el vecino cuyo dueño escribe en el chat del directo da un salto (solo lo pone la página del directo)
         sprite(ctx, p, x, y - (p.monta ? 7.5 * zp : 0), zp);
       }
+      for (let i = vis.length - 1; i >= 0; i--) if (vis[i][0]._tap) vis.splice(i, 1); // 🏙️ (pulido) quien está entero detrás de un edificio no enseña rótulo, bocadillo ni icono
       TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF); rotuloCueva(ctx, pant, W, H, z, t); campoDoma(ctx, pant, W, H, z, t); pintaCeremonia(ctx, pant, W, H, zp, t);
       humoCasas(ctx, pant, W, H, z, t);
       ambienteAlien(ctx, pant, W, H, z, t);
       if (zp >= 0.9) campoSuperEncima(ctx, pant, W, H, z, t, zp);
       if (zp >= 0.9 && TAPAN.length) for (const [p, x, y] of vis) { // quien está delante de algo que se acaba de pintar, otra vez encima
         if (!TAPAN.some((r2) => y >= r2.yb - 0.5 * zp && y - 16 * zp < r2.yb && Math.abs(x - r2.x) < r2.w / 2 + 5 * zp && y - 14 * zp < r2.yb && y > r2.yb - r2.h - 30 * zp)) continue;
+        { const TP = p.vuelo > 0.02 || p.escala > 1.2 ? null : tapadoPor(p); if (TP) { pintaTapado(ctx, p, x, y, zp, z, TP); continue; } } // 🏙️ (pulido) y si además está detrás de un edificio, recortado
         ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); sprite(ctx, p, x, y - (p.monta ? 7.5 * zp : 0), zp); }
       // bandadas: pájaros de día y murciélagos de noche, con su sombra en el suelo
       if (z >= 0.6) for (const b of voladores) {
@@ -6222,10 +6260,12 @@
       cielo(ctx, cam, W, H, z, t, pant);
       // iconos de lo que hacen, bocadillos y nombres de los lugares
       ctx.textAlign = "center"; const techo = (p) => (p.raza ? RAZAS[p.raza].h + (p.raza === "mente" ? 9 : 1.5) : p.id === "emperador" && !p.diseno ? 72 * TAM_EMP[NIVEL_PUEBLO] + 3 : p.trofeo ? 23 : 15.5 * Math.max(1, (p.escala || 1) * 0.94) + (p.vuelo || 0) * 3); // hasta dónde llega cada uno: los aliens son más altos (o más bajos) que una persona
-      if (zp >= 2.4) for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - (techo(p) + 0.5) * zp); }
+      if (zp >= 2.4) { const visto = vis.length > 40 ? new Set() : null, c = 13 * zp; /* (pulido) con mucha gente junta, un icono por hueco de 13 px, no uno encima de otro */ for (const [p, x, y] of vis) if (p.estado === "tarea" && p.icono) { if (visto) { const k = Math.round(x / c) + "," + Math.round(y / c); if (visto.has(k)) continue; visto.add(k); } ctx.font = `${Math.round(Math.min(22, 3.2 * zp))}px sans-serif`; ctx.fillText(p.icono, x, y - (techo(p) + 0.5) * zp); } }
       const CEREM = ceremonia(), callan = CEREM && CEREM.s < 11; // en la ceremonia solo se oye a los del cortejo y al Emperador
       if (zp >= 1.8 && !cam.sinNombres && EMP && !EMP.oculto) for (const p of PERROS) if (p.dice && reloj < p.hasta) { const [x, y] = pant(p.x, p.y); if (x > 0 && x < W && y > 0 && y < H) bocadillo(ctx, x, y - 10.5 * zp, p.dice, zp); }
-      if (zp >= 1.8 && !cam.sinNombres) for (const [p, x, y] of vis) if (p.dice && reloj < p.hasta && (!callan || (CEREM.s > 0 && (p.incu || p === EMP)))) bocadillo(ctx, x, y - (p.raza || p.id === "emperador" ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp);
+      if (zp >= 1.8 && !cam.sinNombres) { // (pulido, 24-12-2026) con mucha gente a la vista hablan unos pocos: primero el Emperador, el vecino del día, los especiales y los de más rango; como mucho 5–10 bocadillos según la pantalla, y el que no cabe no sale
+        const H2 = []; for (const v of vis) { const p = v[0]; if (p.dice && reloj < p.hasta && (!callan || (CEREM.s > 0 && (p.incu || p === EMP)))) H2.push(v); } const tope = Math.max(5, Math.min(10, Math.round((W * H) / 90000))), pr = (p) => (p === EMP ? 1000 : 0) + (p.incu ? 300 : 0) + (p.vecino ? 100 : 0) + (p.especial ? 50 : 0) + (p.rango || 0) * 5 + (p.apuntado ? 2 : 0);
+        if (H2.length > tope) H2.sort((a, b) => pr(b[0]) - pr(a[0])); let n = 0; for (const [p, x, y] of H2) { if (n >= tope) break; if (bocadillo(ctx, x, y - (p.raza || p.id === "emperador" ? techo(p) + 1.5 : p.escala ? 24 : 17) * zp, p.dice, zp, H2.length > tope) !== false) n++; } }
       if (zp >= 1.8 && !cam.sinNombres) for (const e of EXTRAS) if (e.rotulo) e.rotulo(ctx, pant, z, zp, bocadillo, W, H); // 🎒 sus nombres y lo que dicen
       // de muy cerca, el nombre de cada uno encima (los apuntados, en blanco con su rango; los demás, más tenues)
       if (zp >= 3.4 && !cam.sinNombres) {
@@ -6347,6 +6387,7 @@
       },
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
       PERROS, fauna, vedado, reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, doma: DOMA, cueva: CUEVA, incursion, cuartel: CAMPO, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      cementerioFijo: CEM.ok ? { x: Math.round(haciaX(CEM.x, LUGARES.palacio.x, PW)), y: Math.round(CEM.y - LUGARES.palacio.y), abajo: Boolean(CEM.abajo) } : null, // 🪦 (pulido)
       murallaFija: MURALLA2, muroTotal: ANILLO.length, // 🏰 (pulido) las medidas de la muralla grande y cuántos tramos tiene entera (fijarCasas lo apunta en el estado)
       huellas, agua: (x, y) => { const b = bioEn(mapa, Math.floor(envolver(x, PW) / T), Math.floor(y / T)); return b === "agua" || b === "hondo" || b === "lava"; }, // 🧱 (pulido) la huella de cada cosa grande y dónde hay agua, para la prueba «nada pisa nada»
       vida: vidaDe, vidaCuenta: VIDA_N, // 🧠 para la ficha (por qué hace lo que hace) y para contar lo que pasa
@@ -6435,6 +6476,7 @@
     const porNombre = new Map(); for (const q of estado.habitantes || []) if (q && q.nombre && !porNombre.has(q.nombre)) porNombre.set(q.nombre, q); // (aguante) antes se buscaba a cada uno en toda la lista
     for (const o of m.obras) { if (/^(cuartel|cueva|campo_super|doma)$/.test(o.tipo)) { estado.fijos = estado.fijos || {}; estado.fijos[o.tipo] ??= [dx(o.x, "palacio"), Math.round(o.y - L.palacio.y)]; continue; } if (!o.dueno) continue; const h = porNombre.get(o.dueno); if (h) { h.casa = [o.lugar, dx(o.x, o.lugar), Math.round(o.y - L[o.lugar].y), o.fila || 0, o.gratis ? 1 : 0]; n++; } }
     for (const o of m.obras) if (o.piso && o.vecinos) for (const nom of o.vecinos) { const h = porNombre.get(nom); if (h) { h.casa = ["palacio", dx(o.x, "palacio"), Math.round(o.y - L.palacio.y), 0, 0, 2, o.mudados.includes(nom) ? 1 : 0]; n++; } } // plano 2: su piso (2 = es un piso; el último 1 = se mudó de donde hoy está la plaza)
+    if (m.cementerioFijo) { estado.fijos = estado.fijos || {}; estado.fijos.cementerio = m.cementerioFijo; } // 🪦 (pulido) el cementerio, donde está (si un día tuvo que cambiar de sitio, el nuevo)
     if (m.murallaFija) { estado.fijos = estado.fijos || {}; estado.fijos.muralla ??= m.murallaFija; } if (m.muroTotal) estado.muro_total = m.muroTotal; // 🏰 (pulido) la muralla grande no se mueve, y el turno sabe cuánto mide para repartir lo que falta hasta el 31
     return n; }
   window.PlanetaMotor = { fijarCasas, spriteEmperador, PIEZAS_EMP, equipoEmp, nivelPueblo, cambioEpoca, EPOCAS, crear, preparar, T, MW, MH, RANGOS, RENACIDOS, spriteMonstruo, RAZAS, spriteBase, caidosDe: PlanetaCaidos };

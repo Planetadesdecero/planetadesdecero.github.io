@@ -292,12 +292,20 @@
     const f = ventana(`<h2>🏅 Por orden de llegada</h2><p>Los vecinos del planeta, del primero al último. Toca a cualquiera para ver su carnet.</p>
       <label class="cn-campo"><span aria-hidden="true">🔎</span><input placeholder="Nombre o número" aria-label="Busca un nombre o un número" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></label><div class="cn-lleg"></div>`, { clase: "arriba" });
     const i = f.querySelector("input"), caja = f.querySelector(".cn-lleg"), POR = new Map(); H.forEach((h) => POR.set(h.dia || 1, (POR.get(h.dia || 1) || 0) + 1));
-    const pintar = () => { const q = limpio(i.value), num = /^\d+$/.test(q) ? Number(q) : 0; let dia = null, out = "";
-      H.forEach((h, k) => { const n = k + 1; if (q && n !== num && !limpio(h.nombre).includes(q) && !limpio(h.usuario).includes(q)) return;
-        if ((h.dia || 1) !== dia) { dia = h.dia || 1; out += `<h3>🚀 Día ${dia}<small>${POR.get(dia) === 1 ? "llegó 1" : `llegaron ${POR.get(dia)}`}</small></h3>`; }
-        out += `<button type="button" data-u="${esc(h.usuario || h.nombre)}" class="${n < 4 ? `m${n}` : ""}"><i>${["🥇", "🥈", "🥉"][k] || n}</i><span><b>${esc(h.nombre)}</b><small>${n < 4 ? `N.º ${n} · ` : ""}${esc(h.rol || "Constructor")}</small></span></button>`; });
-      caja.innerHTML = out || `<p>Nadie con ese nombre. Si aún no vives aquí, comenta <b>ME APUNTO</b>.</p>`; };
-    i.addEventListener("input", pintar); caja.addEventListener("click", (e) => { const b = e.target.closest("[data-u]"); if (b) buscar(b.dataset.u); }); pintar();
+    // (pulido, 24-12-2026) con 3.000 vecinos, cada tecla repintaba las 3.000 filas. Ahora: lo que se busca en cada vecino se prepara una vez, se pinta por tandas de 120
+    // (las siguientes, al llegar abajo o al tocar «Ver más») y se espera a que se deje de teclear un momento.
+    const CLAVE = H.map((h) => limpio(h.nombre) + "\n" + limpio(h.usuario)), TANDA = 120; let cola = [], dia = null, espera = 0, ojo = null;
+    const fila = (k) => { const h = H[k], n = k + 1; let out = "";
+      if ((h.dia || 1) !== dia) { dia = h.dia || 1; out += `<h3>🚀 Día ${dia}<small>${POR.get(dia) === 1 ? "llegó 1" : `llegaron ${POR.get(dia)}`}</small></h3>`; }
+      return out + `<button type="button" data-u="${esc(h.usuario || h.nombre)}" class="${n < 4 ? `m${n}` : ""}"><i>${["🥇", "🥈", "🥉"][k] || n}</i><span><b>${esc(h.nombre)}</b><small>${n < 4 ? `N.º ${n} · ` : ""}${esc(h.rol || "Constructor")}</small></span></button>`; };
+    const tanda = () => { caja.querySelector(".cn-mas")?.remove(); let out = ""; for (const k of cola.splice(0, TANDA)) out += fila(k);
+      if (cola.length) out += `<button type="button" class="cn-mas" data-mas="1"><i>▾</i><span><b>Ver más</b><small>quedan ${cola.length}</small></span></button>`; caja.insertAdjacentHTML("beforeend", out);
+      const mas = caja.querySelector(".cn-mas"); if (mas && ojo) ojo.observe(mas); };
+    if ("IntersectionObserver" in window) ojo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { ojo.disconnect(); tanda(); } }, { rootMargin: "400px" });
+    const pintar = () => { const q = limpio(i.value), num = /^\d+$/.test(q) ? Number(q) : 0; cola = []; dia = null; if (ojo) ojo.disconnect();
+      for (let k = 0; k < H.length; k++) if (!q || k + 1 === num || CLAVE[k].includes(q)) cola.push(k);
+      if (!cola.length) { caja.innerHTML = `<p>Nadie con ese nombre. Si aún no vives aquí, comenta <b>ME APUNTO</b>.</p>`; return; } caja.textContent = ""; tanda(); };
+    i.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(pintar, 140); }); caja.addEventListener("click", (e) => { if (e.target.closest("[data-mas]")) return tanda(); const b = e.target.closest("[data-u]"); if (b) buscar(b.dataset.u); }); pintar();
   }
   const dePersona = (q) => motor.gente.find((x) => x.apuntado && limpio(x.usuario) === q) || motor.gente.find((x) => x.apuntado && limpio(x.nombre) === q); // por su @ (aunque lleve otro nombre) o por su nombre
   async function buscar(u) {
