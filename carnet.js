@@ -129,6 +129,7 @@
     .cn-caja h2 { margin: 0 34px 6px; font-size: 21px; line-height: 1.2; font-weight: 900; letter-spacing: -.01em; text-wrap: balance; }
     .cn-caja p { color: var(--lila, #cfc8ff); margin: 6px 0 14px; text-wrap: pretty; } .cn-caja p b { color: #fff; }
     .cn-x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; border-radius: 12px; color: var(--lila, #cfc8ff); font-size: 28px; line-height: 1; cursor: pointer; }
+    .cn-acc .px { min-width: 0; padding: 0 10px; }
     .cn-fila { display: flex; gap: 8px; }
     .cn-campo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; padding: 0 14px; min-height: 52px; border-radius: 14px; border: 2px solid #120c20; background: #fff; color: #120c20; box-shadow: inset 0 3px 0 rgba(40, 20, 90, .14), 0 3px 0 rgba(0, 0, 0, .55); font-size: 18px; font-weight: 800; }
     .cn-campo:focus-within { border-color: var(--oro, #ffd23f); }
@@ -310,7 +311,7 @@
     const P = papelDe(p), cv = carnet(p), url = cv.toDataURL("image/png");
     const f = ventana(`<h2>${esc(p.nombre)} vive aquí</h2>
       <p class="cn-papel"><b>${esc(P.papel)}</b>${P.teclado ? "<br><span>Lo eligió su teclado ⌨️</span>" : ""}</p>
-      <div class="cn-acc"><button class="px oro" data-a="mapa">🗺️ Dónde está ahora</button><button class="px liso" data-a="casa">🚪 Entrar en su casa</button></div>
+      <div class="cn-acc"><button class="px oro" data-a="mapa">🗺️ Dónde está</button><button class="px liso" data-a="casa">🚪 Ver su casa</button></div>
       <img class="cn-img" alt="Tarjeta de ${esc(p.nombre)}" src="${url}">
       <div class="cn-acc"><button class="px oro" data-a="compartir">📤 Compartir</button><button class="px liso" data-a="bajar">⬇️ Descargar</button></div>
       <p class="cn-nota" data-nota>Súbela a tus historias y menciona a @planetadesdecero 🪐<br>Truco: pon el sticker de enlace justo encima de la dirección.</p>
