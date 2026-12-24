@@ -6290,7 +6290,8 @@
      1
     ],
     "oficio": "comerciante",
-    "rol": "Millonario con ocho mansiones"
+    "rol": "Millonario con ocho mansiones",
+    "teclado": 1
    },
    {
     "nombre": "@polcejas6254",
@@ -6305,7 +6306,8 @@
      1
     ],
     "oficio": "mago",
-    "rol": "Dios omnipresente"
+    "rol": "Dios omnipresente",
+    "teclado": 1
    },
    {
     "nombre": "@laurasolaresgarcia3823",
@@ -6320,7 +6322,8 @@
      0
     ],
     "oficio": "domador",
-    "rol": "Rey de los monos"
+    "rol": "Rey de los monos",
+    "teclado": 1
    },
    {
     "nombre": "@rafaalba_011",
