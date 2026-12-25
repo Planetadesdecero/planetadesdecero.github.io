@@ -45,9 +45,13 @@
     let o = { x: L.palacio.x, y: L.palacio.y + 20 }, z = 1.25;
     if (mira === "cementerio" && M.cementerio) { o = { x: M.cementerio.x, y: M.cementerio.y - 6 }; z = 2.6; }
     else if (L[id]) { o = { x: L[id].x, y: L[id].y + 20 }; z = id === "aliens" ? 1.5 : 1.25; }
+    // 🗳️ «obra:g_dragon:566,-206»: lo que ganó la votación, entero, recién acabado y en su momento fuerte (aunque en el mapa aún tenga andamios)
+    const ob = /^obra:(g_\w+):(-?\d+),(-?\d+)$/.exec(String(mira || "")), T0 = ob && window.PlanetaMotor?.GRANDES?.[ob[1]], X0 = ob && L.palacio.x + Number(ob[2]), Y0 = ob && L.palacio.y + Number(ob[3]);
+    if (T0) { const a = Math.min(...T0.sol.map((q) => q[0])), b = Math.max(...T0.sol.map((q) => q[2])), c2 = T0.sol[0][3]; z = Math.min(206 / (T0.alto + Math.max(0, c2 - 8)), 350 / (b - a)); o = { x: X0 + (a + b) / 2, y: Y0 + c2 - 8 - 100 / z }; }
     // De lejos el motor pinta a la gente y a los bichos como cuadraditos: la foto se hace al doble de cerca en un lienzo el doble de grande y se reduce.
-    const gr = lienzo(W * 2, H * 2), gg = gr.getContext("2d"), cam = { x: o.x, y: o.y, z: z * 2, todo: true, sinNombres: true };
+    const gr = lienzo(W * 2, H * 2), gg = gr.getContext("2d"), cam = { x: o.x, y: o.y, z: z * 2, todo: true, sinNombres: true, ...(T0 ? { omiteG: ob[1] } : {}) };
     M.dibujar(gg, cam, W * 2, H * 2); await new Promise((ok) => setTimeout(ok, 50)); M.dibujar(gg, cam, W * 2, H * 2);
+    if (T0) PlanetaMotor.pintaGrande(gg, ob[1], W + (((X0 - o.x + M.PW * 1.5) % M.PW) - M.PW / 2) * z * 2, H + (Y0 - o.y) * z * 2, z * 2, PlanetaMotor.fuerteGrande(ob[1])[1] + 1.4);
     g.imageSmoothingEnabled = false; g.drawImage(gr, 0, 0, W, H);
     const d = g.getImageData(0, 0, W, H), p = d.data, T = [43, 33, 24], P = [238, 228, 204], hist = new Uint32Array(256);
     for (let i = 0; i < p.length; i += 4) hist[Math.round(0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2])]++;
