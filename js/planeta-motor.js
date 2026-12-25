@@ -5127,7 +5127,7 @@
     // ⚡ todos los vecinos con los mismos campos desde el principio (aunque vacíos): al motor de JavaScript le cuesta mucho menos leer
     // objetos «con la misma forma» que doscientas formas distintas, y esto se nota en cada paso (medido: ver el informe de «vida»)
     const CAMPOS_P = ["aparta", "tx", "ty", "ruta", "icono", "rodeo", "lado", "arrima", "va", "clave", "job", "_ult", "diario", "animo", "mira", "sinCharla", "conQuien", "incu", "oculto", "instru", "carga", "trofeo", "pupilo", "mj", "lento", "regalo", "lleva", "cosaP", "debe", "respT", "ult6", "alT", "parteB", "rondaB", "rondaI", "rondaT", "vioEmp", "edT", "edK", "antes", "enAntes", "ultSaludo", "vistoT", "veAnimal", "veAnimalT", "vdT", "visto", "aQuien", "mascota", "rastro", "dice", "hasta", "charla", "espera", "marcha", "sale", "nino", "duende", "skin", "disfraz", "alien", "especial", "rol", "oficio", "rama", "cumple", "amigo", "pareja", "x0", "y0", "inv2", "tac", "monta", "invTr"];
-    CAMPOS_P.push("asp", "sitioR"); CAMPOS_P.push("lodT"); // 🔋 (aguante) el campo del ahorro, declarado como los demás para que el móvil no tropiece
+    CAMPOS_P.push("asp", "sitioR");
     gente.forEach(iniciaV); const HAY_VIST = gente.some((p) => p.vist && p.vi != null && !p.especial);
     const lim01 = (v) => Math.max(0, Math.min(1, v));
     const hambre = (p) => { const hh = MV.hh, ult = p.comio != null ? p.comio : (hh >= 21.5 ? 21.5 : hh >= 15 ? 15 : hh >= 8.5 ? 8.5 : -2.5) + p.comioJ; let d = hh - ult; if (d < -12) d += 24; return lim01(d / (p.car === "come" ? 4 : 5.5)); };
@@ -5413,7 +5413,15 @@
     // 🔋 (aguante, 24-12-2026) AHORRO, para aguantar 3.000 vecinos en un móvil. Solo si quien pinta lo pide (m.ahorro(true): el panel y la web;
     // los vídeos, los directos y las pruebas van como siempre). A quien está lejos de lo que se ve se le hace andar 10 veces por segundo en vez
     // de 30 o 60, con el tiempo acumulado (anda lo mismo, a zancadas). En cuanto entra en pantalla vuelve a ir paso a paso. La noche de la batalla, apagado.
-    let AHORRO = false, VIS = null, lodN = 0; const LOD_DT = 0.1;
+    let AHORRO = false, VIS = null, LOD_ON = false; const LOD_DT = 0.1, ULT = new Float64Array(gente.length + 64), PROX = new Float64Array(gente.length + 64), MOVIDOS = []; // cuándo anduvo cada uno por última vez y cuándo le vuelve a tocar
+    // 🔋 (10.000) «¿hay alguien ya en este hueco?»: en vez de preguntar a todo el planeta, una cuadrícula de 12 px que se rehace 3 veces por segundo
+    const SIT = new Map(); let sitT = -1; const claveS = (x, y) => Math.floor(envolver(x, PW) / 12) * 8192 + Math.floor(y / 12);
+    const cogeSitio = (p, x, y) => { const k = claveS(x, y), l = SIT.get(k); if (l) l.push(p); else SIT.set(k, [p]); };
+    const sitiosAl = () => { if (sitT >= 0 && reloj - sitT < 0.33) return; sitT = reloj; SIT.clear(); for (const p of gente) p.estado === "anda" ? cogeSitio(p, p.tx, p.ty) : cogeSitio(p, p.x, p.y); };
+    const sitioCogido = (p, x, y) => { for (let a = -12; a <= 12; a += 12) for (let b = -12; b <= 12; b += 12) { const l = SIT.get(claveS(x + a, y + b)); if (l) for (const q of l) if (q !== p && Math.abs(distX(q.estado === "anda" ? q.tx : q.x, x, PW)) < 9 && Math.abs((q.estado === "anda" ? q.ty : q.y) - y) < 6) return true; } return false; };
+    // a quién visita: al azar entre los de su zona, probando unos cuantos (con miles de vecinos, siempre aparece alguien cerca)
+    let CON_CASA = null; const vecinaCerca = (p) => { CON_CASA ||= gente.filter((q) => q.apuntado && q.casa).sort((a, b) => a.casa[1] - b.casa[1]); const L = CON_CASA; let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m].casa[1] < p.y - 420) a = m + 1; else b = m; } let c = a, d = L.length; while (c < d) { const m = (c + d) >> 1; if (L[m].casa[1] <= p.y + 420) c = m + 1; else d = m; }
+      for (let i = 0; i < 40 && c > a; i++) { const q = L[a + ((p.r() * (c - a)) | 0)]; if (q !== p && Math.hypot(distX(q.casa[0], p.x, PW), q.casa[1] - p.y) < 420) return q; } return null; };
     const lejosDeVista = (p) => Math.abs(haciaX(p.x, VIS.x, PW)) > VIS.hw || Math.abs(p.y - VIS.y) > VIS.hh;
     const muyLejos = (p) => Math.abs(haciaX(p.x, VIS.x, PW)) > VIS.hw * 2 + 200 || Math.abs(p.y - VIS.y) > VIS.hh * 2 + 200; // a más de una pantalla de distancia: 5 veces por segundo
     // 🔋 Con el ahorro encendido, «¿hay ataque?» e «¿invasión?» se preguntan UNA vez por paso y no una por vecino. (La causa de fondo no es de
@@ -5561,10 +5569,14 @@
       const BI = batallaInv(); if (BI) repartoInv(); else if (REPARTO) finInv(); // 🎬 la noche de la invasión cada uno tiene su papel
       if (!BI && APOYO) finApoyo(); if (APOYO) for (const o of APOYO.din) DIN.push(o); // ⚔️ los trastos de la batalla estorban como cualquier puesto
       const ahorra = AHORRO && VIS && hora == null && !BI && !APOYO && !LLEGADA && dtPaso < LOD_DT;
+      // 🔋 (10.000 vecinos, 25-12-2026) con el mapa alejado cada persona son 2 o 3 puntos de pantalla y anda menos de un punto por zancada: todos a zancadas
+      const DE_LEJOS_V = ahorra && VIS.z <= 1.5, LOD_LEJOS = DE_LEJOS_V && gente.length > 3000 && VIS.z < 1 ? 0.2 : LOD_DT; if (ahorra) sitiosAl(); else if (LOD_ON) { ULT.fill(0); PROX.fill(0); }
+      LOD_ON = ahorra; MOVIDOS.length = 0; let iP = -1;
       for (const p of gente) {
-        dt = DTP = dtPaso; // 🔋 cada uno, con su tiempo
-        if (ahorra && p.sale == null && lejosDeVista(p)) { p.lodT = (p.lodT ?? (lodN++ % 10) * 0.02) + dtPaso; if (p.lodT < (muyLejos(p) ? LOD_DT * 2 : LOD_DT)) continue; dt = DTP = Math.min(0.25, p.lodT); p.lodT = 0; }
-        else if (p.lodT) { dt = DTP = Math.min(0.25, dtPaso + p.lodT); p.lodT = 0; }
+        iP++; dt = DTP = dtPaso; // 🔋 cada uno, con su tiempo
+        if (ahorra) { if (reloj < PROX[iP]) continue; // aún no le toca: ni se mira dónde está
+          const lejosP = p.sale == null && (DE_LEJOS_V || lejosDeVista(p)), cada = !lejosP ? 0 : DE_LEJOS_V ? LOD_LEJOS : muyLejos(p) ? LOD_DT * 2 : LOD_DT;
+          if (ULT[iP] > 0) dt = DTP = Math.min(0.25, Math.max(dtPaso, reloj - ULT[iP])); PROX[iP] = cada ? reloj + (ULT[iP] > 0 ? cada : cada * (iP % 10) / 10) - dtPaso / 2 : 0; ULT[iP] = reloj; MOVIDOS.push(p); }
         if (p.sale != null) { // llega en la nave: escondido dentro hasta su momento; luego baja y se aleja unos pasos
           if (reloj < p.sale) { p.oculto = true; continue; }
           p.oculto = false; p.x = LLEGADA.x; p.y = LLEGADA.y + 2; p.tx = p.fuera[0]; p.ty = p.fuera[1]; p.estado = "anda"; p.tarea = "llega"; p.icono = "👋"; p.sale = null;
@@ -5668,8 +5680,8 @@
               // repartidos en un anillo (no todos en el centro) y sin pisarse: cada uno busca un hueco libre
               const grande = rad >= 20, R = grande ? rad + Math.sqrt(POR_LUGAR[p.lugar] || 1) * 7 : rad;
               for (let k = 0; k < 14; k++) { const a = p.r() * Math.PI * 2, d = grande ? R * (0.4 + 0.6 * Math.sqrt(p.r())) : p.r() * R, x = envolver(cx + Math.cos(a) * d, PW), y = cy + Math.sin(a) * d * 0.6;
-                if (grande && k < 10 && gente.some((q) => q !== p && Math.abs(distX(q.estado === "anda" ? q.tx : q.x, x, PW)) < 9 && Math.abs((q.estado === "anda" ? q.ty : q.y) - y) < 6)) continue;
-                if (andable(x, y) && caminoLibre(p.x, p.y, x, y)) { p.tx = x; p.ty = y; p.estado = "anda"; p.tarea = tarea; p.icono = icono; p.va = va; return true; } }
+                if (grande && k < 10 && (ahorra ? sitioCogido(p, x, y) : gente.some((q) => q !== p && Math.abs(distX(q.estado === "anda" ? q.tx : q.x, x, PW)) < 9 && Math.abs((q.estado === "anda" ? q.ty : q.y) - y) < 6))) continue;
+                if (andable(x, y) && caminoLibre(p.x, p.y, x, y)) { p.tx = x; p.ty = y; if (ahorra) cogeSitio(p, x, y); p.estado = "anda"; p.tarea = tarea; p.icono = icono; p.va = va; return true; } }
               if (hora == null && Math.hypot(distX(p.x, cx, PW), p.y - cy) > 40) for (let k = 0; k < 4; k++) { const a = p.r() * 6.283, d = R * Math.sqrt(p.r()), x = envolver(cx + Math.cos(a) * d, PW), y = cy + Math.sin(a) * d * 0.6; if (!andable(x, y)) continue; // no se llega en línea recta: por los caminos
                 const q = recorrido(p.x, p.y, x, y); if (!q) break; p.ruta = q; [p.tx, p.ty] = p.ruta.shift(); p.estado = "anda"; p.tarea = tarea; p.icono = icono; p.va = va; return true; }
               return false;
@@ -5709,7 +5721,7 @@
               p.estado = "tarea"; p.tarea = t2; p.icono = ic; p.espera = 4 + p.r() * 4; p.dice = di; p.hasta = reloj + 2.5; p.charla = Math.max(p.charla, 8); continue;
             }
             if (u < 0.22) { // visita a otro vecino
-              const todos2 = gente.filter((q) => q !== p && q.apuntado && q.casa), vecinos = todos2.filter((q) => Math.hypot(distX(q.casa[0], p.x, PW), q.casa[1] - p.y) < 420), otros = vecinos.length && p.r() < 0.9 ? vecinos : todos2, /* casi siempre a los de cerca */ q = otros[(p.r() * otros.length) | 0];
+              const deCerca = ahorra && p.r() < 0.9 ? vecinaCerca(p) : null, todos2 = deCerca ? [deCerca] : gente.filter((q) => q !== p && q.apuntado && q.casa), vecinos = deCerca ? todos2 : todos2.filter((q) => Math.hypot(distX(q.casa[0], p.x, PW), q.casa[1] - p.y) < 420), otros = vecinos.length && (deCerca || p.r() < 0.9) ? vecinos : todos2, /* casi siempre a los de cerca */ q = otros[(p.r() * otros.length) | 0];
               if (q && cerca(q.casa[0], q.casa[1] + 6, 5, "visita", `va a visitar a ${q.nombre}`, "🚪")) continue;
             }
             if (u < 0.3 && p !== REPARTE && p.r() < 0.3 && !(p.trabajo && enTurno(p.trabajo.turno, hh2))) { // se va de excursión a otro sitio del planeta
@@ -5759,7 +5771,7 @@
         }
       }
       dt = DTP = dtPaso; // 🔋 fin del reparto de tiempos
-      for (const p of gente) if (p.apuntado) { if (ahorra && p.lodT > 0) continue; /* 🔋 a quien no le ha tocado moverse en este paso tampoco se le apunta nada */ if (!VIDA_ON) encuentro(p); apuntaDiario(p); }
+      for (const p of ahorra ? MOVIDOS : gente) if (p.apuntado) { /* 🔋 a quien no le ha tocado moverse en este paso tampoco se le apunta nada */ if (!VIDA_ON) encuentro(p); apuntaDiario(p); }
       vidaPaso(dt); // 🧠 cada uno mira a su alrededor (unos pocos por paso)
     }
 
@@ -6867,6 +6879,8 @@
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = (j * w + i) * 4 + 3; if (d[q] > 200) { d[q] = 255; if (i < a) a = i; if (i > c) c = i; if (j < b) b = j; if (j > e) e = j; } else d[q] = 0; } // solo lo macizo: las sombras del suelo no tapan a nadie
       if (c < 0) return (t.S = { nada: true }); const r = document.createElement("canvas"); r.width = c - a + 1; r.height = e - b + 1; r.getContext("2d").putImageData(im, -a, -b);
       t.S = { cv: r, x0: a - t.hw, y0: b - t.alto - 4, w: r.width, h: r.height }; TAPA_S.set(t, 1); if (TAPA_S.size > 160) { const v = TAPA_S.keys().next().value; v.S = null; TAPA_S.delete(v); } return t.S; }
+    let puntN = 0; function puntitos(ctx, vis, zp) { puntN = (puntN + 1) & 7; let i = 0; for (const [p, x, y] of vis) { p._sx = x; p._sy = y; p._z = zp; if (p.enG) continue; if ((i++ & 7) === puntN || p._tap === undefined) { const TP = p.vuelo > 0.02 || p.escala > 1.2 ? null : tapadoPor(p); p._tap = Boolean(TP && TP.lleno); } if (p._tap) continue;
+      ctx.fillStyle = p.id === "emperador" ? "#ffd23f" : (p.pal && p.pal.c) || "#ffffff"; ctx.fillRect(Math.round(x - 1.5), Math.round(y - 5), 3, 5); } }
     // ¿qué edificios altos tiene delante? (está detrás quien tiene los pies más arriba que la base del edificio y cae dentro de su silueta)
     function tapadoPor(p) { if (!TAPA_G) tapaRejilla(); const L = TAPA_G.get(envolver(Math.floor(p.x / 128), PW / 128)); if (!L) return null; let R = null;
       for (const t of L) { if (p.y >= t.y - 2 || p.y < t.y - t.alto - 4) continue; const dx = haciaX(p.x, t.x, PW); if (dx < -t.hw - 8 || dx > t.hw + 8) continue; const S = t.S || tapaSilueta(t); if (!S || S.nada) continue;
@@ -7304,7 +7318,7 @@
       ctx.imageSmoothingEnabled = false; COLA_R = []; PUESTOS_R = [];
       ctx.fillStyle = "#05030f"; ctx.fillRect(0, 0, W, H);
       cam = temblorCam(cam); // ⚔️ la noche de la batalla, la cámara tiembla con los golpes
-      VIS = { x: cam.x, y: cam.y, hw: W / 2 / cam.z + 90, hh: H / 2 / cam.z + 90 }; // 🔋 lo que se ve (con margen), para el ahorro
+      VIS = { z: cam.z, x: cam.x, y: cam.y, hw: W / 2 / cam.z + 90, hh: H / 2 / cam.z + 90 }; // 🔋 lo que se ve (con margen), para el ahorro
       const z = cam.z, x0 = cam.x - W / 2 / z, y0 = cam.y - H / 2 / z, x1 = x0 + W / z, y1 = y0 + H / z;
       const pant = (wx, wy) => { let dx = wx - cam.x; dx = envolver(dx + PW / 2, PW) - PW / 2; return [W / 2 + dx * z, H / 2 + (wy - cam.y) * z]; };
       const luces = [];
@@ -7387,9 +7401,9 @@
         const o = Math.min(1, u) * 6 * zp + 2; ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - u / 1.6)})`; ctx.lineWidth = Math.max(1, z * 0.5); ctx.strokeRect(x - o, y - o * 0.35, o * 2, o * 0.7);
       }
       // todo lo que está de pie (gente, animales y, de cerca, plantas que se mueven), ordenado por altura: lo de abajo, delante
-      const vis = [], cosas = [];
+      const vis = [], cosas = [], PUNTOS = AHORRO && zp < 0.9 && gente.length > 1500; // 🔋 (10.000) de lejos cada persona es un puntito: ni se ordenan ni se mira en cada fotograma si las tapa un edificio
       TAPA_N = 2; // 🏙️ (pulido) siluetas nuevas de edificio por fotograma, como mucho
-      for (const p of gente) { if (p.oculto) continue; const [x, y] = pant(p.x, p.y); p._sx = null; if (x > -20 * z && y > -20 * z && x < W + 20 * z && y < H + 20 * z) { vis.push([p, x, y]); if (!p.enG) cosas.push([y, 0, p, x]); } }
+      for (const p of gente) { if (p.oculto) continue; if (p._sx !== null) p._sx = null; const y = H / 2 + (p.y - cam.y) * z; if (y <= -20 * z || y >= H + 20 * z) continue; const [x] = pant(p.x, p.y); if (x > -20 * z && y > -20 * z && x < W + 20 * z && y < H + 20 * z) { vis.push([p, x, y]); if (!p.enG && !PUNTOS) cosas.push([y, 0, p, x]); } }
       if (zp >= 0.9) for (const a of fauna) { const [x, y] = pant(a.x, a.y); if (x > -30 * z && y > -40 * z && x < W + 30 * z && y < H + 30 * z) cosas.push([a.vuela ? y + 1e5 : y, 1, a, x]); }
       if (vivo) for (let cy = cy0; cy <= Math.min(Math.ceil(PH / CH) - 1, Math.floor((y1 + 40) / CH)); cy++) for (let cx = Math.floor((x0 - 20) / CH); cx <= Math.floor((x1 + 20) / CH); cx++) {
         const off = cx * CH - envolver(cx * CH, PW);
@@ -7464,7 +7478,8 @@
         if (p.brinco > reloj) { ctx.save(); ctx.translate(0, -Math.round(Math.abs(Math.sin((p.brinco - reloj) * 7)) * 5 * zp)); sprite(ctx, p, x, y, zp); ctx.restore(); continue; } // 🎒 el vecino cuyo dueño escribe en el chat del directo da un salto (solo lo pone la página del directo)
         sprite(ctx, p, x, y - (p.monta ? 7.5 * zp : 0), zp);
       }
-      for (let i = vis.length - 1; i >= 0; i--) if (vis[i][0]._tap) vis.splice(i, 1); // 🏙️ (pulido) quien está entero detrás de un edificio no enseña rótulo, bocadillo ni icono
+      if (PUNTOS) puntitos(ctx, vis, zp);
+      { let k = 0; for (const v of vis) if (!v[0]._tap) vis[k++] = v; vis.length = k; } // 🏙️ (pulido) quien está entero detrás de un edificio no enseña rótulo, bocadillo ni icono
       TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF); rotuloCueva(ctx, pant, W, H, z, t); campoDoma(ctx, pant, W, H, z, t); pintaCeremonia(ctx, pant, W, H, zp, t);
       humoCasas(ctx, pant, W, H, z, t);
       if (NAVIDAD && z >= 1) guirnaldas(ctx, pant, W, H, z, t);
