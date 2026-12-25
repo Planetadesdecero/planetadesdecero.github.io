@@ -3,7 +3,7 @@
  "dia": 5,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 51,
+ "seguidores": 54,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -5133,6 +5133,10 @@
    -421,
    -7
   ]
+ },
+ "navidad": {
+  "desde": "2026-12-25",
+  "hasta": "2027-01-07"
  },
  "caidos_k": 261164,
  "muro": 111,

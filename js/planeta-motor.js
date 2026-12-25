@@ -322,10 +322,11 @@
   const FLORA_BAJA = new Set(["floresO", "floresA", "lavanda", "campanillas", "matojo", "tocon", "esporas"]); // a ras de suelo: van pintadas en el terreno (no cuestan nada en cada fotograma ni estorban el paso)
   const SPRITES = {};
   function spriteObj(k, v) {
-    const key = k + v; if (SPRITES[key]) return SPRITES[key];
+    const key = k + v + (NAVIDAD ? "n" : ""); if (SPRITES[key]) return SPRITES[key];
     const O = OBJ[k], cv = document.createElement("canvas"); cv.width = O.w; cv.height = O.h;
     const g = cv.getContext("2d"), ax = O.w >> 1, ay = O.h - 2;
     O.dib(g, ax, ay, 1000 + v * 37);
+    if (NAVIDAD) nevado(cv, { luces: v === 2 && /^(arbol|pino|palmera|cactus$)/.test(k) ? 1 : 0, hondo: O.h > 14 ? 3 : 1 });
     return (SPRITES[key] = { cv, ax, ay });
   }
   function objeto(g, k, x, y, luces, soloSombra) {
@@ -389,6 +390,63 @@
   // Edificios de cada lugar, con volumen: cara delantera, tejado claro arriba, lado derecho en sombra y sombra en el suelo.
   // De campamento a imperio: con los habitantes apuntados, las tiendas de los dos campamentos pasan a casas de madera (10),
   // pueblo de piedra con plaza empedrada (30), villa con torre del reloj (75) y ciudad amurallada (150). crear() lo fija.
+  // 🎄 NAVIDAD (25-12-2026, idea del creador: «llena el mapa de decoraciones y de nieve»). Encendida con estado.navidad = { desde, hasta }
+  // («AAAA-MM-DD», hasta = primer día sin ella). La nieve cuaja en el suelo, los tejados y los árboles; hay luces en los aleros, árboles con
+  // bolas, muñecos de nieve y el gran árbol; nieva flojo y el Emperador lleva gorro (y no le hace ninguna gracia). Sin estado.navidad, nada cambia.
+  let NAVIDAD = false; const LUCES_N = ["#ff4a4a", "#ffd23f", "#4fe07a", "#4ab8ff", "#ff8ad8"];
+  const esNavidad = (e) => { const q = e && e.navidad; if (!q || !q.desde) return false; const h = new Date().toLocaleDateString("sv-SE"); return Boolean(q.siempre) || (h >= q.desde && (!q.hasta || h < q.hasta)); };
+  const nieveCol = (n) => mezclaA([248, 252, 255], [172, 194, 240], n); // de día, blanca; en la cara de noche, azulada
+  // Nieve encima de un dibujo suelto (árbol, piedra, monumento): en cada columna, sobre lo primero que hay, y otra poca en los salientes de dentro
+  function nevado(cv, { luces = 0, hondo = 3 } = {}) {
+    if (!NAVIDAD || !cv.width) return cv; const w = cv.width, h = cv.height, g = cv.getContext("2d"), im = g.getImageData(0, 0, w, h), d = im.data, A = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]);
+    const on = (x, y, c, a) => { const i = (y * w + x) * 4; for (let k = 0; k < 3; k++) d[i + k] += (c[k] - d[i + k]) * a; }, tapas = [];
+    for (let x = 0; x < w; x++) { let ant = false, n = 0; for (let y = 0; y < h - 3; y++) { const hay = A(x, y) > 200; if (hay && !ant && n < 3) { const m = (n ? 1 : hondo) + (hash3(x, y, 881, 5) < 0.45 ? 1 : 0); tapas.push([x, y, m, n]); n++; } ant = hay; } }
+    for (const [x, y, m] of tapas) for (let j = 0; j < m; j++) if (A(x, y + j) > 200) on(x, y + j, j === m - 1 && m > 1 ? [176, 202, 238] : [248, 252, 255], j === 0 ? 0.96 : 0.86);
+    if (luces) for (let y = 5; y < h - 5; y += 4) for (let x = 1 + (y % 8 ? 2 : 0); x < w - 1; x += 5) if (A(x, y) > 200 && A(x - 1, y) > 200 && A(x + 1, y) > 200) { const c = hex(LUCES_N[(x * 3 + y) % 5]); on(x, y, c, 1); on(x, y - 1, [255, 255, 255], 0.35); }
+    g.putImageData(im, 0, 0); return cv;
+  }
+  // Nieve en el suelo de un trozo ya pintado: a manchas, con su relieve debajo. solo = [antes, x, y, w, h]: únicamente lo que ha cambiado (los solares)
+  function* nevarSuelo(g, m, seed, X0, Y0, pisado, solo) {
+    const [x0, y0, w, h] = solo ? solo.slice(1, 5) : [0, 0, CH, CH], im = g.getImageData(x0, y0, w, h), d = im.data, an = solo ? solo[0].data : null, C = new Map();
+    const cas = (tx, ty) => { const k = ty * MW * 2 + tx; let q = C.get(k); if (!q) { const t2 = envolver(tx, MW), b = bioEn(m, t2, Math.max(0, Math.min(MH - 1, ty))), n = nocturnidad(t2), liq = b === "agua" || b === "hondo" || b === "lava";
+      const f = fbm(tx, ty, seed + 77, 7, 3); C.set(k, q = [b === "lava" ? -9 : liq ? 0 : 1, (b === "volcan" || b === "ceniza" ? 0.45 : 0.95) * Math.max(0.55, Math.min(1, 0.6 + (f - 0.3) * 2.2)) * (pisado && pisado(t2, ty) ? 0.72 : 1), ...nieveCol(n)]); } return q; };
+    for (let y = 0; y < h; y++) { if (!solo && (y & 31) === 31) yield; const wy = Y0 + y0 + y, v = wy / T - 0.5, iv = Math.floor(v), fv = v - iv; for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4; if (an && an[i] === d[i] && an[i + 1] === d[i + 1] && an[i + 2] === d[i + 2]) continue;
+      const wx = X0 + x0 + x, u = wx / T - 0.5, iu = Math.floor(u), fu = u - iu, a = cas(iu, iv), b = cas(iu + 1, iv), c = cas(iu, iv + 1), e = cas(iu + 1, iv + 1), w0 = (1 - fu) * (1 - fv), w1 = fu * (1 - fv), w2 = (1 - fu) * fv, w3 = fu * fv;
+      const tie = a[0] * w0 + b[0] * w1 + c[0] * w2 + e[0] * w3; if (tie < 0 || (tie < 0.8 && d[i] < d[i + 2] + 12)) continue; // agua o lava; si sale parda, es tierra ganada al agua: también nieva
+      const hz = hash3(wx, wy, 883, 5), k = Math.min(0.95, Math.max(0, (a[1] * w0 + b[1] * w1 + c[1] * w2 + e[1] * w3) * (solo ? solo[5] || 0.92 : 1) + (hz - 0.5) * 0.16)), lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, re = 0.95 + lum * 0.08 + (hz > 0.985 ? 0.1 : hz < 0.03 ? -0.06 : 0);
+      d[i] += (Math.min(255, a[2] * re) - d[i]) * k; d[i + 1] += (Math.min(255, a[3] * re) - d[i + 1]) * k; d[i + 2] += (Math.min(255, a[4] * re) - d[i + 2]) * k; } }
+    g.putImageData(im, x0, y0);
+  }
+  // Nieve en lo alto de un edificio recién pintado: se compara con lo que había antes y se cubre el borde de arriba de cada columna; luces en el alero
+  function nevarTejado(g, antes, x0, y0, w, h, n, luz, conLuces) {
+    const im = g.getImageData(x0, y0, w, h), d = im.data, a = antes.data, col = nieveCol(n), som = mezclaA(col, [96, 130, 190], 0.5), tope = new Int16Array(w).fill(-1);
+    const cambia = (i) => { const r0 = a[i], g0 = a[i + 1], b0 = a[i + 2], r1 = d[i], g1 = d[i + 1], b1 = d[i + 2]; if (r0 === r1 && g0 === g1 && b0 === b1) return false; return !(Math.abs(r1 - (r0 * 0.7 + 3)) < 9 && Math.abs(g1 - (g0 * 0.7 + 2)) < 9 && Math.abs(b1 - (b0 * 0.7 + 7)) < 9); }; // la sombra no es tejado
+    for (let x = 0; x < w; x++) for (let y = 0; y < h - 8; y++) { const i = (y * w + x) * 4; if (cambia(i) && cambia(i + w * 4) && cambia(i + w * 8) && cambia(i + w * 16)) { tope[x] = y; break; } }
+    const pon = (x, y, c, k) => { if (y < 0 || y >= h) return; const i = (y * w + x) * 4; d[i] += (c[0] - d[i]) * k; d[i + 1] += (c[1] - d[i + 1]) * k; d[i + 2] += (c[2] - d[i + 2]) * k; };
+    let ult = -9; for (let x = 0; x < w; x++) { const y = tope[x]; if (y < 0) continue; const iz = tope[x - 1] ?? -1, de = tope[x + 1] ?? -1; if (iz < 0 && de < 0) continue;
+      const hz = hash3(X_(x0 + x), y0 + y, 884, 5), m = 3 + (hz < 0.35 ? 1 : 0) + (hz > 0.9 ? 1 : 0); for (let j = 0; j < m; j++) pon(x, y + j, j === m - 1 ? som : col, j === 0 ? 0.95 : 0.92);
+      for (let j = m; j < m + 7; j++) if (hash3(X_(x0 + x), y0 + y + j, 885, 5) < 0.5 - (j - m) * 0.06) pon(x, y + j, col, 0.6);
+      if (conLuces && x - ult >= 4 && Math.abs(iz - y) < 3) { ult = x; const q = (x / 4) | 0, c = LUCES_N[q % 5]; pon(x, y + m, [30, 60, 40], 0.8); pon(x, y + m + 1, hex(c), 1); if (x + 1 < w) pon(x + 1, y + m + 1, hex(c), 1); pon(x, y + m + 2, hex(c), 0.7); if (q % 3 === 0) luz(x0 + x, y0 + y + m + 1, 9, c); } }
+    g.putImageData(im, x0, y0);
+  }
+  const X_ = (x) => x | 0, blanco = (S) => { if (NAVIDAD && !S.nevado) { nevado(S.cv, { hondo: 3 }); S.nevado = true; } return S; };
+  // 🎄 los adornos sueltos: el abeto grande (dos, a los lados del palacio), el muñeco de nieve y el montón de regalos
+  const SPR_NAV = {};
+  function spriteNavidad(k, f = 0) {
+    const cl = k + f; if (SPR_NAV[cl]) return SPR_NAV[cl]; const [w, h] = { abeto: [34, 64], muneco: [15, 20], regalos: [20, 13] }[k], cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"), R = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x, y, a, b); }, N = "#140c20", cx = w >> 1;
+    if (k === "abeto") { R(cx - 8, h - 8, 16, 8, N); R(cx - 7, h - 7, 14, 6, "#c8283a"); R(cx - 7, h - 7, 14, 1, "#ff7a86"); R(cx - 7, h - 7, 2, 6, "#e8485a"); R(cx + 5, h - 7, 2, 6, "#8a1424"); R(cx - 7, h - 4, 14, 1, "#ffd23f"); R(cx - 3, h - 13, 6, 6, N); R(cx - 2, h - 13, 4, 6, "#6a4024"); R(cx - 2, h - 13, 1, 6, "#9a6a3a"); // maceta y tronco
+      const pisos = [[8, 20, 7], [16, 31, 11], [26, 43, 14], [37, 52, 16]]; // cuatro faldas que se pisan
+      for (const [a, b, m] of [...pisos].reverse()) for (let y = a; y < b; y++) { const u = (y - a) / (b - a), q = Math.max(1, Math.round(m * (0.18 + 0.82 * u))) + (y % 3 === 0 ? 1 : 0); R(cx - q - 1, y, 2 * q + 2, 1, N); for (let x = -q; x < q; x++) { const v = (x + q) / (2 * q), t = hash3(x, y, 887, 3); R(cx + x, y, 1, 1, css(mezclaA(mezclaA([34, 122, 70], v < 0.4 ? [120, 214, 130] : [8, 40, 52], Math.abs(v - 0.4) * 1.1), OSCURO, u > 0.86 ? 0.34 : t * 0.16))); } if (y === b - 1) for (let x = -q; x <= q; x += 3) R(cx + x, y + 1, 2, 1, "#0f4a3a"); }
+      for (const [a, b, m] of pisos) { for (let i = 0; i < 4; i++) { const y = a + 1 + i * 2, q = Math.round(m * (0.18 + 0.82 * (y - a) / (b - a))); R(cx - q, y, Math.max(2, q - i), 1, "#f4faff"); if (i % 2) R(cx + 1, y, Math.max(1, q - 2), 1, "#c4d8f4"); } // nieve en las ramas
+        for (let x = -m + 2; x < m - 1; x++) { const y = b - 4 + Math.round(Math.sin((x + m) / (2 * m) * 3.14) * 2); R(cx + x, y, 1, 1, x % 2 ? "#ffd23f" : "#c88a1a"); } // espumillón
+        for (let x = -m + 3, j = 0; x < m - 2; x += 5, j++) { const y = b - 7 + (j % 2) * 2, c = LUCES_N[(j + a + f) % 5]; R(cx + x - 1, y - 1, 4, 4, N); R(cx + x, y, 2, 2, c); R(cx + x, y, 1, 1, "#ffffff"); } }
+      const o = f ? "#fff2a0" : "#ffd23f"; R(cx - 1, 0, 2, 9, o); R(cx - 4, 3, 8, 2, o); R(cx - 3, 6, 2, 2, o); R(cx + 1, 6, 2, 2, o); R(cx - 1, 3, 1, 2, "#ffffff"); }
+    if (k === "muneco") { const bola = (y, r, x0 = 0) => { for (let j = -r; j <= r; j++) { const m = Math.round(Math.sqrt(1 - (j / (r + 0.4)) ** 2) * r); R(cx - m - 1, y + j, 2 * m + 3, 1, N); } R(cx - 1, y - r - 1, 3, 1, N); for (let j = -r; j <= r; j++) { const m = Math.round(Math.sqrt(1 - (j / (r + 0.4)) ** 2) * r); for (let i = -m; i <= m; i++) R(cx + i, y + j, 1, 1, i + j > r * 0.7 ? "#a8c0e4" : i + j > 0 ? "#dbe8fa" : "#ffffff"); } };
+      bola(14, 5); bola(7, 3); R(cx - 2, 6, 1, 1, N); R(cx + 1, 6, 1, 1, N); R(cx, 7, 3, 1, "#ff8a2a"); R(cx - 3, 9, 7, 2, f ? "#3fa0ff" : "#e02838"); R(cx + 2, 10, 2, 4, f ? "#2a6ac0" : "#a8182a"); R(cx, 13, 1, 1, N); R(cx, 16, 1, 1, N); R(0, 10, 3, 1, "#6a4024"); R(w - 3, 9, 3, 1, "#6a4024"); R(0, 9, 1, 1, "#6a4024"); R(w - 1, 8, 1, 1, "#6a4024"); R(cx - 3, 3, 7, 1, N); R(cx - 2, 0, 5, 3, N); R(cx - 2, 2, 5, 1, f ? "#ffd23f" : "#e02838"); }
+    if (k === "regalos") for (const [x, y, a, b, c, l] of [[2, 4, 8, 8, "#e02838", "#ffd23f"], [10, 6, 8, 6, "#3fa04f", "#ffffff"], [6, 1, 6, 5, "#4a8aff", "#ffd23f"]]) { R(x - 1, y - 1, a + 2, b + 2, N); R(x, y, a, b, c); R(x, y, a, 1, "rgba(255,255,255,.45)"); R(x + a - 1, y, 1, b, "rgba(0,0,0,.28)"); R(x + (a >> 1) - 1, y, 2, b, l); R(x, y + (b >> 1), a, 1, l); R(x + (a >> 1) - 2, y - 1, 4, 1, l); }
+    return (SPR_NAV[cl] = { cv, ax: cx, ay: h - 1 });
+  }
   let NIVEL_PUEBLO = 0; const nivelPueblo = (n) => (n >= 700 ? 5 : n >= 300 ? 4 : n >= 120 ? 3 : n >= 30 ? 2 : n >= 10 ? 1 : 0); // (22-12-2026: espaciadas, que con 48 al día se gastaban en una semana)
   // entre época y época el palacio también crece: un escalón cada 15 vecinos (30 desde la época 3, 60 en la última), hasta 6 por época
   let PISOS = 0; const pisosPalacio = (n) => { const E = nivelPueblo(n), [desde, cada] = [[0, 99], [10, 5], [30, 15], [120, 30], [300, 65], [700, 100]][E]; return Math.min(6, Math.floor((n - desde) / cada)); };
@@ -781,7 +839,7 @@
       if (S.paseo) { px(-23, 3, NG, 6, 7 - 6); for (const b of [-26, -14, -2]) { copa(-20, b, 3, 3, "#a8d86a", "#2f6a2c"); } } // seto en bolas junto al paseo
     };
     if (L.solar) return solar(L.id === "cimientos" || L.id === "casa_obra", true); // primero, el suelo de todas (si no, el de una tapa el árbol de la otra)
-    if (L.o?.auto && L.o.fila) solar(false, false);
+    if (L.o?.auto && L.o.fila && L.parte !== "casa") solar(false, false); if (L.parte === "patio") return;
     const caja = (dx, dy, w, h, p, col, techo) => {
       const t = tonos(col), tt = techo ? tonos(techo) : t;
       r(dx - 1, dy - h - p - 1, w + p + 2, h + p + 2, t[0]);
@@ -1268,7 +1326,7 @@
         for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const d = i * i + j * j; if (d < 31) r(i, -17 + j, 1, 1, d > 21 ? "#120c20" : i === 0 || j === 0 || Math.abs(i) === Math.abs(j) ? "#4a3a5a" : ["#ff6a8a", "#ffd23f", "#6ab8ff", "#a87bff"][(i > 0 ? 1 : 0) + (j > 0 ? 2 : 0)]); } luz(0, -17, 22, "#ffcf9a");
         M.puerta(0, 3, 8, 12, "#7a3f2a"); for (const [a, k] of [[-19, 0], [13, 2]]) { r(a - 1, -13, 8, 13, "#120c20"); for (let j = 0; j < 11; j++) for (let i = 0; i < 6; i++) if (!(j === 0 && (i === 0 || i === 5))) r(a + i, -12 + j, 1, 1, i === 2 || i === 3 ? (j % 4 === 3 ? "#4a3a5a" : ["#ffe08a", "#ff8aa0", "#8ad0ff"][(j >> 2) + 0]) : j % 4 === 3 ? "#4a3a5a" : ["#7a5aff", "#ff6a9a", "#3fb8d8", "#ffb23f"][((j >> 2) + k + (i > 3 ? 1 : 0)) % 4]); luz(a + 3, -7, 14, k ? "#8ad0ff" : "#ff9ab8"); } break; }
       case "portal": for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2; objeto(g, k % 3 ? "cristal" : "cristalG", x + Math.round(Math.cos(a) * 22), y + Math.round(Math.sin(a) * 9), luces); if (k > 6) break; } for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2; r(Math.round(Math.cos(a) * 16), Math.round(Math.sin(a) * 22) - 24, 2, 2, k % 2 ? "#7af0ff" : "#c06bff"); } luz(0, -24, 40, "#7af0ff"); break;
-      case "estatua": { sombra(-14, 10, 34, 9); const S = spriteEstatua(); g.drawImage(S.cv, x - S.ax, y + 11 - S.ay); luz(11, -50, 26, "#7af0ff"); luz(0, -26, 30, "#ffd23f"); break; }
+      case "estatua": { sombra(-14, 10, 34, 9); const S = blanco(spriteEstatua()); g.drawImage(S.cv, x - S.ax, y + 11 - S.ay); luz(11, -50, 26, "#7af0ff"); luz(0, -26, 30, "#ffd23f"); break; }
       case "hoguera_grande": sprC("hogueraG", 0, 12); luz(0, -8, 46, "#ffb23f"); break;
       case "casas": [[-30, -18], [4, -24], [-14, 16], [28, 12]].forEach(([a, b]) => casita(a, b, true, nocturnidad(Math.floor(envolver(x, PW) / T)) > 0.6)); break;
       case "muralla": for (let k = -7; k <= 7; k++) { if (Math.abs(k) < 2) continue; caja(k * 14 - 7, 58, 14, 10, 4, "#8f85a8", "#b8afcf"); r(k * 14 - 7, 44, 4, 4, "#8f85a8"); r(k * 14 + 1, 44, 4, 4, "#8f85a8"); } break;
@@ -1452,7 +1510,8 @@
     for (const o of obras) { if (!o.auto || !o.fila || o.fila < 2 || o.lugar !== "palacio") continue; const d = haciaX(o.x, px0, PW), s = d < 0 ? -1 : 1, c = Math.round((Math.abs(d + 2) - 30) / 42); if ((c + o.fila * 2) % 4 !== 1 && !((c === 3 || c === 4) && o.fila % 3 === 0)) continue;
       for (const off of [-PW, 0, PW]) { const x = Math.round(o.x + s * 21 + off), y = Math.round(o.y - 29); if (x < X0 - 12 || x > X0 + CH + 12 || y < Y0 - 4 || y > Y0 + CH + 24) continue; const n = nocturnidad(Math.floor(envolver(x, PW) / T)), q = (c * 7 + o.fila * 13) % 3, R2 = 7 + (q === 1 ? 1 : 0);
         const col = "#" + mezclaA(hex(E >= 5 ? "#7fd8c0" : ["#58a848", "#4a9a5a", "#78b04a"][q]), hex(E >= 5 ? "#5ab0c8" : ["#4a6aa8", "#7a5ac0", "#3f8a9a"][q]), n).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
-        g.fillStyle = "rgba(10,6,24,.28)"; g.fillRect(x - 3, y + 1, 9, 2); g.fillStyle = "#160f22"; g.fillRect(x - 1, y - 5, 3, 7); g.fillStyle = "#7a5030"; g.fillRect(x, y - 5, 1, 6); esfera(g, x, y - 4 - R2, R2, R2 - 1, col, c * 31 + o.fila, { hojas: 1 }); } } }
+        g.fillStyle = "rgba(10,6,24,.28)"; g.fillRect(x - 3, y + 1, 9, 2); g.fillStyle = "#160f22"; g.fillRect(x - 1, y - 5, 3, 7); g.fillStyle = "#7a5030"; g.fillRect(x, y - 5, 1, 6); esfera(g, x, y - 4 - R2, R2, R2 - 1, col, c * 31 + o.fila, { hojas: 1 });
+        if (NAVIDAD) { const nc = css(nieveCol(n)), sb = css(mezclaA(nieveCol(n), [96, 130, 190], 0.45)); for (let i = -R2 + 1; i < R2; i++) { const t0 = Math.round(y - 4 - R2 - Math.sqrt(1 - (i / R2) ** 2) * (R2 - 1)), g0 = 2 + (hash3(x + i, y, 886, 5) < 0.5 ? 1 : 0); g.fillStyle = nc; g.fillRect(x + i, t0, 1, g0); g.fillStyle = sb; g.fillRect(x + i, t0 + g0, 1, 1); } for (let k = 0; k < 9; k++) { const a = k * 2.4, d = R2 * Math.sqrt((k + 1) / 11); g.fillStyle = LUCES_N[k % 5]; g.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 3 - R2 + Math.sin(a) * d * 0.8), 1, 1); } } } } }
   function pintaDetalles(g, caminos, X0, Y0, m, seed, suave, luces, capa, obras) {
     const E = NIVEL_PUEBLO, XF = X0 + CH, YF = Y0 + CH, R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, PAL = LUGARES_T[0], px0 = PAL.tx * T, py0 = PAL.ty * T, av = PLANO.palacio.av;
     const cacheT = new Map(), suelo = (wx, wy) => { const tx = envolver(Math.floor(wx / T), MW), ty = Math.max(0, Math.min(MH - 1, Math.floor(wy / T))), k = ty * MW + tx; let c = cacheT.get(k); if (!c) { const n = nocturnidad(tx), b = bioEn(m, tx, ty); c = { n, agua: b === "agua" || b === "hondo", mal: b === "roca" || b === "lava" || b === "agua" || b === "hondo", s: suave(tx, ty), p: mezclaA([190, 178, 166], [120, 116, 158], n), l: mezclaA([178, 98, 72], [118, 78, 122], n) }; cacheT.set(k, c); } return c; };
@@ -1662,6 +1721,10 @@
       return { col: (tx, ty) => { const k = ((ty - ty0 + MG) * n2 + (tx - tx0 + MG)) * 3; return [C[k], C[k + 1], C[k + 2]]; } };
     }
     function* pintaTrozo(cx, cy, vivo, k) {
+      // 🎄 pinta algo y lo nieva: luces = true/false (tejado, con o sin luces en el alero) o null (suelo de un solar)
+      const conNieve = (ax, ay, aw, ah, x, conLuces, dibuja) => { if (!NAVIDAD) return dibuja(); const a = Math.max(0, Math.round(ax) - X0), b = Math.max(0, Math.round(ay) - Y0), w = Math.min(CH, Math.round(ax) - X0 + aw) - a, h = Math.min(CH, Math.round(ay) - Y0 + ah) - b; if (w < 3 || h < 12) return dibuja();
+        const antes = g.getImageData(a, b, w, h); dibuja(); if (conLuces === null || conLuces > 0 && conLuces < 1) { const it = nevarSuelo(g, m, seed, X0, Y0, null, [antes, a, b, w, h, conLuces]); while (!it.next().done); return; }
+        nevarTejado(g, antes, a, b, w, h, nocturnidad(Math.floor(envolver(x, PW) / T)), (lx, ly, r, c) => lucesObj.push({ x: X0 + lx, y: Y0 + ly, r, c }), conLuces); };
       const cv = document.createElement("canvas"); cv.width = CH; cv.height = CH;
       // willReadFrequently: pinta cada trazo al momento; si no, el navegador los acumula y los suelta todos de golpe (un tirón)
       const g = cv.getContext("2d", { willReadFrequently: true }), luces = [], X0 = cx * CH, Y0 = cy * CH;
@@ -1706,6 +1769,7 @@
       const lucesObj = [];
       pintaCaminos(g, caminos, X0, Y0, m, seed, suave, lucesObj);
       if (caminos.urb) pintaUrbano2(g, caminos.urb, X0, Y0, m, seed, suave, lucesObj); // plano 2: plaza, parques y talleres, encima de las calles
+      if (NAVIDAD) yield* nevarSuelo(g, m, seed, X0, Y0, (tx, ty) => caminos.tiles && caminos.tiles[ty * MW + tx]); // 🎄 la nieve cuajada, encima de campos y calles
       const dentro = []; let van = 0; yield;
       for (const [k2, x, y] of objs) {
         if (++van % 24 === 0) yield;
@@ -1717,15 +1781,19 @@
       for (const L of LUGARES_T) for (const off of [-PW, 0, PW]) {
         const x = L.tx * T + off, y = L.ty * T;
         if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - (L.id === "palacio" ? 230 : 90) > Y0 + CH) continue;
-        edificios(g, lucesObj, L, x, y);
+        conNieve(x - 130, y - (L.id === "palacio" ? 235 : 95), 260, L.id === "palacio" ? 262 : 120, x, true, () => edificios(g, lucesObj, L, x, y));
       }
-      for (const o of OBRAS_Y) if (o.auto && o.fila) for (const off of [-PW, 0, PW]) { const x = o.x + off; if (x + 24 < X0 || x - 24 > X0 + CH || o.y + 10 < Y0 || o.y - 36 > Y0 + CH) continue; edificios(g, lucesObj, { id: o.tipo, o, solar: true }, x, o.y); } yield;
-      pintaDetalles(g, caminos, X0, Y0, m, seed, suave, lucesObj, 3, OBRAS_Y); // (24-12) patios comunes: prado compartido encima del suelo de algunos solares
+      for (const o of OBRAS_Y) if (o.auto && o.fila) for (const off of [-PW, 0, PW]) { const x = o.x + off; if (x + 24 < X0 || x - 24 > X0 + CH || o.y + 10 < Y0 || o.y - 36 > Y0 + CH) continue; conNieve(x - 32, o.y - 40, 64, 56, x, null, () => edificios(g, lucesObj, { id: o.tipo, o, solar: true }, x, o.y)); } yield;
+      { const antes = NAVIDAD ? g.getImageData(0, 0, CH, CH) : null; pintaDetalles(g, caminos, X0, Y0, m, seed, suave, lucesObj, 3, OBRAS_Y); if (antes) { yield; const it = nevarSuelo(g, m, seed, X0, Y0, null, [antes, 0, 0, CH, CH, 0.86]); while (!it.next().done); yield; } } // // (24-12) patios comunes: prado compartido encima del suelo de algunos solares
       for (const o of OBRAS_Y) for (const off of [-PW, 0, PW]) {
         if (o.viva) continue; // se está levantando: la pinta obraViva, según lo que lleva
         const x = o.x + off, y = o.y;
         const mx = o.tipo === "cuartel" ? CUARTEL.A + 30 : 120; if (x + mx < X0 || x - mx > X0 + CH || y + 80 < Y0 || y - (o.tipo === "cuartel" ? 2 * CUARTEL.B + 52 : o.tipo === "campo_super" || o.tipo === "doma" ? 130 : 90) > Y0 + CH) continue;
-        edificios(g, lucesObj, { id: o.tipo, o }, x, y); yield;
+        const pinta = (parte) => edificios(g, lucesObj, { id: o.tipo, o, parte }, x, y), obraN = /^(cimientos|casa_obra)$/.test(o.tipo) || (o.piso && (o.st ?? 2) < 2);
+        if (o.piso && obraN) conNieve(x - 70, y - 92, 140, 112, x, 0.8, () => pinta()); // un solar en obras: nevado, sin luces
+        else if (o.tipo === "cuartel" || o.tipo === "campo_super" || o.tipo === "doma") { const A = o.tipo === "cuartel" ? CUARTEL.A + 30 : 122, al = o.tipo === "cuartel" ? 2 * CUARTEL.B + 52 : 130; conNieve(x - A, y - al, A * 2, al + 30, x, 0.55, () => pinta()); }
+        else if (o.auto && o.fila) { conNieve(x - 34, y - 60, 68, 72, x, false, () => pinta("patio")); conNieve(x - 34, y - 60, 68, 72, x, !obraN, () => pinta("casa")); } // primero el patio (nieve sin luces) y luego la casa
+        else conNieve(x - 70, y - 92, 140, 112, x, !obraN && !/^(muro|torre_muro|cueva|hoguera_grande|mina|extractor)$/.test(o.tipo), () => pinta()); yield;
       }
       pintaArboledas(g, OBRAS_Y, X0, Y0); // (24-12) arboledas encima de las casas del barrio: rompen las filas de lejos
       for (const l of lucesObj) if (l.x >= X0 && l.x < X0 + CH && l.y >= Y0 && l.y < Y0 + CH) luces.push(l);
@@ -1773,7 +1841,7 @@
         if (ty >= MH1) { const c = brumaEn(tx, ty, n); for (let q = 0; q < 4; q++) ponPx(tx * K + (q & 1), ty * K + (q >> 1), c); continue; } // lo nuevo, bajo la bruma
         const b = bioEn(m, tx, ty), tonosB = ya[b] || (ya[b] = [0, 1, 2, 3].map((v) => { const c = tono(b, n, v); return crep > 0 ? mezclaA(c, hex(b === "agua" || b === "hondo" ? "#3b3f8f" : "#6b3f7a"), crep * 0.55) : c; }));
         for (let q = 0; q < 4; q++) {
-          const c = tonosB[(hash3(tx * 2 + (q & 1), ty * 2 + (q >> 1), 1, seed) * 4) | 0];
+          let c = tonosB[(hash3(tx * 2 + (q & 1), ty * 2 + (q >> 1), 1, seed) * 4) | 0]; if (NAVIDAD && b !== "agua" && b !== "hondo" && b !== "lava") c = mezclaA(c, nieveCol(n), (b === "volcan" || b === "ceniza" ? 0.4 : 0.8) * Math.max(0.55, Math.min(1, 0.6 + (fbm(tx, ty, seed + 77, 7, 3) - 0.3) * 2.2)));
           ponPx(tx * K + (q & 1), ty * K + (q >> 1), c);
         }
         const h = hash3(tx, ty, 50, seed);
@@ -2265,7 +2333,7 @@
   }
   const TAM_EMP = [0.34, 0.34, 0.38, 0.43, 0.48, 0.54], SPR_E = {};
   function spriteEmperador(nivel, n, f = 0) {
-    const cl = nivel + "|" + n + "|" + f; if (SPR_E[cl]) return SPR_E[cl]; const hay = (k) => PIEZAS_EMP.findIndex((q) => q[0] === k) < n;
+    const cl = nivel + "|" + n + "|" + f + (NAVIDAD ? "n" : ""); if (SPR_E[cl]) return SPR_E[cl]; const hay = (k) => PIEZAS_EMP.findIndex((q) => q[0] === k) < n;
     const ED = Math.max(2, nivel), W = 118, H = 84, OX = 17, OY = 13, c = Array.from({ length: H }, () => new Array(W).fill(null)), T = new Map();
     const R = (x, y, w, hh, k) => { for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { const X = Math.round(x) + i + OX, Y = Math.round(y) + j + OY; if (X >= 0 && Y >= 0 && X < W && Y < H) c[Y][X] = k; } }, g = (x, y, w, hh, k) => R(x, y, w, hh, "!" + k);
     const tn = (k, l) => { const q = k + Math.round(l * 24); let v = T.get(q); if (!v) { v = css(l >= 0 ? mezclaA(hex(k), [255, 246, 232], Math.min(0.75, l)) : mezclaA(hex(k), OSCURO, Math.min(0.85, -l))); T.set(q, v); } return v; };
@@ -2292,8 +2360,17 @@
     if (hay("visor")) { g(34, 11, 17, 5, "#7a0a14"); g(34, 12, 17, 3, "#ff3a2a"); g(35 + f * 5, 12, 6, 1, "#ffffff"); g(36, 13, 13, 1, "#ffb060"); } else { g(35, 12, 5, 2, "#ff3a2a"); g(45, 12, 5, 2, "#ff3a2a"); g(36, 11, 2, 1, "#ffe0a0"); g(47, 11, 2, 1, "#ffe0a0"); g(35, 14, 1, 1 + f, "#ff7a4a"); g(49, 14, 1, 1 + f, "#ff7a4a"); }
     for (const q of [-1, 1]) for (let k = 0; k < 17; k++) { const x = 42 + q * (11 + Math.sin(k * 0.17) * 13), y = Math.round(7 - k * 0.65 + Math.max(0, 5 - k) * 0.3); B(x - (q < 0 ? 2 : 0), y, Math.max(1, 4 - (k >> 2)), 3, k > 12 ? "#ffe8c8" : k % 4 === 3 ? "#3a2028" : "#5e3840"); }
     // corona
-    const alto = [0, 0, 5, 6, 7, 8][ED]; B(33, 4, 18, 3, ORO[0]); for (let i = 0; i < 5; i++) { const x = 33 + i * 4, m = Math.round(i === 2 ? alto : i % 2 ? alto * 0.45 : alto * 0.7); for (let k = 0; k < m; k++) R(x, 3 - k, 2, 1, k % 2 ? ORO[0] : ORO[1]); g(x, 3 - m, 2, 1, i === 2 ? "#ff4a4a" : "#ffffff"); } g(41, 4, 2, 2, "#ff3a4a"); g(36, 5, 1, 1, "#ffd0a0"); g(47, 5, 1, 1, "#ffd0a0");
-    if (hay("corona")) for (let k = 0; k < 11; k++) { const a0 = k / 11 * 6.283 + f * 0.28, x = Math.round(42 + Math.cos(a0) * 17), y = Math.round(-3 + Math.sin(a0) * 4); g(x, y, 1, 1, "#ffffff"); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g(x + i, y + j, 1, 1, "#ffd84a"); }
+    if (NAVIDAD) { // 🎅 gorro de Papá Noel por encima de la corona… y muy mala cara: cejas en V, boca torcida y humo
+      F(-11, 3, (y, u) => { const cx = 42 + (1 - u) * (1 - u) * 11, m = 1.5 + u * 9.5; return [cx - m, cx + m]; }, "#e01830", { tx: 0.16, pl: 1.2 }); for (let k = 0; k < 9; k++) R(53 + k * 0.7, -11 + k * 1.3, 4, 3, tn("#c01428", k < 3 ? 0.1 : -0.12)); // la punta cae a un lado
+      O(61, 3 + f, 4, 4, "#f6f2ee", { tx: 0.18 }); B(30, 2, 24, 5, "#f6f2ee", { tx: 0.26 }); for (let i = 0; i < 6; i++) R(31 + i * 4, 6, 3, 1 + (i % 2), "#dcd4d8"); B(38, 3, 8, 3, ORO[0]); g(41, 3, 2, 2, "#ff3a4a"); // ribete de piel, con el broche de la corona
+      if (!hay("visor")) { R(34, 10, 17, 6, "#0a0408"); for (const [q, k0] of [[1, 35], [-1, 49]]) for (let k = 0; k < 6; k++) { g(k0 + q * k, 10 + Math.floor(k * 0.55), 1, 1, "#ffb060"); if (k > 0) g(k0 + q * k, 11 + Math.floor(k * 0.55), 1, k > 3 ? 1 : 2, "#ff2a1a"); } }
+      else for (const [q, k0] of [[1, 34], [-1, 50]]) for (let k = 0; k < 7; k++) R(k0 + q * k, 9 + Math.floor(k * 0.6), 1, 2, "#1a0610");
+      for (let k = 0; k < 7; k++) g(39 + k, 19 - (k > 0 && k < 6 ? 1 : 0) - (k > 1 && k < 5 ? 1 : 0), 1, 1, "#ff6a3a"); // boca hacia abajo
+      g(29 - f, 9 - f * 2, 2, 2, "#d8d0dc"); g(26, 6 - f, 1, 1, "#b8b0c0"); // resopla
+      for (let x = 3; x < 82; x += 1) if (x < 29 || x > 54) R(x, 63 + (x % 3 === 0 ? 1 : 0), 1, 3, x % 4 ? "#f6f2ee" : "#d0c8d0"); // y el bajo del manto, de armiño
+    }
+    const alto = NAVIDAD ? 0 : [0, 0, 5, 6, 7, 8][ED]; if (!NAVIDAD) B(33, 4, 18, 3, ORO[0]); if (!NAVIDAD) for (let i = 0; i < 5; i++) { const x = 33 + i * 4, m = Math.round(i === 2 ? alto : i % 2 ? alto * 0.45 : alto * 0.7); for (let k = 0; k < m; k++) R(x, 3 - k, 2, 1, k % 2 ? ORO[0] : ORO[1]); g(x, 3 - m, 2, 1, i === 2 ? "#ff4a4a" : "#ffffff"); } if (!NAVIDAD) { g(41, 4, 2, 2, "#ff3a4a"); g(36, 5, 1, 1, "#ffd0a0"); g(47, 5, 1, 1, "#ffd0a0"); }
+    if (hay("corona") && !NAVIDAD) for (let k = 0; k < 11; k++) { const a0 = k / 11 * 6.283 + f * 0.28, x = Math.round(42 + Math.cos(a0) * 17), y = Math.round(-3 + Math.sin(a0) * 4); g(x, y, 1, 1, "#ffffff"); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g(x + i, y + j, 1, 1, "#ffd84a"); }
     // mangas, manos y orbes; el guantelete en una y el cetro en la otra
     for (const q of [-1, 1]) { const k0 = 42 + q * 22; F(38, 48, () => [k0 - 6, k0 + 6], "#7c1628"); R(k0 - 6, 47, 13, 2, ORO[0]); R(k0 - 6, 47, 6, 1, ORO[1]);
       if (q < 0 && hay("guante")) { B(k0 - 6, 44, 13, 9, "#d89a2a"); R(k0 - 6, 47, 13, 1, "#6a3a0c"); g(k0 - 2, 48, 5, 3, "#7affc8"); for (let k = 0; k < 4; k++) B(k0 - 6 + k * 3.4, 52, 3, 5, "#e8b040"); } else O(k0, 50, 4, 3, "#1c1018");
@@ -2773,7 +2850,7 @@
   }
 
   function crear({ estado = {}, semilla = 20261220, hora = null } = {}) {
-    const fijar = () => { ALIEN_FASE = faseAlien(estado, hora); { const h = new Date(); ALIEN_OBRA = Math.floor((h.getHours() + h.getMinutes() / 60) / 2) / 12; } TESORO = Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); { const nV = estado.epoca_de ?? (estado.habitantes || []).filter((h) => h && h.nombre).length; NIVEL_PUEBLO = nivelPueblo(nV); PISOS = pisosPalacio(nV); } }; fijar(); // de cada planeta: puede haber varios a la vez (el vídeo de las eras)
+    const fijar = () => { ALIEN_FASE = faseAlien(estado, hora); { const h = new Date(); ALIEN_OBRA = Math.floor((h.getHours() + h.getMinutes() / 60) / 2) / 12; } NAVIDAD = esNavidad(estado); TESORO = Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); { const nV = estado.epoca_de ?? (estado.habitantes || []).filter((h) => h && h.nombre).length; NIVEL_PUEBLO = nivelPueblo(nV); PISOS = pisosPalacio(nV); } }; fijar(); // de cada planeta: puede haber varios a la vez (el vídeo de las eras)
     // ── la vida lenta: el planeta sigue la hora de verdad (hora fija en los vídeos, para que salgan siempre igual) ──
     // Duermen de 0 a 7, desayunan, trabajan, comen juntos a las 14, vuelven al trabajo y a las 21 hay fiesta en la plaza.
     // Lo votado se construye poco a poco durante las 20 h siguientes al turno, la leña se amontona durante el día y las
@@ -2848,6 +2925,7 @@
     }
     function clima() {
       const P = climaPedido(); if (P) return P;
+      if (NAVIDAD) return { tipo: "nieve", fuerza: 0.5, charcos: 0, pedido: true, navidad: true }; // 🎄 nieva flojo todo el día
       if (hora != null) return { tipo: null };
       const d = new Date(), k = claveDia(d), h = horaDe(d), b = Math.floor(h / 3), u = (h % 3) / 3;
       const tipo = tiempoEn(k, b), antes = b > 0 ? tiempoEn(k, b - 1) : tiempoEn(claveDia(new Date(d - 864e5)), 7);
@@ -3208,6 +3286,14 @@
     }
     // 🎙️ la tribuna del presidente: tarima en la plaza del palacio (a la derecha; a la izquierda, a la misma distancia, está el primer monumento). 
     const TRIB = (estado.habitantes || []).some((h) => h && h.nombre && h.oficio === "presidente") ? { x: envolver(LUGARES.palacio.x + 82, PW), y: LUGARES.palacio.y + 47 } : null;
+    // 🎄 dónde va cada adorno: dos abetos a los lados de la puerta del palacio, muñecos de nieve y regalos en campo abierto (nunca en calles) y las guirnaldas del paseo
+    const ADORNOS = [], GUIRN = []; let ADORNOS_LISTOS = false;
+    if (NAVIDAD) { const P0 = LUGARES.palacio; for (const s of [-1, 1]) { ADORNOS.push({ k: "abeto", x: P0.x + s * 31, y: P0.y + 18, v: s > 0 ? 1 : 0 }); SOLIDOS.push({ cx: P0.x + s * 31, x0: -8, x1: 8, y0: P0.y + 11, y1: P0.y + 18 }); }
+      for (const id in PLANO) { const L = LUGARES[id], filas = [...new Set(obras.filter((o) => o.fila && o.lugar === id && Math.abs(haciaX(o.x, L.x, PW)) < 40).map((o) => o.y))]; for (const y of filas) GUIRN.push([L.x, y - 6]); } }
+    const ponAdornos = () => { if (ADORNOS_LISTOS || !NAVIDAD) return; ADORNOS_LISTOS = true; const pisa = (x, y) => CAMINOS.tiles && CAMINOS.tiles[Math.floor(y / T) * MW + envolver(Math.floor(x / T), MW)];
+      for (const id in LUGARES) { const L = LUGARES[id]; if (id === "aliens") continue; let n = 0; for (let i = 0; i < 90 && n < (PLANO[id] ? 9 : 4); i++) { const a = hash3(i, L.tx, 888, semilla) * 6.283, d = (PLANO[id] ? 130 : 50) + hash3(i, L.tx, 889, semilla) * (PLANO[id] ? 330 : 90), x = envolver(Math.round(L.x + Math.cos(a) * d), PW), y = Math.round(L.y + Math.sin(a) * d * 0.7);
+        if (y < 40 || y > PH - 40 || (id === "palacio" && y < L.y + 70 && Math.abs(haciaX(x, L.x, PW)) < 225)) continue; let ok = true; for (let q = -20; q <= 20 && ok; q += 10) for (let j = -22; j <= 14 && ok; j += 9) if (!andable(envolver(x + q, PW), y + j) || pisa(x + q, y + j)) ok = false; if (!ok || obras.some((o) => { const gr = /^(cuartel|campo_super|doma)$/.test(o.tipo); return Math.abs(haciaX(o.x, x, PW)) < (gr ? 150 : 46) && Math.abs(o.y - y) < (gr ? 130 : 44); }) || ADORNOS.some((q) => Math.abs(haciaX(q.x, x, PW)) < 40 && Math.abs(q.y - y) < 30)) continue;
+        n++; const k = i % 4 === 0 ? "regalos" : "muneco"; ADORNOS.push({ k, x, y, v: i % 2 }); SOLIDOS.push({ cx: x, x0: -6, x1: 6, y0: y - 4, y1: y + 1 }); } } };
     if (TRIB) SOLIDOS.push({ t: "tribuna", cx: TRIB.x, x0: -30, x1: 30, y0: TRIB.y - 14, y1: TRIB.y + 6 }); // solo sube el presidente, por detrás
     let FILAS_S = null, nFil = -1; // los sólidos, repartidos en franjas de 16 px de alto para no mirarlos todos en cada paso
     const andable = (x, y) => {
@@ -4303,7 +4389,7 @@
     function empDice(E) { const l = ["Bienvenidos a MI planeta", "Todo esto es mío. Y vuestro. Pero mío", "Decreto que hoy hace buen día", "¿Quién ha movido mi sombra?", "Gobernar cansa. Mirad qué ojeras", "Que alguien aplauda. Gracias", "Os quiero a todos. Es una orden", "Hoy no he prohibido nada. Aún", "Mi palacio tiene eco. Eco. Eco", "Un imperio no se riega solo", "He pensado una ley. Se me ha olvidado", "Soy firme pero blandito", "¿Reverencias? Con un hola me vale… hoy", "Prohibido estar triste. Bueno, recomendado", "Mando yo. Pero opinad, opinad"], h = MV.hh, c = MV.tiempo, k = equipoEmp(estado), o = VOTO();
       if (h >= 7 && h < 10) l.push("Buenos días, súbditos. Vecinos, perdón", "Decreto que el desayuno dure más", "Un tirano madruga… a veces"); if (h >= 12 && h < 14) l.push("¿Huele a guiso? Que traigan dos", "El hambre imperial no espera"); if (h >= 14 && h < 16.5) l.push("La siesta imperial es sagrada", "Estoy pensando. Con los ojos cerrados");
       if (h >= 16.5 && h < 21) l.push("La tarde es mía. Os la presto", "¿Ya habéis votado? Os estoy mirando"); if (h >= 21 && h < 22.5) l.push("¡Que empiece la fiesta! Es una orden", "Bailad. Yo miro con dignidad", "Yo no bailo. Yo me balanceo con poder"); if (h >= 22.5 && h < 23) l.push("Silencio… ya viene mi nave", "Más vecinos. Más aplausos"); if (h >= 23 || h < 7) l.push("Yo no duermo. Descanso los ojos", "De noche también mando. Bajito");
-      if (c === "lluvia") l.push("He ordenado que llueva. De nada", "¿Quién ha mojado mi capa?"); if (c === "nieve") l.push("Nieve imperial. Edición limitada"); if (c === "aurora") l.push("Esa aurora la encargué yo"); if (MV.charcos) l.push("Ese charco también es mío");
+      if (c === "lluvia") l.push("He ordenado que llueva. De nada", "¿Quién ha mojado mi capa?"); if (c === "nieve") l.push("Nieve imperial. Edición limitada"); if (NAVIDAD) l.push("Una palabra sobre el gorro y duermes en la cueva", "No es un gorro. Es una corona de temporada", "Este gorro me lo ha puesto alguien. Lo estoy investigando", "Sí, estoy muy contento. Esta es mi cara de contento", "Feliz Navidad. Es una orden", "¿Quién ha dicho «jo, jo, jo»? Que dé un paso al frente", "La borla no se toca"); if (c === "aurora") l.push("Esa aurora la encargué yo"); if (MV.charcos) l.push("Ese charco también es mío");
       if (MV.muro >= 0) l.push(`La muralla al ${MV.muro} %. La quiero al 200`, "Mi muralla. Piedra a piedra. Vuestras piedras"); if (enObras.length) l.push("Esa obra la diseñé yo. Mentalmente", "¿Otra casa? ¡Más vecinos para mí!", "Construid, construid. Yo superviso");
       l.push(`${MV.n} vecinos. Me sé casi todos los nombres`, MV.n > 150 ? "Cada día sois más. Mi ego también" : "Faltan vecinos. Traed amigos"); if (ERA_SIG[NIVEL_PUEBLO]) l.push(`Con ${ERA_SIG[NIVEL_PUEBLO]} vecinos, estreno era`);
       if (TESORO > 0) l.push(`Hay ${TESORO} monedas en el cofre. Las conté dos veces`, "El cofre no se toca. Se admira"); if (o) l.push(`¿${o[0][0].toUpperCase() + o[0].slice(1)} o ${o[1]}? Qué nervios`, "Votad lo que queráis. Luego decido yo… es broma", "Vuestro voto manda. Qué raro se me hace");
@@ -4808,6 +4894,8 @@
           ctx.save(); ctx.globalAlpha = 0.55 * u; ctx.fillStyle = "#dff6ff"; for (let q = 0; q < 3; q++) { const f = (reloj * 1.8 + q / 3) % 1; ctx.fillRect(Math.round(sx - d * (9 + f * 9) * z - 2 * z), Math.round(sy - (alto + 3 + q * 2.6) * z), Math.round(4 * z * (1 - f)), Math.max(1, Math.round(0.6 * z))); } ctx.restore(); // estela
           ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - (6 + alto) * z)); ctx.rotate(d * 1.15 * u); ctx.drawImage(postura(p, Math.floor(reloj * 7) % 2, p.dir, true), Math.round(-(4 + PAD_X) * z * k), Math.round(-(6 + PAD_Y) * z * k), Math.round(SW * z * k), Math.round(SH * z * k)); ctx.restore(); return; } }
       ctx.drawImage(postura(p, paso, p.dir), Math.round(sx - (4 + PAD_X) * z * k), Math.round(sy - (12 + PAD_Y) * z * k - bote + boteT), Math.round(SW * z * k), Math.round(SH * z * k));
+      if (NAVIDAD && !p.gorro && !p.especial && !p.skin && !p.disfraz && !p.papel && !p.sombrero2 && !p.renacido && !p.raza && p.id !== "emperador" && k === 1 && hash3((p.nombre || p.id || "").length * 31 + (p.nombre || p.id || "").charCodeAt(2), (p.nombre || p.id || "").charCodeAt(1) || 7, 890, 1) < 0.45) { // 🎅 gorro prestado
+        const d2 = p.dir || 1, R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(sx + (d2 > 0 ? a : -a - w) * z), Math.round(sy - bote + boteT + b * z), Math.ceil(w * z), Math.ceil(h * z)); }; R(-4, -14, 8, 3.2, "#140c20"); R(-3, -16, 5, 3, "#140c20"); R(-5, -16, 3, 4, "#140c20"); R(-3, -14, 6, 1.4, "#e02838"); R(-2, -15.4, 3.4, 1.6, "#e02838"); R(-3.6, -12.8, 7.2, 1.5, "#ffffff"); R(-3, -15, 2, 1.2, "#b81828"); R(-4.4, -15, 1.8, 1.8, "#ffffff"); }
       if (p.papel && p.papel.lado.length && z >= 1.4) papelLado(ctx, p, sx, sy - bote + boteT, z); // ⌨️ lo que lleva a su lado (ya pintado: solo se copia)
       if (p.lleva && reloj < p.lleva.hasta && !p.carga) cosita(ctx, p.lleva.i, sx + ((p.dir || 1) * 4 - 2) * z, sy - (9 + (reloj > p.lleva.hasta - 42 ? 0 : 6)) * z - bote, z * 0.8);
       if (p.paga != null && p.pagaA) { const u2 = p.paga, mx = haciaX(p.pagaA[0], p.x, PW) * z * u2, my = (p.pagaA[1] - p.y) * z * u2 - Math.sin(u2 * 3.14) * 9 * z; ctx.fillStyle = "#6a4a00"; ctx.fillRect(sx + mx - 1.4 * z, sy - 8 * z + my - 1.4 * z, 2.8 * z, 2.8 * z); ctx.fillStyle = "#ffd23f"; ctx.fillRect(sx + mx - z, sy - 8 * z + my - z, 2 * z, 2 * z); ctx.fillStyle = "#fff6c0"; ctx.fillRect(sx + mx - z, sy - 8 * z + my - z, z, z); }
@@ -5999,18 +6087,18 @@
     function memoria(ctx, pant, W, H, z, u, t) { // monumentos por las metas de apuntados y el museo con lo que ha traído el Explorador
       const P0 = LUGARES.palacio, n = (estado.habitantes || []).length, logradas = METAS.filter((m) => n >= m);
       logradas.forEach((m, i) => { const [x, y] = pant(P0.x - monX(i), P0.y + 44); if (fueraP(x, y, W, H)) return;
-        tapa(x, y + z, 20 * z, 52 * z); const S = spriteMonumento(i); ctx.fillStyle = "rgba(10,6,24,.28)"; ctx.fillRect(x - 8 * z, y + z, 24 * z, 3 * z); ctx.drawImage(S.cv, Math.round(x - S.ax * z), Math.round(y - S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z));
+        tapa(x, y + z, 20 * z, 52 * z); const S = blanco(spriteMonumento(i)); ctx.fillStyle = "rgba(10,6,24,.28)"; ctx.fillRect(x - 8 * z, y + z, 24 * z, 3 * z); ctx.drawImage(S.cv, Math.round(x - S.ax * z), Math.round(y - S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z));
         if (z >= 3) cartel(ctx, x, y - 50 * z, logradas.length > 1 ? `🗿 ${m}` : `🗿 ${m} habitantes`, z, null); });
       const H2 = hallazgosHasta(); if (!H2.length) return; const [x, y] = pant(P0.x + MUSEO_DX, P0.y + 16); if (fueraP(x, y, W, H, 120)) return;
       const dib = (S, px, py) => ctx.drawImage(S.cv, Math.round(px - S.ax * z), Math.round(py - S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z));
       ctx.fillStyle = "rgba(10,6,24,.3)"; for (let k = 0; k < 8; k++) ctx.fillRect(x - 38 * z + k * z, y - k * z + 3 * z, 84 * z, z); // sombra en el suelo
-      dib(spriteMuseo(), x, y + 2 * z); tapa(x + 2 * z, y + 4 * z, 92 * z, 78 * z);
+      dib(blanco(spriteMuseo()), x, y + 2 * z); tapa(x + 2 * z, y + 4 * z, 92 * z, 78 * z);
       fuera4(H2).forEach(({ que }, i) => { const [vx, vy] = VITRINA(i), px = x + vx * z, py = y + vy * z; tapa(px, py + z, 20 * z, 34 * z); ctx.fillStyle = "rgba(10,6,24,.28)"; for (let k = 0; k < 4; k++) ctx.fillRect(px + (-9 + k) * z, py + (1 - k) * z, 23 * z, z); // sombra, foco cálido y la pieza
         ctx.globalCompositeOperation = "lighter"; const G = ctx.createRadialGradient(px, py - 22 * z, 0, px, py - 22 * z, 20 * z); G.addColorStop(0, "rgba(255,226,160,.2)"); G.addColorStop(1, "rgba(255,210,120,0)"); ctx.fillStyle = G; ctx.fillRect(px - 20 * z, py - 42 * z, 40 * z, 40 * z); ctx.globalCompositeOperation = "source-over"; dib(spriteVitrina(i, que), px, py); if (z >= 6) cartel(ctx, px, py - 40 * z, que[0].toUpperCase() + que.slice(1), z, null); });
       if (z >= 1.4) cartel(ctx, x, y - 70 * z, `🏛️ Museo · ${H2.length} hallazgo${H2.length > 1 ? "s" : ""}`, z, null);
     }
     function cielo(ctx, cam, W, H, z, t, pant) {
-      if (hora != null && !estado.clima_pedido?.enVideo) return;
+      if (hora != null && !estado.clima_pedido?.enVideo && !NAVIDAD) return;
       const C = clima(), noche = nocturnidad(Math.floor(envolver(cam.x, PW) / T)) > 0.5;
       if (C.tipo === "lluvia" && C.fuerza > 0) {
         ctx.fillStyle = `rgba(20,30,60,${0.28 * C.fuerza})`; ctx.fillRect(0, 0, W, H);
@@ -6027,7 +6115,7 @@
         for (let i = 0; i < 140; i++) { const x = (hash3(i, 4, 70, 1) * W + t * 220) % W, y = (hash3(i, 5, 70, 1) * H + Math.sin(t + i) * 10) % H, a = 1 - nAt(x); if (a < 0.05) continue; ctx.fillStyle = `rgba(255,220,160,${0.7 * C.fuerza * a})`; ctx.fillRect(x, y, 2, 1); } // granos de arena, solo donde hay sol
       }
       if (C.tipo === "nieve" && C.fuerza > 0) { // copos que caen despacio, balanceándose, y una luz blanca y fría
-        ctx.fillStyle = `rgba(225,235,255,${0.16 * C.fuerza})`; ctx.fillRect(0, 0, W, H);
+        if (!C.navidad) { ctx.fillStyle = `rgba(225,235,255,${0.16 * C.fuerza})`; ctx.fillRect(0, 0, W, H); }
         const k = Math.max(1, W / 600), n = Math.round(240 * C.fuerza * Math.max(1, W * H / 900000)); ctx.fillStyle = "rgba(255,255,255,.92)";
         for (let i = 0; i < n; i++) { const hz = hash3(i, 3, 71, 1), x = (hash3(i, 1, 71, 1) * (W + 100) + Math.sin(t * 0.9 + i) * 18 * k + t * 14) % (W + 100) - 50, y = (hash3(i, 2, 71, 1) * H + t * (40 + hz * 50) * k) % H, r = (1.2 + hz * 1.8) * k; ctx.fillRect(x - r / 2, y - r / 2, r, r); }
       }
@@ -6055,6 +6143,7 @@
       const ecl = eclipse(); if (ecl > 0) { ctx.fillStyle = `rgba(4,2,12,${0.72 * ecl})`; ctx.fillRect(0, 0, W, H); ctx.fillStyle = `rgba(255,200,120,${0.8 * ecl})`; ctx.beginPath(); ctx.arc(W - 70, 70, 34, 0, 6.283); ctx.fill(); ctx.fillStyle = `rgba(4,2,12,${ecl})`; ctx.beginPath(); ctx.arc(W - 70 + (1 - ecl) * 20, 70, 32, 0, 6.283); ctx.fill(); }
     }
     function dibujar(ctx, cam, W, H, t = reloj) {
+      if (!ADORNOS_LISTOS) ponAdornos();
       ctx.imageSmoothingEnabled = false; COLA_R = []; PUESTOS_R = [];
       ctx.fillStyle = "#05030f"; ctx.fillRect(0, 0, W, H);
       cam = temblorCam(cam); // ⚔️ la noche de la batalla, la cámara tiembla con los golpes
@@ -6163,9 +6252,12 @@
       if (zp >= 0.9) for (const [a, b] of fogatas()) { const [x, y] = pant(a, b); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 9, franja() === "fiesta", x]); }
       if (zp >= 0.9) for (const e of EXTRAS) { const [x, y] = pant(e.x, e.y); if (x > -60 * z && x < W + 60 * z && y > -20 * z && y < H + 90 * z) cosas.push([e.encima ? y + 1e5 : y, 10, e, x]); } // 🎒 cada turista, en su sitio entre lo demás (lo que vuela, encima)
       if (zp >= 0.9 && APOYO) { for (const o of APOYO.props) { const [x, y] = pant(o.x, o.y); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 11, o, x]); } for (const p of APOYO.jinetes) if (p.monta && !p.oculto) { const [x, y] = pant(p.x, p.y); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y - 0.01, 11, { k: "montura", p }, x]); } } // ⚔️ los trastos de la batalla y los trotadores de la caballería
+      if (NAVIDAD && z >= 0.6) for (const a of ADORNOS) { if (zp < 0.9 && a.k !== 'abeto') continue; const [x, y] = pant(a.x, a.y); if (x > -30 * z && x < W + 30 * z && y > -4 * z && y < H + 60 * z) cosas.push([y, 12, a, x]); }
       cosas.sort((a, b) => a[0] - b[0]);
       for (const [y, tipo, c, x] of cosas) {
         if (tipo === 10) { c.pinta(ctx, x, c.encima ? y - 1e5 : y, z, zp, t); continue; } // 🎒
+        if (tipo === 12) { const S = spriteNavidad(c.k, c.k === "abeto" ? Math.floor(t * 1.5 + c.v) % 2 : c.v), w = S.cv.width; ctx.fillStyle = "rgba(10,6,24,.3)"; ctx.fillRect(Math.round(x - w * 0.3 * z), Math.round(y - z * 0.6), Math.round(w * 0.75 * z), Math.ceil(2 * z)); ctx.drawImage(S.cv, Math.round(x - S.ax * z), Math.round(y - S.ay * z), Math.round(w * z), Math.round(S.cv.height * z));
+          if (c.k === "abeto") { ctx.globalCompositeOperation = "lighter"; for (const [a, b, q, h2] of [[0, -59, 16, "#ffd23f"], [-8, -26, 13, "#ff4a4a"], [9, -34, 13, "#4ab8ff"], [0, -18, 14, "#4fe07a"]]) { ctx.globalAlpha = 0.4 + 0.25 * Math.sin(t * 2.3 + a + b); ctx.drawImage(halo(h2), x + (a - q) * z, y + (b - q) * z, 2 * q * z, 2 * q * z); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; } continue; }
         if (tipo === 9) { hoguera(ctx, x, y, Math.max(1, z * 0.9), t, c); continue; }
         if (tipo === 11) { propInv(ctx, c, x, y, zp, t); continue; }
         if (tipo === 8) { pintaPerro(ctx, c, x, y, z, t); continue; }
@@ -6213,6 +6305,10 @@
       for (let i = vis.length - 1; i >= 0; i--) if (vis[i][0]._tap) vis.splice(i, 1); // 🏙️ (pulido) quien está entero detrás de un edificio no enseña rótulo, bocadillo ni icono
       TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF); rotuloCueva(ctx, pant, W, H, z, t); campoDoma(ctx, pant, W, H, z, t); pintaCeremonia(ctx, pant, W, H, zp, t);
       humoCasas(ctx, pant, W, H, z, t);
+      if (NAVIDAD && z >= 1) for (const [gx, gy] of GUIRN) { const [x, y] = pant(gx, gy); if (x < -40 * z || x > W + 40 * z || y < -40 * z || y > H + 60 * z) continue; const an = 17; // 🎄 guirnaldas de lado a lado del paseo, por encima de las cabezas
+        for (const s of [-1, 1]) { ctx.fillStyle = "#140c20"; ctx.fillRect(Math.round(x + (s * an - 1) * z), Math.round(y - 27 * z), Math.ceil(2 * z), Math.round(27 * z)); ctx.fillStyle = "#e02838"; ctx.fillRect(Math.round(x + (s * an - 0.5) * z), Math.round(y - 26 * z), Math.ceil(z), Math.round(26 * z)); ctx.fillStyle = "#ffffff"; for (let j = 0; j < 6; j++) ctx.fillRect(Math.round(x + (s * an - 0.5) * z), Math.round(y - (24 - j * 4.4) * z), Math.ceil(z), Math.ceil(2 * z)); }
+        for (let i = -an + 1; i < an; i++) { const h2 = 25 - (1 - (i / an) ** 2) * 6 + Math.sin(t * 1.2 + i * 0.1) * 0.25; ctx.fillStyle = "#1c5a34"; ctx.fillRect(Math.round(x + i * z), Math.round(y - h2 * z), Math.ceil(z), Math.ceil(1.2 * z)); if (i % 4 === 0) { const c = LUCES_N[((i / 4 + 40) | 0) % 5], enc = Math.sin(t * 3 + i * 1.7) > -0.5; ctx.fillStyle = enc ? c : "#3a3048"; ctx.fillRect(Math.round(x + (i - 0.5) * z), Math.round(y - (h2 - 1.4) * z), Math.ceil(2 * z), Math.ceil(2 * z)); if (enc) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.45; const q = 5 * z; ctx.drawImage(halo(c), x + i * z - q, y - (h2 - 2) * z - q, 2 * q, 2 * q); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; } } }
+        ctx.fillStyle = "#ffd23f"; ctx.fillRect(Math.round(x - 1.5 * z), Math.round(y - 18 * z), Math.ceil(3 * z), Math.ceil(3 * z)); ctx.fillStyle = "#fff6c8"; ctx.fillRect(Math.round(x - 0.5 * z), Math.round(y - 19 * z), Math.ceil(z), Math.ceil(5 * z)); }
       ambienteAlien(ctx, pant, W, H, z, t);
       if (zp >= 0.9) campoSuperEncima(ctx, pant, W, H, z, t, zp);
       if (zp >= 0.9 && TAPAN.length) for (const [p, x, y] of vis) { // quien está delante de algo que se acaba de pintar, otra vez encima
