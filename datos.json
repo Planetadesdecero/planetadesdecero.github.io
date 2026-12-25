@@ -1886,7 +1886,7 @@
    "rol": "Mago guerrero"
   },
   {
-   "nombre": "ya elegí",
+   "nombre": "@unweycualquiera-i3v",
    "usuario": "unweycualquiera-i3v",
    "dia": 4,
    "red": "youtube",
@@ -2276,7 +2276,7 @@
    "rol": "Ingeniero"
   },
   {
-   "nombre": "Grasias",
+   "nombre": "@josecruz8071",
    "usuario": "josecruz8071",
    "dia": 4,
    "red": "youtube",
@@ -5134,6 +5134,10 @@
   "cuartel": [
    -421,
    -7
+  ],
+  "cuartel2": [
+   1549,
+   656
   ]
  },
  "navidad": {

@@ -192,7 +192,7 @@
     try { localStorage.setItem("pdc_visto", "1"); } catch {}
     const f = ventana(`<h2>${bienvenida ? "Un planeta donde cada comentario es un vecino" : "Cómo entrar en el planeta"}</h2>
       <p>${bienvenida ? "Lo construimos entre todos. Entrar es gratis: cuesta un comentario." : "Es gratis: cuesta un comentario."}</p>
-      <ol class="cn-pasos"><li><span>Comenta <mark>ME APUNTO</mark> en el último vídeo de <b>@planetadesdecero</b> (el botón de abajo te lo copia y te lleva).</span></li>
+      <ol class="cn-pasos"><li><span>Comenta <mark>ME APUNTO</mark> en el último vídeo de <b>@planetadesdecero</b> (el botón de abajo te lo copia y te lleva) y <b>suscríbete</b> o síguenos, para no perderte tu llegada.</span></li>
         <li><span>Esa noche, a las <b>23:00</b>, llegas en la nave con tu nombre.</span></li>
         <li><span>Vuelve aquí, <b>busca tu @</b> y comparte tu carnet.</span></li></ol>
       ${apuntarme()}
@@ -304,7 +304,7 @@
     if ("IntersectionObserver" in window) ojo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { ojo.disconnect(); tanda(); } }, { rootMargin: "400px" });
     const pintar = () => { const q = limpio(i.value), num = /^\d+$/.test(q) ? Number(q) : 0; cola = []; dia = null; if (ojo) ojo.disconnect();
       for (let k = 0; k < H.length; k++) if (!q || k + 1 === num || CLAVE[k].includes(q)) cola.push(k);
-      if (!cola.length) { caja.innerHTML = `<p>Nadie con ese nombre. Si aún no vives aquí, comenta <b>ME APUNTO</b>.</p>`; return; } caja.textContent = ""; tanda(); };
+      if (!cola.length) { caja.innerHTML = `<p>Nadie con ese nombre. Si aún no vives aquí, comenta <b>ME APUNTO</b> y suscríbete.</p>`; return; } caja.textContent = ""; tanda(); };
     i.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(pintar, 140); }); caja.addEventListener("click", (e) => { if (e.target.closest("[data-mas]")) return tanda(); const b = e.target.closest("[data-u]"); if (b) buscar(b.dataset.u); }); pintar();
   }
   const dePersona = (q) => motor.gente.find((x) => x.apuntado && limpio(x.usuario) === q) || motor.gente.find((x) => x.apuntado && limpio(x.nombre) === q); // por su @ (aunque lleve otro nombre) o por su nombre
@@ -313,7 +313,7 @@
     ventana(`<h2>Buscando a @${esc(q)}…</h2><p>Un momento: hay mucha gente en el planeta.</p>`);
     try { await cargar(); } catch { return pedir(u, `<div class="cn-no"><b>No se ha podido cargar el planeta.</b><p>Prueba otra vez en un momento.</p></div>`); }
     const p = dePersona(q);
-    if (!p) return pedir(u, `<div class="cn-no"><b>@${esc(q)} aún no vive aquí.</b><p>Comenta <b>ME APUNTO</b> en el último vídeo y esta noche, a las 23:00, llegas en la nave 🚀 Si ya comentaste hoy, vuelve después del episodio.</p>
+    if (!p) return pedir(u, `<div class="cn-no"><b>@${esc(q)} aún no vive aquí.</b><p>Comenta <b>ME APUNTO</b> en el último vídeo, suscríbete, y esta noche, a las 23:00, llegas en la nave 🚀 Si ya comentaste hoy, vuelve después del episodio.</p>
       ${apuntarme()}</div>`);
     history.replaceState(null, "", `?yo=${encodeURIComponent(q)}${location.hash}`);
     const P = papelDe(p), cv = carnet(p), url = cv.toDataURL("image/png");
