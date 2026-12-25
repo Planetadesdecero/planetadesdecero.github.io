@@ -205,7 +205,7 @@
   function votar() {
     const v = datos?.votacion; if (!v) return;
     const mio = miVoto();
-    ventana(`<h2>🗳️ Hoy se vota</h2><p>Lo que gane se construye en el episodio de esta noche. Si hay empate, decide el Emperador.</p>
+    ventana(`<h2>🗳️ ${v.pregunta ? esc(v.pregunta) : "Hoy se vota"}</h2><p>Lo que gane se construye en el episodio de esta noche. Si hay empate, decide el Emperador.</p>
       ${redes()}
       <div class="cn-ops">${v.opciones.map((o, i) => `<div class="${mio === i ? "mio" : ""}"><i>${i + 1}</i>${esc(o)}<a class="px oro" data-copia="${i + 1}" data-voto="${i}" href="${esc(enlaceDe())}" target="_blank" rel="noopener">${mio === i ? "✓ Votaste · repetir" : "Votar"}</a></div>`).join("")}</div>
       <div class="cn-aviso" hidden role="status"></div>
