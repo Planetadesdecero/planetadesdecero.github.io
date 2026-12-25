@@ -5141,6 +5141,7 @@
  "caidos_k": 261164,
  "muro": 111,
  "muro_hoy": 38,
+ "paseador": "ximenahernández-q7h",
  "plano": 2,
  "plano_desde": "2026-12-24",
  "aspecto": {
@@ -5232,7 +5233,8 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/DhWOfbFAS3o/"
+  "instagram": "https://www.instagram.com/reel/DhWOfbFAS3o/",
+  "youtube": "https://www.youtube.com/shorts/pI94tDZBmh0"
  },
  "votacion": {
   "dia": 5,
@@ -5241,7 +5243,8 @@
    "Molino"
   ],
   "enlaces": {
-   "instagram": "https://www.instagram.com/reel/DhWOfbFAS3o/"
+   "instagram": "https://www.instagram.com/reel/DhWOfbFAS3o/",
+   "youtube": "https://www.youtube.com/shorts/pI94tDZBmh0"
   }
  },
  "nave": "2026-12-24T22:00:00.000Z"
