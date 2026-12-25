@@ -3,7 +3,7 @@
  "dia": 6,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 309,
+ "seguidores": 341,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -33318,8 +33318,18 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/DhWOfbFAS3o/",
-  "youtube": "https://www.youtube.com/shorts/pI94tDZBmh0"
+  "instagram": "https://www.instagram.com/reel/DhYzULWidlb/"
+ },
+ "votacion": {
+  "dia": 6,
+  "opciones": [
+   "🐉 Despertar al dragón",
+   "💰 Robarle el oro"
+  ],
+  "pregunta": "¿Despertamos al dragón o le robamos el oro?",
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/DhYzULWidlb/"
+  }
  },
  "nave": "2026-12-25T22:00:00.000Z"
 }
