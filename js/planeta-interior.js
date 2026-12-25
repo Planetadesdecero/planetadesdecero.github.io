@@ -516,7 +516,7 @@
   function persona(q, m, t, motor, p, pos) {
     if (!p || !motor?.retrato) return; const g = q.ctx, Z = 2;
     const pinta = (S, x, y, esp) => { const k = Z * (S.k || 1); g.imageSmoothingEnabled = false; g.drawImage(S.cv, Math.round(x - S.ax * k), Math.round(y - S.ay * k), S.cv.width * k, S.cv.height * k); };
-    if (m.duerme) { const s = m.fila.find((f) => f.k === "cama"), [cx, cy] = s.it.cabeza(s.x), S0 = motor.retrato(p, 1, 0, true); g.save(); g.beginPath(); g.rect(s.x, PY - 14, s.it.w, 27); g.clip(); pinta({ ...S0, k: 1 }, cx - 1, cy + 17); g.restore(); // solo asoma la cabeza: lo demás va bajo la colcha
+    if (m.duerme) { const s = m.fila.find((f) => f.k === "cama"), [cx, cy] = s.it.cabeza(s.x), S0 = motor.retrato(p, 1, 0, true); g.save(); g.beginPath(); g.rect(s.x, PY - 14, s.it.w, 27); g.clip(); if (S0.asp) pinta({ ...S0, k: S0.echado ? Math.min(0.5, (s.it.w - 2) / S0.cv.width / 2) : 0.5 }, S0.echado ? s.x + s.it.w / 2 : cx - 1, S0.echado ? PY + 11 : cy + 22); else pinta({ ...S0, k: 1 }, cx - 1, cy + 17); g.restore(); // solo asoma la cabeza: lo demás va bajo la colcha
       g.font = "bold 7px system-ui,sans-serif"; g.textAlign = "center"; for (let k = 0; k < 3; k++) { const f = (t * 0.35 + k / 3) % 1; g.globalAlpha = Math.min(1, (1 - f) * 1.6) * 0.9; g.fillStyle = "#cfd8ff"; g.fillText("z", cx + 6 + f * 8, cy - 4 - f * 14); } g.globalAlpha = 1; return; }
     const [x, y, dir, paso] = pos || paseo(t, m);
     q.R(Math.round(x) - 7, y - 1, 14, 3, SOMBRA); pinta(motor.retrato(p, dir, paso, false), x, y - (m.trabaja && Math.floor(t * 3) % 2 ? 1 : 0));
