@@ -724,7 +724,7 @@
     const MUDANZA = ["Me mudo a un piso con vistas a la fuente. El sofá lo sube el Emperador", "Cambio la casa por un piso: ahora veo la plaza desde la cama", "Vecino nuevo en el ensanche. Traigo croquetas", "Adiós, huerto. Hola, ascensor (cuando lo inventen)", "Me han dado un piso mejor. Y con portero: un robot muy serio", "De mi casa hicieron la plaza. Así que la plaza es un poco mía", "Estreno piso. Prohibido taladrar a la hora de la siesta", "Dicen que mi salón era justo donde está la fuente. Qué honor"];
     const SUR = Math.max(...FILAS2) + 40; // 🧱 (pulido) hasta dónde llega el ensanche hacia el sur (desde la avenida)
     return { SUR, PX1, PY0, PY1, RX1, LX, XM, XF, PQ, TQ, MAY, xs, FILAS2, SLOTS, SOL, MUDANZA, cap: (w) => 16 * w, cap1: (w) => 8 * w,
-      CAPS: [8, 16, 24, 32, 40, 48] }; // (aguante) vecinos por edificio y ancho: se llenan todos a 8, luego a 16 (lo de siempre) y, si aún llega gente, crecen en altura hasta 48 (unos 3.300 vecinos en pisos)
+      CAPS: [8, 16, 24, 32, 40, 48, 64, 80, 96] }; // (aguante) vecinos por edificio y ancho: se llenan todos a 8, luego a 16 (lo de siempre) y, si aún llega gente, se aprietan hasta 48 y, de contingencia (26-12-2026), hasta 96: nadie sin casa con 10.000 vecinos y ninguno se muda
   })();
   // los días que lleva la reforma: -1 = plano apagado (o aún no ha empezado); 99 = sin fecha, terminada
   const reforma2 = (estado) => { if (!estado || estado.plano !== 2) return -1; const d = estado.plano_desde, u = estado.ultimo_turno; if (!d || !u) return 99; const k = Math.round((Date.parse(u) - Date.parse(d)) / 864e5); return Number.isFinite(k) ? (k < 0 ? -1 : k) : 99; };
@@ -4528,7 +4528,7 @@
           switch (m.tipo) {
             case "pisos": case "pisos_l": { if (m.libre) return { ...X, y: m.y - 30, titulo: "🏢 Pisos libres", linea: "Todavía no vive nadie", texto: "Comenta «ME APUNTO» en un vídeo y uno puede ser tuyo. Con vistas al parque; el ascensor está por inventar." };
               if (!m.vecinos.length) return { ...X, titulo: "🏗️ Pisos en obras", linea: `Para ${lista(m.para, 6)}`, texto: "Donde están sus casas irá la Plaza Mayor. A cambio, piso nuevo con vistas a la plaza. Se mudan cuando esté terminado, ni un día antes." };
-              const n = m.vecinos.length, f = m.mudados.length ? ` ${m.mudados[0]}: «${C.MUDANZA[m.q % C.MUDANZA.length]}».` : ""; return { ...X, y: m.y - 30, titulo: `🏢 Edificio de pisos · ${n} ${n === 1 ? "vecino" : "vecinos"}`, linea: m.st < 2 ? ["Día 1: cimientos", "Día 2: estructura y andamio"][m.st] : `Caben ${C.cap(m.w)} · crece una planta cada ${2 * m.w} vecinos`, texto: `Aquí ${n === 1 ? "vive" : "viven"}: ${lista(m.vecinos, 40)}.${f}` }; }
+              const n = m.vecinos.length, f = m.mudados.length ? ` ${m.mudados[0]}: «${C.MUDANZA[m.q % C.MUDANZA.length]}».` : ""; return { ...X, y: m.y - 30, titulo: `🏢 Edificio de pisos · ${n} ${n === 1 ? "vecino" : "vecinos"}`, linea: m.st < 2 ? ["Día 1: cimientos", "Día 2: estructura y andamio"][m.st] : `Caben ${C.CAPS.map((c) => c * m.w).find((c) => c >= Math.max(n, C.cap(m.w))) || n} · crece una planta cada ${2 * m.w} vecinos`, texto: `Aquí ${n === 1 ? "vive" : "viven"}: ${lista(m.vecinos, 40)}.${f}` }; }
             case "fuente2": case "jardinera2": return { ...X, titulo: "⛲ Plaza Mayor", linea: "El centro de la ciudad", texto: "Aquí había dieciséis casas. Sus vecinos viven ahora en los pisos de al lado y bajan a la fuente a por agua… y a por cotilleos." };
             case "mercado2": { const tu = turnos2("mercado"); return { ...X, titulo: "🛒 Mercado de la plaza", linea: tu || "Zona de comercio · faltan tenderos", texto: `Fruta, pan y lo que sale de los talleres. Se regatea, pero con educación.${tu ? " Atienden por turnos (de 9 a 13:30 y de 15:30 a 20)." : " Aún no hay comerciantes en el barrio: quien se apunte como comerciante, cocinero o granjero tiene puesto."}${ahora2("mercado")}` }; }
             case "terraza2": { const s = sentados2("terraza", /en la terraza/), c = turnos2("terraza"); return { ...X, titulo: "🍻 Terraza de la plaza", linea: s ? `En las mesas: ${s}` : "Mesas libres", texto: `Tres mesas con sombrilla junto al templete. Se llena a la hora de comer y por la noche, cuando hay música.${c ? ` Sirve: ${c}.` : " Todavía no tiene camarero: se sirve cada uno."}` }; }
@@ -4811,7 +4811,7 @@
     function recorrido(x0, y0, x1, y1) {
       if (FUR) { const r = FUR.ruta(x0, y0, x1, y1); if (r) return r; } // 🏰
       if (CEM_VIA) { const C = CEM_VIA, en = (x, y) => Math.abs(distX(x, C.x, PW)) < 90 && Math.abs(y - C.y) < 90, a = en(x0, y0), b = en(x1, y1), v = C.va;
-        if (a && b) return [[x1, y1]]; if (b) { const r = recorrido(x0, y0, ...v[0]); return r && [...r, ...v, [x1, y1]]; } if (a) { const r = recorrido(...v[0], x1, y1); return r && [...v.slice().reverse(), ...r]; } }
+        if (a && b || en(...v[0])) return [[x1, y1]]; /* (26-12-2026: si la vía empieza pegada al cementerio, esto se llamaba a sí mismo sin fin) */ if (b) { const r = recorrido(x0, y0, ...v[0]); return r && [...r, ...v, [x1, y1]]; } if (a) { const r = recorrido(...v[0], x1, y1); return r && [...v.slice().reverse(), ...r]; } }
       if (P2) { const r2 = P2.ruta(x0, y0, x1, y1); if (r2) return r2; } // plano 2: la red de sendas no llega al ensanche; allí, por su rejilla de calles
       const A = puebloDe(x0, y0), B = puebloDe(x1, y1); if (!A || !B) return null; const a = PUEBLO[A].hasta(x0, y0), b = PUEBLO[B].hasta(x1, y1); if (!a || !b) return null;
       let medio = [];
@@ -4896,7 +4896,7 @@
         for (const s of [-1, 1]) for (let y = 2; y >= -46; y -= 10) S.push([s * (hw + 9), y, 26 - y]); // y a los lados
         const L = S.map(([dx, dy, c], i) => [o.x + dx + (hash3(i, l.length, 41, semilla) - 0.5) * 5, o.y + dy + (hash3(i, l.length, 43, semilla) - 0.5) * 3, c + hash3(i, 7, 47, semilla) * 30]).sort((a, b) => a[2] - b[2]);
         for (const p of l) { let q = -1; for (const sx of [10, 7]) if ((q = L.findIndex(([x, y]) => andable(x, y) && libreC(x, y, sx) && caminoLibre(envolver(o.x + 13, PW), o.y + 13, envolver(x, PW), y))) >= 0) break;
-          let H = q >= 0 ? L.splice(q, 1)[0] : null; if (!H) for (; anillo < 700 && !H; anillo++) { const r = 34 + Math.sqrt(anillo) * 7.5, a = anillo * 2.39996, x = o.x + Math.cos(a) * r, y = o.y + 16 + Math.sin(a) * r * 0.7; if (andable(x, y) && libreC(x, y, 10)) H = [x, y]; } // no caben delante: por las calles de al lado, en espiral
+          let H = q >= 0 ? L.splice(q, 1)[0] : null; if (!H) for (; anillo < 5000 && !H; anillo++) /* (26-12-2026: eran 700 y, desde unos 4.000 vecinos, los que sobraban se quedaban todos en la misma baldosa: 36 en un montón) */ { const r = 34 + Math.sqrt(anillo) * 7.5, a = anillo * 2.39996, x = o.x + Math.cos(a) * r, y = o.y + 16 + Math.sin(a) * r * 0.7; if (andable(x, y) && libreC(x, y, 10)) H = [x, y]; } // no caben delante: por las calles de al lado, en espiral
           if (!H) break; const [x, y] = H, X = envolver(x, PW), en = p.x === p.casa[0] && p.y === p.casa[1]; const k = kC(X, y); (cog.get(k) || cog.set(k, []).get(k)).push([X, y]);
           HUECO_C.set(p.nombre, [X, y]); p.casa = [X, y]; if (en) { p.x = X; p.y = y; } } } }
     // lo que rompen los bichos: las 2 construcciones más cercanas a la plaza atacada; y quién cae herido y quién cura
@@ -5385,6 +5385,8 @@
     // 🎉 (25-12-2026) con 2.054 vecinos, la fiesta y la comida juntaban a todo el planeta en una hoguera. En la plaza caben AFORO_P; los demás lo celebran
     // en su calle. Cada noche les toca a otros (sale del nombre y del día), y si son pocos van todos, como siempre.
     const AFORO_P = 150, aLaPlaza = (p) => { const n = POR_LUGAR[p.lugar] || 1; if (n <= AFORO_P || !p.casa) return true; const k = Math.floor(Date.now() / 864e5) % 9973; let h = k; for (const c of String(p.nombre || p.id)) h = (h * 31 + c.charCodeAt(0)) % 1000003; return hash3(h, k, 61, 7) < AFORO_P / n; };
+    // (26-12-2026) lo mismo en lo demás que juntaba a medio planeta en un metro cuadrado: a misa iban 1.200 (93 en la misma baldosa). Cada día les toca a otros
+    const AFORO_V = { fiesta: AFORO_P, comida: AFORO_P, misa: 60, mitin: 60, cumplefiesta: 60, taberna: 40, compra: 40, repara: 150 }, leToca = (p, va) => { const n = POR_LUGAR[p.lugar] || 1, c = AFORO_V[va]; if (n <= c) return true; const k = Math.floor(Date.now() / 864e5) % 9973; let h = k + va.length; for (const q of String(p.nombre || p.id)) h = (h * 31 + q.charCodeAt(0)) % 1000003; return hash3(h, k, 62, 7) < c / n; }, holgado = (p, va, rad) => ((POR_LUGAR[p.lugar] || 1) > AFORO_V[va] ? Math.max(20, rad) : rad); // con mucha gente, repartidos y sin pisarse
     { const porNombre = new Map((estado.habitantes || []).filter((h) => h && h.trabajo && TRABAJO[h.trabajo.oficio]).map((h) => [h.nombre, h.trabajo]));
       const pide = estado.aspecto || {}; // lo que el creador pide para alguien (careta…), por su @ sin arroba
       for (const h of estado.habitantes || []) { const P2 = h && (pide[String(h.usuario || h.nombre || "").replace(/^@/, "").toLowerCase()] || {}), A2 = h && { careta: h.careta || P2.careta, mujer: h.mujer || P2.mujer, equipo: P2.equipo }; if (!A2 || (!A2.careta && !A2.mujer && !A2.equipo)) continue; const q = gente.find((g) => g.apuntado && g.nombre === h.nombre); if (q) Object.assign(q, A2); }
@@ -6307,6 +6309,58 @@
       const M = hayG("g_kraken", "g_ballena"); if (M) mas("gmar", 15.72, 0.46, M.o.tipo === "g_kraken" ? "🐙 ¡EL KRAKEN SE LLEVA UNA NAVE!" : "🐋 ¡LA BALLENA EMBISTE UNA NAVE!", "El aliado que eligieron los votos", () => [P0.x - 26, P0.y + (M.o.tipo === "g_kraken" ? -196 : -110)], M.o.tipo === "g_kraken" ? 2.3 : 2.5); }
     // ── 🗳️⚔️ fin de las grandes en la batalla ──
     // ── 🗳️ fin de LAS GRANDES, vivas ──
+    // ── 🚶 CARRILES (26-12-2026) ── «hay demasiada gente junta»: todos iban por la misma raya del centro de la calle. Ahora cada uno lleva su carril:
+    // por la derecha según hacia dónde va, más o menos pegado al bordillo según quién sea, sin salir de lo pavimentado (aceras y plazas incluidas) y sin
+    // atravesar nada. El ancho se mide sobre la marcha: si un día las calles son más anchas, se reparten más.
+    let CALZ = null; const CZW = PW / 2, CZH = Math.ceil(PH / 2); // un bit por cada 2×2 px: ¿es calle?
+    const calzada = () => { if (CALZ) return CALZ; CALZ = new Uint8Array(Math.ceil(CZW * CZH / 8));
+      const pon = (x, y) => { const j = Math.floor(y / 2); if (j < 0 || j >= CZH) return; const k = j * CZW + Math.floor(envolver(x, PW) / 2); CALZ[k >> 3] |= 1 << (k & 7); };
+      for (const c of CAMINOS.lista) { const recta = c.p && c.p.length === 2 && c.w >= 9 && (c.p[0][0] === c.p[1][0] || c.p[0][1] === c.p[1][1]), R = c.w / 2 + (recta && NIVEL_PUEBLO >= 2 ? 4.5 : 0); // las calles anchas y rectas llevan acera
+        for (const [x, y] of c.pts) for (let b = -R; b <= R; b += 1.5) for (let a = -R; a <= R; a += 1.5) if (a * a + b * b <= R * R) pon(x + a, y + b); }
+      { const P0 = LUGARES.palacio; for (const [x0, y0, x1, y1] of [[-250, 37, 240, 55], [-62, 24, 62, 69]]) for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) pon(P0.x + x, P0.y + y); } // la explanada del palacio y el paseo de los monumentos
+      if (P2) for (const r of P2.urb.rects) if (r.t === "plaza" && r.fase === 2) for (let y = r.y0 + 2; y < r.y1 - 1; y += 2) for (let x = r.x0 + 2; x < r.x1 - 1; x += 2) pon(x, y);
+      return CALZ; };
+    const enCalle = (x, y) => { const j = Math.floor(y / 2); if (j < 0 || j >= CZH) return false; const k = j * CZW + Math.floor(envolver(x, PW) / 2); return (calzada()[k >> 3] >> (k & 7) & 1) === 1; };
+    // de (x, y) hacia los lados: [hasta dónde llega la calle por la izquierda, por la derecha], o null si no hay calle cerca
+    const anchoC = (x, y, nx, ny) => { let c = null; for (const t of [0, 2, -2, 4, -4, 6, -6]) if (enCalle(x + nx * t, y + ny * t)) { c = t; break; } if (c == null) return null; let a = c, b = c; while (b < 26 && enCalle(x + nx * (b + 1), y + ny * (b + 1))) b++; while (a > -26 && enCalle(x + nx * (a - 1), y + ny * (a - 1))) a--; return [a, b]; };
+    const suCarril = (p) => (p.carrilF ??= hash3(String(p.nombre || p.id).length, (p.vi ?? 0) + String(p.nombre || p.id).charCodeAt(1), 791, semilla)); // 0 = junto al centro, 1 = junto al bordillo
+    const aLaDerecha = (p, x, y, ux, uy) => { const nx = -uy, ny = ux, A = anchoC(x - ux * 10, y - uy * 10, nx, ny), B = anchoC(x + ux * 10, y + uy * 10, nx, ny), Q = A && B ? [Math.max(A[0], B[0]), Math.min(A[1], B[1])] : A || B; if (!Q || Q[1] - Q[0] < 3) return 0; const m = (Q[0] + Q[1]) / 2; return m + 1 + suCarril(p) * Math.max(0, Q[1] - m - 1.5); }; // cuánto se aparta: del centro al bordillo de su derecha (en un cruce manda la calle, no el hueco del cruce)
+    // el siguiente punto del camino, ya en su carril (el último, el sitio exacto adonde va)
+    function siguePunto(p) { let q; do q = p.ruta.shift(); while (p.ruta.length && !andable(q[0], q[1])); const [x, y] = q, sig = p.ruta[0], de = p.rutaP; p.rutaP = p.ruta.length ? q : null; p.tx = x; p.ty = y; if (!sig) { p.ruta = null; encarrila(p); return; }
+      if (q[2] || p.especial || !p.apuntado || p.vela || p.cita) return; const l = p.ruta[Math.min(2, p.ruta.length - 1)], dx = haciaX(l[0], x, PW), dy = l[1] - y, n = Math.hypot(dx, dy); if (n < 4) return; const ux = dx / n, uy = dy / n, o = aLaDerecha(p, x, y, ux, uy); let ox = -uy * o, oy = ux * o;
+      const ax = de ? haciaX(x, de[0], PW) : 0, ay = de ? y - de[1] : 0, m = Math.hypot(ax, ay); if (m > 20 && Math.abs((ax * ux + ay * uy) / m) < 0.5) { const e = aLaDerecha(p, x, y, ax / m, ay / m); ox += -ay / m * e; oy += ax / m * e; } // al doblar una esquina, del carril de una calle al de la otra
+      for (const k of [1, 0.6, 0.3]) { const X = envolver(x + ox * k, PW), Y = y + oy * k; if (enCalle(X, Y) && andable(X, Y) && caminoLibre(p.x, p.y, X, Y) && caminoLibre(X, Y, sig[0], sig[1])) { p.tx = X; p.ty = Y; return; } } }
+    // quien va todo recto por una calle (sin camino calculado) también se pone a su derecha
+    function encarrila(p) { if (hora != null || p.especial || !p.apuntado || p.cita || p.vela) return; const dx = haciaX(p.tx, p.x, PW), dy = p.ty - p.y, n = Math.hypot(dx, dy); if (n < 44) return; const ux = dx / n, uy = dy / n, fin = [p.tx, p.ty], P = []; let de = [p.x, p.y];
+      for (const t of [12, n - 12]) { const x = envolver(p.x + ux * t, PW), y = p.y + uy * t, o = aLaDerecha(p, x, y, ux, uy), X = envolver(x - uy * o, PW), Y = y + ux * o; if (!o || !enCalle(X, Y) || !caminoLibre(de[0], de[1], X, Y)) return; P.push([X, Y, 1]); de = [X, Y]; }
+      if (!caminoLibre(de[0], de[1], fin[0], fin[1])) return; p.ruta = p.rutaV = [P[1], fin]; p.rutaP = null; [p.tx, p.ty] = P[0]; }
+    // ── 🛏️ DORMIR DENTRO (26-12-2026) ── de 0 a 7 quien tiene casa duerme dentro: no se pinta, no estorba y se le nota en la ventana (pintaDuermen). Va
+    // hasta su portal y entra; por la mañana salen poco a poco, no todos a la vez. Fuera se quedan quien trabaja de noche, los caídos y quien los vela, y los
+    // que no duermen (el Emperador, la patrulla, los guardias de las torres, los aliens, los esqueletos). En los vídeos con hora fija, como siempre: al raso.
+    const DENTRO_N = new Map(); let DORM_INI = false, DORM = null; // casa → cuántos duermen dentro; lo que hace falta saber en este paso
+    const seLevanta = (p) => 7 + hash3(p.vi ?? 0, 5, 792, semilla) * 1.1, portalDe = (o) => { for (const [a, b] of [[0, 12], [6, 12], [-6, 12], [13, 13], [-13, 13], [0, 16]]) if (andable(envolver(o.x + a, PW), o.y + b)) return [envolver(o.x + a, PW), o.y + b]; for (let k = 0; k < 90; k++) { const r = 14 + k * 0.6, x = envolver(o.x + Math.cos(k * 2.4) * r, PW), y = o.y + 4 + Math.sin(k * 2.4) * r; if (andable(x, y)) return [x, y]; } return [o.x, o.y + 12]; }; // (hay casas con el agua en la misma puerta)
+    const caidoOVela = (p, C) => Boolean(p.caido || p.vela || (C.fase !== "vueltos" && (p === NIGRO || C.lista.some((c) => c.nombre === p.nombre) || cortejo?.k === C.k && cortejo.van.includes(p)))) || (C.fase === "vueltos" && C.lista.some((c) => c.nombre === p.nombre) && p.renacido?.k !== C.k);
+    const miraDorm = (BI, CAE) => { const h = horaAhora(), A = faseAtaque(); return { h, C: CAE, si: hora == null && !BI && h < 8.2 && !(A && A.fase !== "reparar") }; };
+    const NINO_C = new Map(), suCasa = (p) => { if (!p.nino) return BARRIO.get(p.nombre); if (!NINO_C.has(p)) { let m = null, md = 60; for (const o of obras) { if (!o.dueno) continue; const d = Math.hypot(distX(o.x, p.casa[0], PW), o.y - p.casa[1]); if (d < md) { md = d; m = o; } } NINO_C.set(p, m); } return NINO_C.get(p); }; // los niños, en la casa de al lado
+    // 🌎 de 0 a 7 de España es la tarde y la noche en Latinoamérica, y entra mucha gente nueva a buscarse: casi la mitad del planeta sigue despierta. Cada noche
+    // les toca a otros (sale del nombre y de la fecha): unos de fiesta en su calle, otros a lo suyo.
+    const noctambulo = (p) => { const d = new Date(), k = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate(); if (p._noc !== k) { p._noc = k; let h = 7; for (const c of String(p.nombre || p.id)) h = (h * 31 + c.charCodeAt(0)) % 1000003; const v = hash3(h, k, 67, 7); p._nocV = v < 0.23 ? "fiesta" : v < 0.45 ? "trabajo" : null; } return p._nocV; };
+    const duermeDentro = (p) => DORM.si && !(p.apuntado && noctambulo(p)) && (p.apuntado || p.nino) && !p.especial && p.sale == null && p !== TRAIDOR && !p.incu && !p.cita && !p.gr?.alli && suCasa(p) && DORM.h < seLevanta(p) && !(p.trabajo && enTurno(p.trabajo.turno, DORM.h)) && !(DORM.C && caidoOVela(p, DORM.C));
+    function entraD(p) { const o = suCasa(p); if (p.enCama) return; p.enCama = o; p.oculto = true; DENTRO_N.set(o, (DENTRO_N.get(o) || 0) + 1); [p.x, p.y] = portalDe(o); p.estado = "tarea"; p.tarea = "duerme"; p.icono = "💤"; p.dice = null; p.ruta = p.va = p.job = p.carga = p.clave = p.aparta = null; p._sx = null; }
+    function saleD(p) { const o = p.enCama; if (!o) return; DENTRO_N.set(o, DENTRO_N.get(o) - 1); p.enCama = null; p.oculto = false; p.estado = "tarea"; p.tarea = "se despereza"; p.icono = "🥱"; p.espera = p.r() * 3; }
+    function aDormir(p, cerca) { if (!duermeDentro(p)) return false; const [x, y] = portalDe(suCasa(p)); if (Math.hypot(distX(p.x, x, PW), p.y - y) < 12 || !cerca(x, y, 4, "dormir", "vuelve a casa", "🏠")) entraD(p); return true; }
+    // las ventanas de quien duerme: luz cálida y, de cerca, alguna Z. En las obras, una tienda de campaña junto a los cimientos
+    function pintaDuermen(ctx, pant, W, H, z, t) { if (!DORM?.si || z < 0.6) return; const E = NIVEL_PUEBLO;
+      for (const [o, n] of DENTRO_N) { if (n < 1) continue; const [x, y] = pant(o.x, o.y); if (x < -60 * z || x > W + 60 * z || y < -10 * z || y > H + 70 * z) continue; const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w * z), Math.ceil(h * z)); }, q = o.q ?? Math.round(o.x * 7 + o.y * 13), obra = o.piso ? o.st < 2 : /^(cimientos|casa_obra)$/.test(o.tipo); let lx = 0, ly = -6, zy = o.piso ? -52 : -30;
+        if (obra) { const m = o.piso ? Math.min(o.w === 2 ? 4 : 2, Math.ceil(n / 8)) : 1; zy = -24; for (let k = 0; k < m; k++) { const a = (k - (m - 1) / 2) * 24, b = o.piso ? -34 : -9, c = [["#c8583a", "#8a3424"], ["#3a7ac9", "#24508a"], ["#3a9a6a", "#24664a"]][(q + k) % 3]; R(a - 9, b, 19, 2, "rgba(10,6,24,.35)"); for (let j = 0; j < 9; j++) { R(a - 1 - j, b - 9 + j, j * 2 + 3, 1, "#160f22"); if (j) { R(a - j, b - 9 + j, j + 1, 1, c[0]); R(a + 1, b - 9 + j, j, 1, c[1]); } } R(a - 1, b - 5, 3, 5, "#ffd98a"); R(a, b - 4, 1, 4, "#fff3c0"); if (!k) { lx = a; ly = b - 4; } } }
+        else if (o.piso) { const Wp = o.w === 2 ? 62 + (q % 3) * 4 : 24 + (q % 3) * 2, a = -(Wp >> 1), hp = E >= 4 ? 5 : 6, paso2 = E >= 4 ? 3 : 5, col = Math.floor((Wp - 7) / paso2) + 1, tot = col * 2, van = Math.min(Math.ceil(tot * 0.45), n); for (let k = 0; k < tot; k++) if (hash3(q & 4095, k, 793, 3) * tot < van) { const f = k < col ? 0 : 1, i = a + 2 + (k % col) * paso2, yb = -12 - f * hp; R(i, yb, E === 4 ? 2 : 3, 3, "#ffb84a"); R(i, yb, E === 4 ? 2 : 3, 1, "#fff0c0"); } ly = -12; }
+        else { R(-2, -5, 5, 4, "#160f22"); R(-1, -4, 3, 3, "#ffb84a"); R(-1, -4, 3, 1, "#fff0c0"); }
+        const rr = (o.piso ? 20 : 12) * z; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.4 + 0.06 * Math.sin(t * 1.3 + q); ctx.drawImage(halo("#ffb23f"), x + lx * z - rr, y + ly * z - rr, rr * 2, rr * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+        if (z >= 1.6) for (let k = 0; k < (o.piso && n > 1 ? 2 : 1); k++) { const u = (t * 0.28 + hash3(q & 4095, k, 794, 3)) % 1, s = 2.6 + u * 2.4, a = lx + (k ? -9 : 7) + Math.sin(u * 6 + k) * 2, b = zy - u * 12; ctx.globalAlpha = Math.min(1, (1 - u) * 2, u * 6); for (const [d, c] of [[0.7, "#160f22"], [0, "#ffffff"]]) { R(a - d, b - d, s + d * 2, 0.9 + d * 2, c); for (let j = 1; j < 4; j++) R(a + s * (1 - j / 4) - 0.5 - d, b + s * j / 4 - d, 1 + d * 2, s / 4 + d, c); R(a - d, b + s - d, s + d * 2, 0.9 + d * 2, c); } ctx.globalAlpha = 1; } }
+      if (z >= 1.8) for (const p of gente) if (p.enCama && p.dice && reloj < p.hasta) { const [x, y] = pant(p.enCama.x, p.enCama.y); if (x > 0 && x < W && y > 0 && y < H) bocadillo(ctx, x, y - 34 * z, p.dice, z); } } // alguien le busca en el directo: contesta desde dentro
+    const dondeDuerme = (p) => { const o = p.enCama; return !o ? "" : (o.piso ? o.st < 2 : /^(cimientos|casa_obra)$/.test(o.tipo)) ? "Duerme en su tienda, junto a la obra de su casa" : o.piso ? "Duerme en su piso" : "Duerme en su casa"; };
+    const conSuenio = (c) => { if (!c || !DORM?.si) return c; for (const [o, n] of DENTRO_N) if (n > 0 && Math.abs(distX(o.x, c.x, PW)) < 3 && o.y - c.y >= -4 && o.y - c.y < 60) return { ...c, linea: `${c.linea ? c.linea + " · " : ""}💤 ${n === 1 ? "duerme dentro" : `${n} durmiendo dentro`}` }; return c; };
+    // ── fin de los carriles y de dormir dentro ──
     function paso(dt) { const dtPaso = dt; // 🔋 «dt» va cambiando dentro del bucle de vecinos (cada uno con su tiempo); dtPaso es el del paso
       reloj += dt; if (LLEGADA?.viva && reloj > LLEGADA.fin + 4) LLEGADA = null; // la nave se ha ido: el planeta sigue con lo suyo
       pasoFauna(dt); if (GRANDES.length) pasoGrandes(); if (OBRAS_E.length) pasoObrasE();
@@ -6320,6 +6374,7 @@
       // 🔋 (10.000 vecinos, 25-12-2026) con el mapa alejado cada persona son 2 o 3 puntos de pantalla y anda menos de un punto por zancada: todos a zancadas
       const DE_LEJOS_V = ahorra && VIS.z <= 1.5, LOD_LEJOS = DE_LEJOS_V && gente.length > 3000 && VIS.z < 1 ? 0.2 : LOD_DT; if (rapido) sitiosAl(); if (!ahorra && LOD_ON) { ULT.fill(0); PROX.fill(0); }
       LOD_ON = ahorra; MOVIDOS.length = 0; let iP = -1;
+      DORM = miraDorm(BI, CAE); if (!DORM_INI) { DORM_INI = true; if (DORM.si) for (const p of gente) if (duermeDentro(p)) entraD(p); } // 🛏️ al abrir de madrugada ya están en la cama
       for (const p of gente) {
         iP++; dt = DTP = dtPaso; // 🔋 cada uno, con su tiempo
         if (ahorra) { if (reloj < PROX[iP]) continue; // aún no le toca: ni se mira dónde está
@@ -6330,7 +6385,7 @@
           p.oculto = false; p.x = LLEGADA.x; p.y = LLEGADA.y + 2; p.tx = p.fuera[0]; p.ty = p.fuera[1]; p.estado = "anda"; p.tarea = "llega"; p.icono = "👋"; p.sale = null;
           if (p.primeroEnLlegar) { p.dice = "¡Ya estoy aquí!"; p.hasta = reloj + 2.5; } else p.charla = 4 + p.r() * 4; // un solo bocadillo: si no, se amontonan
         }
-        p.fase += dt;
+        p.fase += dt; if (p.enCama) { if (duermeDentro(p)) continue; saleD(p); } // 🛏️
         if (p.asp && p.asp.id === "monstruo" && aspRecibe(p)) continue; // 🎭 recibe a los recién llegados
         if (p.id === "explorador" && hora == null) { // va y vuelve con la hora de verdad
           const V = viaje(), P0 = LUGARES.palacio, casa = [P0.x + 30, P0.y + 40];
@@ -6392,10 +6447,11 @@
         if (p.carga === "piedra" && !p.cantero && p.estado === "anda" && p.va !== "mpone") p.carga = null; // le ha llamado otra cosa
         p.libreN = PASO_V; // 🧠 este paso no está en ninguna escena: puede saludar, charlar o reaccionar
         if (p.estado === "anda") {
+          if (p.ruta && p.rutaV !== p.ruta) { p.rutaV = p.ruta; if (hora == null) { p.ruta.unshift([p.tx, p.ty]); p.rutaP = null; siguePunto(p); } } // 🚶 camino nuevo: desde el primer punto, por su carril
           let dx = p.tx - p.x; if (dx > PW / 2) dx -= PW; if (dx < -PW / 2) dx += PW;
-          const dy = p.ty - p.y, d = Math.hypot(dx, dy), v = 9 * (p.lento || 1) * (p.carga ? 0.75 : 1) * (p.ruta ? 1.5 : 1) * dt; // por camino se anda más ligero
+          const dy = p.ty - p.y, d = Math.hypot(dx, dy), v = 9 * (p.lento || 1) * (p.apuntado && hora == null ? 0.88 + suCarril(p) * 0.24 : 1) * /* cada uno a su paso: sin eso, los que salen a la vez van pegados */ (p.carga ? 0.75 : 1) * (p.ruta ? 1.5 : 1) * dt; // por camino se anda más ligero
           if (d < v + 0.5) {
-            if (p.ruta?.length) { do [p.tx, p.ty] = p.ruta.shift(); while (p.ruta.length && !andable(p.tx, p.ty)); continue; } p.ruta = null;
+            if (p.ruta?.length) { siguePunto(p); continue; } p.ruta = null;
             p.estado = "tarea"; p.espera = 2 + p.r() * 7;
             p.en = p.va || null; if (p.va === "vida") { p.va = null; if (vidaLlega(p)) continue; } // 🧠 llegaba a comprar, a ayudar o a charlar
             if (P2 && p.va === "plaza2") { p.va = null; if (P2.llega(p)) continue; } // plano 2: llegaba a su puesto o a sentarse en la plaza
@@ -6406,6 +6462,7 @@
               if (v === "mcoge") { p.carga = "piedra"; p.tarea = "levanta una piedra"; p.icono = "🪨"; p.espera = 1.2 + p.r(); continue; }
               if (v === "mpone") { p.carga = null; const t2 = [["coloca la piedra", "🧱"], ["martillea la junta", "🔨"], ["echa argamasa y la coloca", "🪣"]][(p.r() * 3) | 0]; p.tarea = t2[0]; p.icono = t2[1]; p.espera = 5 + p.r() * 6; const m = tajo(); if (m) p.dir = haciaX(m.x + m.bx / 2, p.x, PW) > 0 ? 1 : -1; continue; }
               if (v === "dormir" && faseAtaque()?.fase === "ataque") { p.tarea = "se esconde en su casa"; p.icono = "😱"; p.espera = 8 + p.r() * 8; continue; }
+              if (v === "dormir" && duermeDentro(p)) { entraD(p); continue; } // 🛏️
               if (v === "dormir") { p.tarea = "duerme"; p.icono = "💤"; p.espera = 40 + p.r() * 40; continue; }
               if (v === "curro" && p.trabajo) { const TR = TRABAJO[p.trabajo.oficio], t2 = TR.tareas[(p.r() * TR.tareas.length) | 0]; p.tarea = t2[0]; p.icono = t2[1]; p.espera = 15 + p.r() * 20; if (/tala un árbol/.test(p.tarea)) empiezaTala(p); continue; }
               if (v === "obra") { const o = p.construye; p.tarea = progresoObra() < 0.45 ? "pone los cimientos" : "levanta la obra"; p.icono = ["🔨", "🪵", "🧱"][(p.r() * 3) | 0]; p.espera = 4 + p.r() * 6; continue; }
@@ -6426,12 +6483,12 @@
         } else {
           p.espera -= dt;
           if (p.espera <= 0 && !p.especial && p.id !== "emperador" && p.sale == null && p.id !== "forastero") {
-            const fr = franja(), cerca = (cx, cy, rad, va, tarea, icono) => { p.ruta = null;
+            const fr0 = franja(), fr = fr0 === "dormir" && hora == null && p.apuntado && noctambulo(p) || fr0, cerca = (cx, cy, rad, va, tarea, icono) => { p.ruta = null;
               // repartidos en un anillo (no todos en el centro) y sin pisarse: cada uno busca un hueco libre
-              const grande = rad >= 20, R = grande ? rad + Math.sqrt(va === "fiesta" || va === "comida" ? Math.min(AFORO_P, POR_LUGAR[p.lugar] || 1) : POR_LUGAR[p.lugar] || 1) * 7 : rad;
+              const grande = rad >= 20, R = grande ? rad + Math.sqrt(AFORO_V[va] ? Math.min(AFORO_V[va], POR_LUGAR[p.lugar] || 1) : POR_LUGAR[p.lugar] || 1) * 7 : rad;
               for (let k = 0; k < 14; k++) { const a = p.r() * Math.PI * 2, d = grande ? R * (0.4 + 0.6 * Math.sqrt(p.r())) : p.r() * R, x = envolver(cx + Math.cos(a) * d, PW), y = cy + Math.sin(a) * d * 0.6;
                 if (grande && k < 10 && (rapido ? sitioCogido(p, x, y) : gente.some((q) => q !== p && Math.abs(distX(q.estado === "anda" ? q.tx : q.x, x, PW)) < 9 && Math.abs((q.estado === "anda" ? q.ty : q.y) - y) < 6))) continue;
-                if (andable(x, y) && caminoLibre(p.x, p.y, x, y)) { p.tx = x; p.ty = y; if (rapido) cogeSitio(p, x, y); p.estado = "anda"; p.tarea = tarea; p.icono = icono; p.va = va; return true; } }
+                if (andable(x, y) && caminoLibre(p.x, p.y, x, y)) { p.tx = x; p.ty = y; if (rapido) cogeSitio(p, x, y); p.estado = "anda"; p.tarea = tarea; p.icono = icono; p.va = va; encarrila(p); return true; } }
               if (hora == null && Math.hypot(distX(p.x, cx, PW), p.y - cy) > 40) for (let k = 0; k < 4; k++) { const a = p.r() * 6.283, d = R * Math.sqrt(p.r()), x = envolver(cx + Math.cos(a) * d, PW), y = cy + Math.sin(a) * d * 0.6; if (!andable(x, y)) continue; // no se llega en línea recta: por los caminos
                 const q = recorrido(p.x, p.y, x, y); if (!q) break; p.ruta = q; [p.tx, p.ty] = p.ruta.shift(); p.estado = "anda"; p.tarea = tarea; p.icono = icono; p.va = va; return true; }
               return false;
@@ -6440,7 +6497,7 @@
             const A = faseAtaque(), papel = A && A.fase !== "aviso" ? papelEnAtaque(p, A) : null;
             // la boda se celebra aunque llueva; solo un ataque la para
             if (BODA && BODA.includes(p) && hora == null && !A && horaAhora() >= 18 && horaAhora() < 20) { p.x = ALTAR.x + (p === BODA[0] ? -5 : 5); p.y = ALTAR.y; p.dir = p === BODA[0] ? 1 : -1; p.estado = "tarea"; p.tarea = `se casa con ${p.amigo.nombre}`; p.icono = "💍"; p.espera = 5; continue; }
-            if (BODA && hora == null && !A && horaAhora() >= 18 && horaAhora() < 20 && p.r() < 0.5 && cerca(ALTAR.x, ALTAR.y + 14, 26, "cumplefiesta", "va a la boda", "💐")) continue;
+            if (BODA && hora == null && !A && horaAhora() >= 18 && horaAhora() < 20 && leToca(p, "cumplefiesta") && p.r() < 0.5 && cerca(ALTAR.x, ALTAR.y + 14, 26, "cumplefiesta", "va a la boda", "💐")) continue;
             if (!A && eclipse() > 0.3) { p.estado = "tarea"; p.tarea = "mira el eclipse"; p.icono = "😮"; p.espera = 20; continue; }
             if (!A && clima().tipo === "lluvia" && !clima().pedido && fr !== "dormir") { if (Math.hypot(distX(p.x, p.casa[0], PW), p.y - p.casa[1]) < 4) { p.estado = "tarea"; p.tarea = "se resguarda de la lluvia"; p.icono = "☔"; p.espera = 25; } else if (!cerca(p.casa[0], p.casa[1], 2, "dormir", "corre a casa", "☔")) p.espera = 3; continue; }
             if (A?.fase === "aviso" && p.lugar === A.lugar && p.r() < 0.5) { p.dice = (A.invasion ? ["¡Ya vienen!", "¡Mirad al sur!", "¡Todos al palacio!", "¡Por el Emperador!"] : ["¡Vienen bichos!", "¿Lo has oído?", "¡A la plaza!", "¡Cuidado!"])[(p.r() * 4) | 0]; p.hasta = reloj + 3; }
@@ -6449,15 +6506,15 @@
             if (papel === "esconde") { if (!cerca(p.casa[0], p.casa[1], 3, "dormir", "se esconde", "😱")) p.espera = 3; continue; }
             if (papel === "herido") { if (Math.hypot(distX(p.x, A.L.x - 20, PW), p.y - A.L.y - 44) < 10) { p.estado = "tarea"; p.tarea = "está herido"; p.icono = "🤕"; p.espera = 30; } else if (!cerca(A.L.x - 20, A.L.y + 44, 6, "herido", "va a que le curen", "🤕")) p.espera = 3; continue; }
             if (papel === "cura" && cerca(A.L.x - 14, A.L.y + 46, 10, "cura", "va a curar", "🩹")) continue;
-            if (papel === "repara") { const RT = rotasDe(A.lugar), o = RT[(p.r() * RT.length) | 0]; if (o && cerca(o.x, o.y + 12, 22, "repara", "va a reparar", "🔨")) continue; }
+            if (papel === "repara" && leToca(p, "repara")) { const RT = rotasDe(A.lugar), o = RT[(p.r() * RT.length) | 0]; if (o && cerca(o.x, o.y + 12, 22, "repara", "va a reparar", "🔨")) continue; }
             const hh2 = horaAhora();
-            if (hora == null && !A && mitin() && p.apuntado && p !== PRESI && !p.armadura && p.lugar === "palacio" && p.r() < 0.45 && cerca(TRIB.x, TRIB.y + 19, 19, "mitin", "va a escuchar al presidente", "🎙️")) continue;
+            if (hora == null && !A && mitin() && p.apuntado && p !== PRESI && !p.armadura && p.lugar === "palacio" && leToca(p, "mitin") && p.r() < 0.45 && cerca(TRIB.x, TRIB.y + 19, holgado(p, "mitin", 19), "mitin", "va a escuchar al presidente", "🎙️")) continue;
             if (P2 && !A && fr !== "dormir" && P2.plan(p, hh2, fr, cerca)) continue; // plano 2: su turno en los talleres o el mercado, o un rato en la Plaza Mayor
             if (P2 && P2.mudado(p) && fr !== "dormir" && p.r() < 0.3 && cerca(p.casa[0], p.casa[1] + 6, 5, "mudanza", "estrena piso nuevo", "📦")) { p.dice = P2.frase(p); p.hasta = reloj + 4; continue; } // plano 2: los que se mudaron de donde hoy está la plaza
             if (hora == null && fr !== "dormir" && hh2 >= 18 && hh2 < 21) { // la fiesta de cumpleaños del día: el cumpleañero en su puerta y los vecinos alrededor
               const cu = gente.find((q) => q.cumple);
               if (cu === p && cerca(p.casa[0], p.casa[1] + 6, 4, "cumple", "celebra su cumpleaños", "🎂")) { p.dice = `¡Hoy hace ${p.cumple} días que llegué!`; p.hasta = reloj + 3; continue; }
-              if (cu && cu !== p && p.lugar === cu.lugar && p.r() < 0.6 && cerca(cu.casa[0], cu.casa[1] + 10, 26, "cumplefiesta", "va al cumpleaños", "🎈")) continue;
+              if (cu && cu !== p && p.lugar === cu.lugar && leToca(p, "cumplefiesta") && p.r() < 0.6 && cerca(cu.casa[0], cu.casa[1] + 10, 26, "cumplefiesta", "va al cumpleaños", "🎈")) continue;
             }
             if (p.oficio === "pretendiente" && !A && ((hh2 >= 12 && hh2 < 13) || (hh2 >= 19 && hh2 < 20)) && p.r() < 0.8) { // dos veces al día, flores al Emperador
               const E = gente.find((q) => q.id === "emperador"); if (E && !E.paseo && cerca(E.x + 7, E.y + 2, 3, "corte", "le lleva flores al Emperador", "💐")) { p.dice = ["Para usted, Majestad 💐", "¿Ha leído mi poema?", "Hoy le he traído rosas"][(p.r() * 3) | 0]; p.hasta = reloj + 3; continue; }
@@ -6494,6 +6551,7 @@
                 if (ok || cerca(LUGARES.palacio.x + (p.r() < 0.5 ? -40 : 40), LUGARES.palacio.y + 70, 16, "curro", tt, ic)) continue; }
             }
             if (p.amigo && fr !== "dormir" && p.r() < 0.55 && !p.amigo.oculto && cerca(p.amigo.x, p.amigo.y + 3, 8, p.pareja ? "pareja" : "amigo", p.pareja ? `pasea con ${p.amigo.nombre}` : `va con ${p.amigo.nombre}`, p.pareja ? "💞" : "🤝")) continue;
+            if (duermeDentro(p) && aDormir(p, cerca)) continue; // 🛏️
             if (fr === "dormir") {
               if (Math.hypot(distX(p.x, p.casa[0], PW), p.y - p.casa[1]) < 4) { p.estado = "tarea"; p.tarea = "duerme"; p.icono = "💤"; p.espera = 40 + p.r() * 40; }
               else if (!cerca(p.casa[0], p.casa[1], 2, "dormir", "vuelve a casa", "🏠")) { p.x = p.casa[0]; p.y = p.casa[1]; p.espera = 5; }
@@ -6505,10 +6563,10 @@
             if (fr === "despertar" && p.r() < 0.6 && cerca(p.casa[0], p.casa[1], 14, "despertar", "sale de casa", "☀️")) continue;
             { const hh3 = horaAhora(), PAN = obraDe("panaderia"), TAB = obraDe("taberna");
               if (hora == null && PAN && (p.oficio === "cocinero" || p.oficio === "panadero") && fr !== "dormir" && hh3 < 14 && cerca(PAN.x + 15, PAN.y + 4, 5, "hornea", "hornea pan", "🍞")) continue;
-              if (hora == null && PAN && fr === "despertar" && p.lugar === "palacio" && p.r() < 0.35 && cerca(PAN.x - 6, PAN.y + 6, 10, "compra", "compra pan", "🥖")) continue;
-              if (hora == null && TAB && fr === "fiesta" && hh3 >= 22 && p.lugar === "palacio" && p.r() < 0.4 && cerca(TAB.x, TAB.y + 10, 14, "taberna", "brinda en la taberna", "🍺")) continue; }
+              if (hora == null && PAN && fr === "despertar" && p.lugar === "palacio" && leToca(p, "compra") && p.r() < 0.35 && cerca(PAN.x - 6, PAN.y + 6, holgado(p, "compra", 10), "compra", "compra pan", "🥖")) continue;
+              if (hora == null && TAB && fr === "fiesta" && hh3 >= 22 && p.lugar === "palacio" && leToca(p, "taberna") && p.r() < 0.4 && cerca(TAB.x, TAB.y + 10, holgado(p, "taberna", 14), "taberna", "brinda en la taberna", "🍺")) continue; }
             if (fr === "trabajo" && p.oficio === "herrero" && forjaO() && cerca(forjaO().x + 19, forjaO().y + 12, 6, "forja", "va a la forja", "🔨")) continue;
-            if (hora == null && capillaO() && new Date().getDay() === 0 && horaAhora() >= 11 && horaAhora() < 12 && p.lugar === "palacio" && p.r() < 0.7 && cerca(capillaO().x, capillaO().y + 16, 18, "misa", "va a la capilla", "⛪")) continue;
+            if (hora == null && capillaO() && new Date().getDay() === 0 && horaAhora() >= 11 && horaAhora() < 12 && p.lugar === "palacio" && leToca(p, "misa") && p.r() < 0.7 && cerca(capillaO().x, capillaO().y + 16, holgado(p, "misa", 18), "misa", "va a la capilla", "⛪")) continue;
             { const mi = BARRIO.get(p.nombre); if (fr === "trabajo" && mi && mi.tipo !== "cabana" && hora == null && cerca(...(HUECO_C.get(p.nombre) || [mi.x + 12, mi.y + 12]), 3, "sucasa", "construye su casa", "🔨")) continue; }
             if (fr === "trabajo" && p.construye && progresoObra() < 1 && p.r() < 0.85 && cerca(p.construye.x, p.construye.y + 14, 26, "obra", "va a la obra", "🏗️")) continue;
           }
@@ -8293,7 +8351,7 @@
         }
       }
       }; pintaLlegadaD();
-      if (z >= 0.25) batalla(ctx, pant, W, H, z, Math.max(0.6, zp), t);
+      pintaDuermen(ctx, pant, W, H, z, t); if (z >= 0.25) batalla(ctx, pant, W, H, z, Math.max(0.6, zp), t);
       if (EFECTO && t >= EFECTO.a && t <= EFECTO.b) efectos(ctx, EFECTO, t, W, H, pant, z);
       { const C = vela("cielo"); if (C === "fuegos" || C === "estrellas") efectos(ctx, { tipo: C === "fuegos" ? "fuegos" : "meteoritos", a: -1e9, b: 1e9 }, t, W, H, pant, z); }
       if (vela("cielo") === "cometa") efectos(ctx, { tipo: "cometa", a: -1e9, b: 1e9 }, t, W, H, pant, z); // 🎬 lo pide el chat del directo
@@ -8555,7 +8613,7 @@
         const los = usuarios.map((u) => gente.find((p) => p.apuntado && (p.usuario === String(u).toLowerCase() || p.nombre === "@" + u || p.nombre === u))).filter(Boolean).slice(0, 200);
         const grande = los.length > 12, arca = los.length > 40, fragata = usuarios.length > 300, cada = hasta ? Math.max(0.4, hasta - a - 1.8) / los.length : grande ? 3.6 / los.length : 0.32; // con mucha gente: el transbordador, y bajan todos en el mismo rato
         los.forEach((p, i) => {
-          p.sale = a + 1.5 + i * cada; p.oculto = true; p.primeroEnLlegar = i === 0;
+          saleD(p); p.sale = a + 1.5 + i * cada; p.oculto = true; p.primeroEnLlegar = i === 0;
           let fuera = [sx, sy + 8];
           for (let g = 0; g < 16; g++) { const ang = (i * 0.618 + g / 16) * 6.283, d = grande ? 14 + Math.sqrt(i / los.length) * (arca ? 78 : 50) : 14 + (i % 3) * 5, x = sx + Math.cos(ang) * d, y = sy + Math.abs(Math.sin(ang)) * d * 0.7 + 4; if (andable(x, y) && caminoLibre(sx, sy + 2, x, y)) { fuera = [x, y]; break; } }
           p.fuera = fuera;
@@ -8563,8 +8621,9 @@
         LLEGADA = { x: sx, y: sy, a, grande, arca, fragata, fin: hasta ? hasta - 0.8 : los.length ? los.at(-1).sale + 1 : a + 2 };
         return LLEGADA;
       },
-      PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa, minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
+      PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa: (x, y) => conSuenio(cosa(x, y)), minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
       PERROS, fauna, vedado, reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, doma: DOMA, cueva: CUEVA, incursion, cuartel: CAMPO, fuerte: FU, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      dondeDuerme, noctambulo, durmiendo: () => DENTRO_N, enCalle, calleLados: anchoC, // 🛏️🚶 para la ficha y las pruebas
       cementerioFijo: CEM.ok ? { x: Math.round(haciaX(CEM.x, LUGARES.palacio.x, PW)), y: Math.round(CEM.y - LUGARES.palacio.y), abajo: Boolean(CEM.abajo) } : null, // 🪦 (pulido)
       murallaFija: MURALLA2, muroTotal: ANILLO.length, // 🏰 (pulido) las medidas de la muralla grande y cuántos tramos tiene entera (fijarCasas lo apunta en el estado)
       huellas, agua: (x, y) => { const b = bioEn(mapa, Math.floor(envolver(x, PW) / T), Math.floor(y / T)); return b === "agua" || b === "hondo" || b === "lava"; }, // 🧱 (pulido) la huella de cada cosa grande y dónde hay agua, para la prueba «nada pisa nada»

@@ -779,7 +779,7 @@
     let t = String(p.tarea || ""); if ((/alien|invas|nave/i.test(t) && S) || (/traidor|traici/i.test(t) && !datos?.traidor)) t = ""; // lo que aún es secreto no se cuenta aquí
     return { lugar: l, hace: p.estado === "anda" ? t || "va de un sitio a otro" : t || "descansa" }; }
   const casaDe = (motor, p) => motor.obras.find((o) => o.dueno === p.nombre) || motor.obras.find((o) => o.piso && o.vecinos?.includes(p.nombre)) || null;
-  function enCasa(motor, p) { if (!p.casa || p.oculto) return false; let dx = Math.abs(p.x - p.casa[0]); if (dx > motor.PW / 2) dx = motor.PW - dx; return Math.hypot(dx, p.y - p.casa[1]) < 18; }
+  function enCasa(motor, p) { if (p.enCama) return true; if (!p.casa || p.oculto) return false; let dx = Math.abs(p.x - p.casa[0]); if (dx > motor.PW / 2) dx = motor.PW - dx; return Math.hypot(dx, p.y - p.casa[1]) < 18; }
   const NOTAS = {
     fuera: ["Ha dejado una nota en la puerta: «Vuelvo en cinco minutos». No pone de qué día.", "La cama está sin hacer. Aquí no ha entrado nadie y nadie ha visto nada.", "El felpudo dice «Bienvenido», pero no hay nadie para decirlo.", "Hay una taza a medias. Lleva ahí lo suyo.", "Sus cosas siguen aquí, así que piensa volver. Buena señal.", "La casa aprovecha para descansar de sus cosas."],
     dentro: ["Tiene visita y no ha recogido. Normal: nadie avisó.", "Te ha visto entrar y hace como que estaba ordenando.", "Dice que pases, pero que no toques nada.", "Está en casa. Hoy el planeta puede esperar."],
@@ -818,7 +818,7 @@
     const m = modelo({ p, obra, datos, motor, hora }), D = dondeAnda(motor, datos, p), dentro = enCasa(motor, p), duerme = dentro && p.tarea === "duerme", rg = PM()?.RANGOS?.[p.rango || 0];
     const enObra = obra && /^(cimientos|casa_obra)$/.test(obra.tipo) ? (obra.tipo === "cimientos" ? 1 : 2) : obra?.piso && obra.st < 2 ? 2 : 0;
     m.dentro = dentro; m.duerme = duerme && !enObra; if (enObra) { m.tipo = "obra"; m.fase = enObra; m.trabaja = dentro && /constru|clava|sierra|mide|sube|martill|coloca|levanta/.test(p.tarea || ""); }
-    const k = m.clave, nota = enObra ? (dentro && p.tarea === "duerme" ? "Duerme al raso, junto a su obra. " : dentro ? `Está aquí, en plena obra: ${D.hace}. ` : `Hoy no hay nadie en la obra: ${D.hace}${D.lugar ? `, en ${D.lugar}` : ""}. `) + fraseDe(NOTAS.obra, k)
+    const k = m.clave, nota = enObra ? (dentro && p.tarea === "duerme" ? (p.enCama ? "Duerme en su tienda, junto a la obra. " : "Duerme al raso, junto a su obra. ") : dentro ? `Está aquí, en plena obra: ${D.hace}. ` : `Hoy no hay nadie en la obra: ${D.hace}${D.lugar ? `, en ${D.lugar}` : ""}. `) + fraseDe(NOTAS.obra, k)
       : duerme ? fraseDe(NOTAS.duerme, k) : dentro ? `Está en casa${p.tarea && p.estado !== "anda" ? `: ${D.hace}` : ""}. ` + fraseDe(NOTAS.dentro, k) : `No está en casa: ahora mismo ${D.hace}${D.lugar ? `, en ${D.lugar}` : ""}. ` + fraseDe(NOTAS.fuera, k);
     const piso = obra?.piso ? (() => { const i = Math.max(0, obra.vecinos.indexOf(p.nombre)), porP = 2 * (obra.w || 1); return `Piso ${Math.floor(i / porP) + 1}.º ${"ABCDEFGH"[i % porP] || "A"}`; })() : "";
     return { m, p, titulo: `${obra?.piso ? "Piso" : "Casa"} de ${p.nombre}`, sub: p.rol || "Habitante", nota, propia: true,

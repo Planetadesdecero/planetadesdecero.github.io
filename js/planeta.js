@@ -130,7 +130,7 @@
 
     // 🚶 de paseo: quien pasea a los perros lleva su horario y por dónde van; el Emperador, adónde va
     const paseoTxt = (p) => { const D = motor.paseos?.ficha(p); return D ? [["🐕", D.papel], ["🕐", D.horario], ["🦮", D.ahora]].map(([i, t]) => (t ? `<small class="pl-dato"><i>${i}</i><em>${esc(t)}</em></small>` : "")).join("") : ""; };
-    const haciendo = (p) => p.paseo ? p.paseo[0].toUpperCase() + p.paseo.slice(1) : p.estado === "anda" ? "Va de un sitio a otro" : p.tarea ? p.tarea[0].toUpperCase() + p.tarea.slice(1) : "Descansa";
+    const haciendo = (p) => p.enCama ? motor.dondeDuerme(p) : p.paseo ? p.paseo[0].toUpperCase() + p.paseo.slice(1) : p.estado === "anda" ? "Va de un sitio a otro" : p.tarea ? p.tarea[0].toUpperCase() + p.tarea.slice(1) : "Descansa";
     // fuera se ve su nombre; al tocarlo, siempre su @ y de qué red es (norma del creador, 22-12-2026)
     const arroba = (p) => p.apuntado && p.usuario ? `@${p.usuario} · ${p.red === "youtube" ? "YouTube" : "Instagram"}` : "";
     const mostrarFicha = (p, mx, my) => {
@@ -353,7 +353,7 @@
       motor.dibujar(g, cam, cv.width, cv.height);
       if (SEC) niebla(g, cv.width, cv.height, ahora / 1000);
       let p = fijado || (raton && motor.quien(raton[0], raton[1])); if (p && enSecreto(p.x, p.y)) p = null;
-      if (p && p._sx != null) mostrarFicha(p, p._sx, p._sy); else if (cosaF && !fijado) mostrarCosa(); else ficha.hidden = true;
+      if (p && p.enCama) { let dx = p.enCama.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; mostrarFicha(p, cv.width / 2 + dx * cam.z, cv.height / 2 + (p.enCama.y - 30 - cam.y) * cam.z); } /* 🛏️ duerme dentro: la ficha, sobre su casa */ else if (p && p._sx != null) mostrarFicha(p, p._sx, p._sy); else if (cosaF && !fijado) mostrarCosa(); else ficha.hidden = true;
       ponEntrar();
       cv.style.cursor = raton && motor.quien(raton[0], raton[1]) ? "pointer" : "grab";
       if ((mini_t += dt) > 0.15) { mini_t = 0; pintarMini(); }
