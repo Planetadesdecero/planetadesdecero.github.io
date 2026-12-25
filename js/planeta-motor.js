@@ -2189,7 +2189,7 @@
         const mx = o.tipo === "cuartel" ? CUARTEL.A + 30 : 120; if (x + mx < X0 || x - mx > X0 + CH || y + 80 < Y0 || y - (o.tipo === "cuartel" ? 2 * CUARTEL.B + 52 : o.tipo === "campo_super" || o.tipo === "doma" ? 130 : 90) > Y0 + CH) continue;
         const pinta = (parte) => edificios(g, lucesObj, { id: o.tipo, o, parte }, x, y), obraN = /^(cimientos|casa_obra)$/.test(o.tipo) || (o.piso && (o.st ?? 2) < 2);
         if (o.piso && obraN) conNieve(x - 70, y - 92, 140, 112, x, 0.8, () => pinta()); // un solar en obras: nevado, sin luces
-        else if (o.tipo === "cuartel" || o.tipo === "campo_super" || o.tipo === "doma") { const A = o.tipo === "cuartel" ? CUARTEL.A + 30 : 122, al = o.tipo === "cuartel" ? 2 * CUARTEL.B + 52 : 130; conNieve(x - A, y - al, A * 2, al + 30, x, 0.55, () => pinta()); }
+        else if (o.tipo === "cuartel" || o.tipo === "campo_super" || o.tipo === "doma") { const A = o.tipo === "cuartel" ? CUARTEL.A + 30 : 122, al = o.tipo === "cuartel" ? 2 * CUARTEL.B + 52 : 130; conNieve(x - A, y - al, A * 2, al + 30, x, 0.1, () => pinta()); } // (25-12) con 0.55 la nieve lo tapaba todo por igual, también la grada y la tienda: parecían transparentes. La arena está pisada: solo una pizca
         else if (o.auto && o.fila) { conNieve(x - 34, y - 60, 68, 72, x, false, () => pinta("patio")); conNieve(x - 34, y - 60, 68, 72, x, !obraN, () => pinta("casa")); } // primero el patio (nieve sin luces) y luego la casa
         else conNieve(x - 70, y - 92, 140, 112, x, !obraN && !/^(muro|torre_muro|cueva|hoguera_grande|mina|extractor)$/.test(o.tipo), () => pinta()); yield;
       }
@@ -4729,6 +4729,20 @@
       }
       gente.push({ id: `h${i}`, nombre: h ? h.nombre : nombreInventado(rr), apuntado: Boolean(h), usuario: h ? String(h.usuario || "").replace(/^@/, "").toLowerCase() : null, red: h?.red || (h ? "instagram" : null), youtube: h?.youtube || null, rango: h?.rango || 0, rol: OF ? h.rol || h.oficio : "Habitante", oficio: OF ? h.oficio : null, tareas: OF?.tareas || tareasCasa, gorro: OF?.gorro, ...(OF?.frases ? { frases: OF.frases } : {}), pal, x: casa[0], y: casa[1], casa, cama: suya ? [suya.x - 1, suya.y + 1] : null, dentro: suya?.tipo === "cabana", radio, lugar, desde: h?.dia, sombrero2: !OF?.gorro && (h?.rango || 0) < 3 && rr() < 0.2 });
     }
+    // 🏗️ (25-12-2026) Los que comparten bloque de pisos salían, trabajaban y volvían todos al mismo punto de la puerta (hasta 11 en un montón).
+    // Cada uno tiene ahora su hueco delante o a los lados de su bloque, siempre el mismo, sin pisar el de nadie. No gasta azar: lo demás no se mueve.
+    const HUECO_C = new Map(); // nombre → [x, y]
+    { const POR = new Map(), cog = new Map(), kC = (x, y) => Math.floor(envolver(x, PW) / 12) + "," + Math.floor(y / 12);
+      const libreC = (x, y, sx) => { for (let a = -12; a <= 12; a += 12) for (let b = -12; b <= 12; b += 12) for (const [u, v] of cog.get(kC(x + a, y + b)) || []) if (Math.abs(distX(u, x, PW)) < sx && Math.abs(v - y) < 7) return false; return true; };
+      for (const p of gente) { const o = p.apuntado && BARRIO.get(p.nombre); if (o && o.piso) (POR.get(o) || POR.set(o, []).get(o)).push(p); }
+      for (const [o, l] of POR) { if (l.length < 2) continue; const hw = o.w === 2 ? 56 : 27, S = []; let anillo = 0;
+        for (let f = 0; f < 5; f++) for (let x = -hw - 14; x <= hw + 14; x += 14) S.push([x + (f % 2) * 7, 12 + f * 9, f * 40 + Math.abs(x) * 0.4]); // delante, en filas al tresbolillo
+        for (const s of [-1, 1]) for (let y = 2; y >= -46; y -= 10) S.push([s * (hw + 9), y, 26 - y]); // y a los lados
+        const L = S.map(([dx, dy, c], i) => [o.x + dx + (hash3(i, l.length, 41, semilla) - 0.5) * 5, o.y + dy + (hash3(i, l.length, 43, semilla) - 0.5) * 3, c + hash3(i, 7, 47, semilla) * 30]).sort((a, b) => a[2] - b[2]);
+        for (const p of l) { let q = -1; for (const sx of [10, 7]) if ((q = L.findIndex(([x, y]) => andable(x, y) && libreC(x, y, sx) && caminoLibre(envolver(o.x + 13, PW), o.y + 13, envolver(x, PW), y))) >= 0) break;
+          let H = q >= 0 ? L.splice(q, 1)[0] : null; if (!H) for (; anillo < 700 && !H; anillo++) { const r = 34 + Math.sqrt(anillo) * 7.5, a = anillo * 2.39996, x = o.x + Math.cos(a) * r, y = o.y + 16 + Math.sin(a) * r * 0.7; if (andable(x, y) && libreC(x, y, 10)) H = [x, y]; } // no caben delante: por las calles de al lado, en espiral
+          if (!H) break; const [x, y] = H, X = envolver(x, PW), en = p.x === p.casa[0] && p.y === p.casa[1]; const k = kC(X, y); (cog.get(k) || cog.set(k, []).get(k)).push([X, y]);
+          HUECO_C.set(p.nombre, [X, y]); p.casa = [X, y]; if (en) { p.x = X; p.y = y; } } } }
     // lo que rompen los bichos: las 2 construcciones más cercanas a la plaza atacada; y quién cae herido y quién cura
     const ROTAS_C = new Map(); let caidas = null; // en la invasión: 5 como mucho (el creador, 22-12: «que no sea para tanto, pero que pinte que sí»); los avances en vídeo enseñan 14
     const rotasDe = (lugar) => { const V = invasion();
@@ -4812,7 +4826,7 @@
     // ── ⚔️ el cuartel: los guerreros imperiales entrenan juntos y el comandante manda (idea del creador, 22-12-2026) ──
     // Forman en filas en su campo, cerca del palacio, de 9 a 13:30, de 16:30 a 20 y de 21 a 23 (con antorchas). Todos a la vez, por el
     // reloj: lanza, combate por parejas, marcha y saludo. Si hay ataque o llueve, cada uno a lo suyo. Más guerreros, más filas.
-    const TROPA = gente.filter((p) => p.apuntado && p.oficio === "imperial"), JEFE = TROPA.find((p) => /comandante|general|capit[aá]n/i.test(p.rol || "")) || null, SOLDADOS = TROPA.filter((p) => p !== JEFE);
+    const TROPA = gente.filter((p) => p.apuntado && p.oficio === "imperial" && !/resucitad|no.muertos/i.test(p.rol || "")), /* quien manda a los resucitados tiene su propia tropa */ JEFE = TROPA.find((p) => /comandante/i.test(p.rol || "")) || TROPA.find((p) => /general|capit[aá]n/i.test(p.rol || "")) || null, SOLDADOS = TROPA.filter((p) => p !== JEFE);
     TROPA.forEach((p) => { p.armadura = p === JEFE ? "comandante" : "guerrero"; p.gorro = null; p.sombrero2 = false; p.capa = p === JEFE ? "#2f6fe0" : "#b01f35"; p._spr = null; if (p === JEFE) { p.escala = 1.12; p.frases = ["¡Firmes!", "¡Más alto esa lanza!", "¡El Emperador os mira!", "¡Otra vez, desde el principio!"]; } else p.frases = ["¡A sus órdenes!", "Hoy no se me cae la lanza", "¡Por el Emperador!", "Este yelmo da calor", "¿Has visto mi escudo?"]; });
     // los guardias también entrenan (idea del creador, 23-12-2026), por turnos: la mitad por la mañana y la otra mitad por la tarde; así siempre queda alguien de ronda
     const RECLUTAS = gente.filter((p) => p.apuntado && p.oficio === "guardia"); RECLUTAS.forEach((p, i) => { p.recluta = i % 2 ? "tarde" : "manana"; if (/^guardia$/i.test(p.rol || "")) { p.gorro = null; p.sombrero2 = false; p.casco = p.lanza = true; p._spr = null; }
@@ -6286,7 +6300,7 @@
               if (hora == null && TAB && fr === "fiesta" && hh3 >= 22 && p.lugar === "palacio" && p.r() < 0.4 && cerca(TAB.x, TAB.y + 10, 14, "taberna", "brinda en la taberna", "🍺")) continue; }
             if (fr === "trabajo" && p.oficio === "herrero" && forjaO() && cerca(forjaO().x + 19, forjaO().y + 12, 6, "forja", "va a la forja", "🔨")) continue;
             if (hora == null && capillaO() && new Date().getDay() === 0 && horaAhora() >= 11 && horaAhora() < 12 && p.lugar === "palacio" && p.r() < 0.7 && cerca(capillaO().x, capillaO().y + 16, 18, "misa", "va a la capilla", "⛪")) continue;
-            { const mi = BARRIO.get(p.nombre); if (fr === "trabajo" && mi && mi.tipo !== "cabana" && hora == null && cerca(mi.x + 12, mi.y + 12, 3, "sucasa", "construye su casa", "🔨")) continue; }
+            { const mi = BARRIO.get(p.nombre); if (fr === "trabajo" && mi && mi.tipo !== "cabana" && hora == null && cerca(...(HUECO_C.get(p.nombre) || [mi.x + 12, mi.y + 12]), 3, "sucasa", "construye su casa", "🔨")) continue; }
             if (fr === "trabajo" && p.construye && progresoObra() < 1 && p.r() < 0.85 && cerca(p.construye.x, p.construye.y + 14, 26, "obra", "va a la obra", "🏗️")) continue;
           }
           if (p.espera <= 0) {
@@ -7684,7 +7698,7 @@
     // 🏰 (pulido, 24-12-2026) lo que falta de la muralla grande se ve EN OBRA: zanja, estacas con su cuerda, montones de piedra y, en lo que toca los próximos días, la
     // primera hilada de cimientos. Y donde acaba lo levantado no hay un corte: baja en escalones, con su andamio y su escalera.
     function trazaMuro(ctx, pant, fu, z) { const q = ritmo(), i0 = HECHOS + Math.min(HOY_T, Math.floor(q) + 3), R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(a), Math.round(b), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
-      for (let i = i0; i < ANILLO.length; i++) { const m = ANILLO[i], [x, y] = pant(m.x, m.y); if (fu(x, y)) continue; const bx = m.bx * z, by = m.by * z, vert = Math.abs(m.bx) < 3, y0 = Math.min(y, y + by), l = vert ? Math.abs(by) : bx, cim = i < HECHOS + HOY_T + 18;
+      for (let i = i0; i < ANILLO.length; i++) { const m = ANILLO[i], [x, y] = pant(m.x, m.y); if (fu(x, y) || CAMPO && Math.abs(haciaX(m.x + m.bx / 2, CAMPO.x, PW)) < CAMPO.an + 10 && m.y > CAMPO.y - CAMPO.al - 44 && m.y < CAMPO.y + CAMPO.al + 10) continue; /* por encima del cuartel no se marca la traza */ const bx = m.bx * z, by = m.by * z, vert = Math.abs(m.bx) < 3, y0 = Math.min(y, y + by), l = vert ? Math.abs(by) : bx, cim = i < HECHOS + HOY_T + 18;
         if (vert) { R(x - 3 * z, y0, 6 * z, l + z, "rgba(58,40,30,.5)"); R(x - 2 * z, y0, 4 * z, l + z, "rgba(38,26,22,.45)"); } else { R(x, y - 2.5 * z, l + z, 4 * z, "rgba(58,40,30,.5)"); R(x, y - 1.5 * z, l + z, 2 * z, "rgba(38,26,22,.45)"); } // la zanja
         if (cim) for (let k = 0; k * 4 < Math.abs(vert ? m.by : m.bx); k++) { const c = ["#b3abcf", "#a59cc2", "#9891b4"][(k + i) % 3], a = vert ? x - 2 * z : x + k * 4 * z, b = vert ? y0 + k * 4 * z : y - 3 * z; R(a - 0.5 * z, b - 0.5 * z, (vert ? 4 : 4) * z + z, 3 * z + z, "#241c38"); R(a, b, (vert ? 4 : 3.4) * z, 2.4 * z, c); R(a, b, (vert ? 4 : 3.4) * z, 0.8 * z, "#d8d0ee"); } // cimientos: la primera hilada
         const ex = vert ? x - 5 * z : x, ey = vert ? y : y + 3 * z; R(ex - 0.5 * z, ey - 6.5 * z, 2 * z, 7 * z, "#2a1a10"); R(ex, ey - 6 * z, z, 6 * z, "#c08a4a"); R(ex, ey - 6 * z, z, 1.4 * z, "#e04a3a"); // la estaca, con su cinta roja
@@ -8337,6 +8351,7 @@
       huellas, agua: (x, y) => { const b = bioEn(mapa, Math.floor(envolver(x, PW) / T), Math.floor(y / T)); return b === "agua" || b === "hondo" || b === "lava"; }, // 🧱 (pulido) la huella de cada cosa grande y dónde hay agua, para la prueba «nada pisa nada»
       paseos: { agenda: agendaPaseos, resumen: resumenPaseos, ahora: () => (PS.plan && PS.plan.t >= 0 && (PS.em || PS.pe) ? { que: PS.plan.que, t: PS.plan.t, dura: PS.plan.dura, donde: PS.em ? PS.plan.donde(PS.plan.t)[0] : PS.plan.donde(PS.plan.t), quien: PS.em ? EMP : PS.plan.W, escolta: PS.esc, plan: PS.plan } : null), plan: (que, sem) => (que === "perros" ? planPerros(sem) : planEmperador(sem)), red: redPaseo, paseador: PASEADOR, ficha: datosPaseador }, // 🚶 quién está de paseo ahora, las horas de hoy y lo que dice la ficha
       vida: vidaDe, vidaCuenta: VIDA_N, // 🧠 para la ficha (por qué hace lo que hace) y para contar lo que pasa
+      platillo, // 🛸 una nave suelta (la flota de los vídeos: línea.flota en turno/planeta/vivo.html)
       campoSuper: CAMPOS, supers: SUPERS, entrenoSuper: () => (entrenoS() ? EJERCICIO_S()[0] : null),
       grandes: GRANDES, progresoGrande: pgG, navesGrandes: () => CAE_G(), vueloGrande: () => { for (const G of GRANDES) { const V = vueloG(G); if (V) return V; } return null; }, rondasGrandes: RONDA_G, // 🗳️ lo que se construye al ganar una votación
       barcos: barcosB, rutasBarcos: rutasB, muelles: MUELLES, despacho: DESP, economista: ECONO, marGrande: MAR_G, // ⛵ el comercio por mar

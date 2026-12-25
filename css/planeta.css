@@ -10,12 +10,17 @@
 .pl-zoom .boton, .pl-ir .boton { background: rgba(5, 3, 15, .72); color: #fff; border-color: rgba(255, 255, 255, .2); min-height: 40px; }
 .pl-zoom .boton { width: 44px; font-size: 20px; padding: 0; }
 .pl-mini { position: absolute; right: 12px; bottom: 12px; width: 240px; height: 113px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); cursor: pointer; background: #05030f; }
-.pl-ficha { position: absolute; z-index: 2; min-width: 150px; max-width: 240px; padding: 8px 12px; border-radius: 12px; background: rgba(12, 8, 30, .92); color: #fff; border: 1px solid #ffd23f55; pointer-events: none; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); }
-.pl-ficha b { font-size: 15px; }
-.pl-ficha span { font-size: 13px; color: #d9d2ff; }
-.pl-ficha .pl-tag, .pl-fila .pl-tag { color: #2a1c00; font-size: 11px; }
-.pl-ficha .pl-tag { align-self: flex-start; }
-.pl-ficha small { font-size: 12px; color: #aaa3cc; }
+/* 🪪 La tarjeta de quien tocas: arriba quién es (nombre y papel), en medio qué hace ahora y abajo lo demás, una cosa por línea */
+.pl-ficha { position: absolute; z-index: 2; box-sizing: border-box; width: max-content; min-width: 190px; max-width: min(300px, calc(100% - 16px)); border-radius: 14px; background: #171033; color: #fff; border: 2px solid #ffd23f; pointer-events: none; overflow: hidden; line-height: 1.35; box-shadow: 0 5px 0 rgba(0, 0, 0, .55), 0 12px 28px rgba(0, 0, 0, .45); }
+.pl-quien { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 9px; background: linear-gradient(180deg, #3a2a78, #2a1d5a); }
+.pl-ficha b { font-size: 18px; font-weight: 850; line-height: 1.2; overflow-wrap: anywhere; }
+.pl-ficha .pl-papel { font-size: 16px; font-weight: 750; color: #ffd86b; line-height: 1.25; }
+.pl-ficha small { font-size: 14px; color: #e6e1ff; }
+.pl-ficha .pl-tag, .pl-fila .pl-tag { color: #2a1c00; font-size: 12px; }
+.pl-ficha .pl-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; } .pl-ficha .pl-chips .pl-tag { margin: 0; padding: 2px 8px; border-radius: 99px; }
+.pl-ahora { display: flex; flex-direction: column; gap: 1px; padding: 9px 14px; background: #fff6dc; } .pl-ahora strong { font-size: 15px; font-weight: 800; color: #24183f; } .pl-ficha .pl-ahora small { color: #5a4a72; }
+.pl-datos { display: flex; flex-direction: column; gap: 5px; padding: 9px 14px 11px; } .pl-datos:empty { display: none; }
+.pl-dato { display: grid; grid-template-columns: 20px 1fr; gap: 7px; align-items: start; } .pl-dato i, .pl-dato em { font-style: normal; } .pl-dato i { text-align: center; } .pl-dato em { overflow-wrap: anywhere; }
 .pl-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #ffd23f; color: #2a1c00; font-size: 11px; font-weight: 700; }
 @media (max-width: 760px) { .pl-marco { height: calc(100dvh - 170px); border-radius: 12px; } .pl-mini { width: 150px; height: 71px; } .pl-ir { max-width: calc(100% - 175px); } .pl-ir .boton { font-size: 12px; } .pl-sel { max-width: 100%; min-width: 0; } }
 .pl-ficha[hidden] { display: none; }
@@ -61,7 +66,7 @@
   .pl-ir .pl-sel { flex: none; width: auto; min-height: 36px; font-size: 13px; }
   .pl-mini { right: 8px; bottom: 52px; width: 120px; height: 57px; }
 }
-.pl-ficha .pl-arroba { color: #ffe08a; font-weight: 650; }
+.pl-ficha .pl-arroba { color: #cfc6ff; font-weight: 600; overflow-wrap: anywhere; }
 .pl-ficha span { overflow-wrap: anywhere; } .pl-ficha .pl-teclado { color: #8af0ff; font-weight: 650; } /* ⌨️ el papel entero, sin cortarse, y de dónde salió */
 .pl-soc .pl-fila .pl-arroba { color: #ffe08a; }
 /* 🚪 «Entrar» en una casa: el botón que sale junto a la ficha (js/planeta.js); el interior trae sus propios estilos (js/planeta-interior.js) */

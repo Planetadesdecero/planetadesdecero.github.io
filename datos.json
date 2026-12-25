@@ -3,7 +3,7 @@
  "dia": 5,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 185,
+ "seguidores": 194,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -5097,10 +5097,12 @@
   "gastado": 360
  },
  "invasion": {
-  "meta": 1000,
+  "meta": 10000,
   "desde": "2026-12-24T23:00:00+01:00",
   "fin": "2026-12-31T21:00:00+01:00",
-  "batalla": "2026-12-31T22:00:00+01:00"
+  "batalla": "2026-12-31T22:00:00+01:00",
+  "meta_antes": 1000,
+  "sube": "2026-12-25T23:00:00+01:00"
  },
  "perros": [
   "Chico",
