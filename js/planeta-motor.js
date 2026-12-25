@@ -2388,7 +2388,7 @@
     function deLejos(x0, x1) { lienzoL(); if (nBase < NB && x0 != null) { const b0 = Math.floor(x0 / (BK * T)), b1 = Math.min(Math.floor(x1 / (BK * T)), b0 + NB - 1); for (let b = b0; b <= b1; b++) franjaBase(envolver(b, NB)); } return lejos; }
     // la copia pequeña de un trozo recién pintado: a la mitad (media exacta de 2×2), se le plantan los árboles y de ahí al mapa de lejos y al minimapa
     function aLejos(cx, cy, M) {
-      const i = cy * NCX + cx; if (HECHO[i]) return; HECHO[i] = 1; nHecho++; const hY = Math.min(CH, ALTO_L - cy * CH); if (hY <= 0) return; lienzoL();
+      const i = cy * NCX + cx; if (HECHO[i] === 1) return; if (!HECHO[i]) nHecho++; HECHO[i] = 1; const hY = Math.min(CH, ALTO_L - cy * CH); if (hY <= 0) return; lienzoL();
       if (!medio) { medio = lienzoDe(CH / 2, CH / 2); medioG = medio.getContext("2d"); cuarto = lienzoDe(CH / 4, CH / 4); cuartoG = cuarto.getContext("2d"); }
       medioG.setTransform(1, 0, 0, 1, 0, 0); medioG.imageSmoothingEnabled = true; medioG.globalCompositeOperation = "copy"; medioG.drawImage(M.cv, 0, 0, CH / 2, CH / 2); medioG.globalCompositeOperation = "source-over";
       medioG.setTransform(0.5, 0, 0, 0.5, -M.X0 / 2, -M.Y0 / 2); for (const [k2, x, y] of M.altos) objetoSolo(medioG, k2, x, y); medioG.setTransform(1, 0, 0, 1, 0, 0);
@@ -2410,7 +2410,12 @@
         for (let cy = Math.max(0, Math.floor((y - r) / CH)); cy <= Math.min(NCY - 1, Math.floor((y + r) / CH)); cy++) for (let cx = Math.floor((x - r) / CH); cx <= Math.floor((x + r) / CH); cx++) { if (cache.has(claveT(envolver(cx, NCX), cy, true))) continue; const d = Math.hypot(cx * CH + CH / 2 - x, cy * CH + CH / 2 - y); if (d < md) { md = d; mx = cx; my = cy; } }
         if (mx === -1 || !poco(mx, my, true, hasta)) break; }
       return nHecho >= HECHO.length; }
-    const pintorApi = { trozo, poco, tiene, mira, deLejos, fondo, lejosYa, hecho: (cx, cy) => HECHO[cy * NCX + envolver(cx, NCX)] === 1, tope: (n) => { TOPE_T = n; }, minimapa, objsDe }; return pintorApi;
+    // 🖼️ (26-12-2026) LA FOTO DEL MAPA: el servidor pinta el mapa de lejos entero una vez (planeta-foto.mjs) y la página lo recibe hecho, en vez de que cada
+    // visitante lo dibuje trozo a trozo. Rellena lo que aún no se ha pintado de verdad (HECHO 2 = de la foto; al pasar de cerca, el trozo bueno la sustituye).
+    function fotoLejos(img) { const L = lienzoL(); if (!img || img.width !== L.width || img.height !== L.height) return false; // de otro tamaño de mundo: no vale
+      lejosG.imageSmoothingEnabled = false; for (let cy = 0; cy < NCY; cy++) for (let cx = 0; cx < NCX; cx++) { const i = cy * NCX + cx; if (HECHO[i] === 1) continue; const x = cx * LC, y = cy * LC, h = Math.min(LC, L.height - y); if (h > 0) { lejosG.clearRect(x, y, LC, h); lejosG.drawImage(img, x, y, LC, h, x, y, LC, h); } if (!HECHO[i]) nHecho++; HECHO[i] = 2; }
+      BASE.fill(1); nBase = NB; itL = null; if (miniG) { miniG.imageSmoothingEnabled = true; miniG.drawImage(L, 0, 0, MW, MH); marcasMini(); } return true; }
+    const pintorApi = { trozo, poco, tiene, mira, deLejos, fondo, lejosYa, hecho: (cx, cy) => HECHO[cy * NCX + envolver(cx, NCX)] > 0, fotoLejos, lienzoLejos: () => lejos, tope: (n) => { TOPE_T = n; }, minimapa, objsDe }; return pintorApi;
   }
 
   // ── personitas (sprites de 8×12 con paleta) ──
@@ -8749,6 +8754,7 @@
       fondo: (ms = 8) => (pint ? pint.fondo(performance.now() + ms, VIS ? VIS.x : LUGARES.palacio.x, VIS ? VIS.y : LUGARES.palacio.y, VIS ? (VIS.z >= 0.75 ? Math.min(1400, Math.max(VIS.hw, VIS.hh) + 220) : 600) : 0) : true), // de lejos, solo los de en medio: es adonde se suele acercar
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa: (x, y) => conSuenio(cosa(x, y)), minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
       PERROS, fauna, vedado, reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, doma: DOMA, cueva: CUEVA, incursion, cuartel: CAMPO, fuerte: FU, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
+      fotoLejos: (img) => Boolean(pint && pint.fotoLejos(img)), lienzoLejos: () => pint && pint.lienzoLejos(), // 🖼️ el mapa de lejos ya hecho
       dondeDuerme, noctambulo, durmiendo: () => DENTRO_N, enCalle, calleLados: anchoC, // 🛏️🚶 para la ficha y las pruebas
       cementerioFijo: CEM.ok ? { x: Math.round(haciaX(CEM.x, LUGARES.palacio.x, PW)), y: Math.round(CEM.y - LUGARES.palacio.y), abajo: Boolean(CEM.abajo) } : null, // 🪦 (pulido)
       murallaFija: MURALLA2, muroTotal: ANILLO.length, // 🏰 (pulido) las medidas de la muralla grande y cuántos tramos tiene entera (fijarCasas lo apunta en el estado)

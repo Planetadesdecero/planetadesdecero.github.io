@@ -75,6 +75,7 @@
     if (prueba) { datos = { ...datos, seguidores: prueba }; el.querySelector("#pl-pob").textContent = `${App.num(prueba)} vecinos (prueba)`; }
     await Promise.race([PlanetaMotor.preparar(datos.semilla), new Promise((ok) => setTimeout(ok, 4000))]); if (yo !== cargar.n) return;
     motor = PlanetaMotor.crear({ estado: datos, semilla: datos.semilla });
+    if (datos.lejos && !prueba && motor.fotoLejos) { const f = new Image(), M = motor; f.decoding = "async"; f.onload = () => M.fotoLejos(f); f.src = datos.lejos; } // 🖼️ el mapa de lejos, ya pintado por el servidor (si falla, se pinta aquí como siempre)
     motor.ahorro?.(true); // 🔋 (aguante) con miles de vecinos, los que no se ven van a zancadas: el móvil no se ahoga
     const sel = el.querySelector(".pl-sel");
     for (const L of Object.values(motor.LUGARES)) if (!esSecreto(L.id)) sel.insertAdjacentHTML("beforeend", `<option value="${L.id}">${esc(L.nombre)}</option>`);
