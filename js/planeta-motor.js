@@ -338,6 +338,7 @@
     if (!soloSombra) g.drawImage(S.cv, x - S.ax, y - S.ay);
     if (O.luz) luces.push({ x: x + O.luz[0], y: y + O.luz[1], r: O.luz[2], c: O.luz[3] });
   }
+  const objetoSolo = (g, k, x, y) => { if (!OBJ[k]) return; const S = spriteObj(k, ((x * 7 + y * 13) >>> 0) % 3); g.drawImage(S.cv, x - S.ax, y - S.ay); }; // solo el dibujo: su sombra ya está en el suelo
   function objetoVivo(ctx, k, wx, wy, sx, sy, z, t) {
     const O = OBJ[k], v = ((wx * 7 + wy * 13) >>> 0) % 3, S = spriteObj(k, v), ph = wx * 0.031 + wy * 0.017;
     const X = Math.round(sx - S.ax * z), Y = Math.round(sy - S.ay * z), W = S.cv.width, H = S.cv.height;
@@ -407,12 +408,15 @@
   }
   // Nieve en el suelo de un trozo ya pintado: a manchas, con su relieve debajo. solo = [antes, x, y, w, h]: únicamente lo que ha cambiado (los solares)
   function* nevarSuelo(g, m, seed, X0, Y0, pisado, solo) {
-    const [x0, y0, w, h] = solo ? solo.slice(1, 5) : [0, 0, CH, CH], im = g.getImageData(x0, y0, w, h), d = im.data, an = solo ? solo[0].data : null, C = new Map();
-    const cas = (tx, ty) => { const k = ty * MW * 2 + tx; let q = C.get(k); if (!q) { const t2 = envolver(tx, MW), b = bioEn(m, t2, Math.max(0, Math.min(MH - 1, ty))), n = nocturnidad(t2), liq = b === "agua" || b === "hondo" || b === "lava";
-      const f = fbm(tx, ty, seed + 77, 7, 3); C.set(k, q = [b === "lava" ? -9 : liq ? 0 : 1, (b === "volcan" || b === "ceniza" ? 0.45 : 0.95) * Math.max(0.55, Math.min(1, 0.6 + (f - 0.3) * 2.2)) * (pisado && pisado(t2, ty) ? 0.72 : 1), ...nieveCol(n)]); } return q; };
-    for (let y = 0; y < h; y++) { if (!solo && (y & 31) === 31) yield; const wy = Y0 + y0 + y, v = wy / T - 0.5, iv = Math.floor(v), fv = v - iv; for (let x = 0; x < w; x++) {
+    const [x0, y0, w, h] = solo ? solo.slice(1, 5) : [0, 0, CH, CH], im = g.getImageData(x0, y0, w, h), d = im.data, an = solo ? solo[0].data : null;
+    // (optimización, 25-12-2026) lo de cada baldosa, en una rejilla del tamaño de lo que se nieva y mirada una vez por baldosa, no cuatro por píxel en un Map
+    const iu0 = Math.floor((X0 + x0) / T - 0.5), iv0 = Math.floor((Y0 + y0) / T - 0.5), gw = Math.floor((X0 + x0 + w - 1) / T - 0.5) - iu0 + 2, gh = Math.floor((Y0 + y0 + h - 1) / T - 0.5) - iv0 + 2, C = new Array(gw * gh);
+    const cas = (tx, ty) => { const k = (ty - iv0) * gw + tx - iu0; let q = C[k]; if (!q) { const t2 = envolver(tx, MW), b = bioEn(m, t2, Math.max(0, Math.min(MH - 1, ty))), n = nocturnidad(t2), liq = b === "agua" || b === "hondo" || b === "lava";
+      const f = fbm(tx, ty, seed + 77, 7, 3); C[k] = q = [b === "lava" ? -9 : liq ? 0 : 1, (b === "volcan" || b === "ceniza" ? 0.45 : 0.95) * Math.max(0.55, Math.min(1, 0.6 + (f - 0.3) * 2.2)) * (pisado && pisado(t2, ty) ? 0.72 : 1), ...nieveCol(n)]; } return q; };
+    for (let y = 0; y < h; y++) { if ((!solo || h >= 256) && (y & 31) === 31) yield; const wy = Y0 + y0 + y, v = wy / T - 0.5, iv = Math.floor(v), fv = v - iv; let li = NaN, a, b, c, e; for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4; if (an && an[i] === d[i] && an[i + 1] === d[i + 1] && an[i + 2] === d[i + 2]) continue;
-      const wx = X0 + x0 + x, u = wx / T - 0.5, iu = Math.floor(u), fu = u - iu, a = cas(iu, iv), b = cas(iu + 1, iv), c = cas(iu, iv + 1), e = cas(iu + 1, iv + 1), w0 = (1 - fu) * (1 - fv), w1 = fu * (1 - fv), w2 = (1 - fu) * fv, w3 = fu * fv;
+      const wx = X0 + x0 + x, u = wx / T - 0.5, iu = Math.floor(u), fu = u - iu; if (iu !== li) { li = iu; a = cas(iu, iv); b = cas(iu + 1, iv); c = cas(iu, iv + 1); e = cas(iu + 1, iv + 1); }
+      const w0 = (1 - fu) * (1 - fv), w1 = fu * (1 - fv), w2 = (1 - fu) * fv, w3 = fu * fv;
       const tie = a[0] * w0 + b[0] * w1 + c[0] * w2 + e[0] * w3; if (tie < 0 || (tie < 0.8 && d[i] < d[i + 2] + 12)) continue; // agua o lava; si sale parda, es tierra ganada al agua: también nieva
       const hz = hash3(wx, wy, 883, 5), k = Math.min(0.95, Math.max(0, (a[1] * w0 + b[1] * w1 + c[1] * w2 + e[1] * w3) * (solo ? solo[5] || 0.92 : 1) + (hz - 0.5) * 0.16)), lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, re = 0.95 + lum * 0.08 + (hz > 0.985 ? 0.1 : hz < 0.03 ? -0.06 : 0);
       d[i] += (Math.min(255, a[2] * re) - d[i]) * k; d[i + 1] += (Math.min(255, a[3] * re) - d[i + 1]) * k; d[i + 2] += (Math.min(255, a[4] * re) - d[i + 2]) * k; } }
@@ -2011,7 +2015,7 @@
         const col = "#" + mezclaA(hex(E >= 5 ? "#7fd8c0" : ["#58a848", "#4a9a5a", "#78b04a"][q]), hex(E >= 5 ? "#5ab0c8" : ["#4a6aa8", "#7a5ac0", "#3f8a9a"][q]), n).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
         g.fillStyle = "rgba(10,6,24,.28)"; g.fillRect(x - 3, y + 1, 9, 2); g.fillStyle = "#160f22"; g.fillRect(x - 1, y - 5, 3, 7); g.fillStyle = "#7a5030"; g.fillRect(x, y - 5, 1, 6); esfera(g, x, y - 4 - R2, R2, R2 - 1, col, c * 31 + o.fila, { hojas: 1 });
         if (NAVIDAD) { const nc = css(nieveCol(n)), sb = css(mezclaA(nieveCol(n), [96, 130, 190], 0.45)); for (let i = -R2 + 1; i < R2; i++) { const t0 = Math.round(y - 4 - R2 - Math.sqrt(1 - (i / R2) ** 2) * (R2 - 1)), g0 = 2 + (hash3(x + i, y, 886, 5) < 0.5 ? 1 : 0); g.fillStyle = nc; g.fillRect(x + i, t0, 1, g0); g.fillStyle = sb; g.fillRect(x + i, t0 + g0, 1, 1); } for (let k = 0; k < 9; k++) { const a = k * 2.4, d = R2 * Math.sqrt((k + 1) / 11); g.fillStyle = LUCES_N[k % 5]; g.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 3 - R2 + Math.sin(a) * d * 0.8), 1, 1); } } } } }
-  function pintaDetalles(g, caminos, X0, Y0, m, seed, suave, luces, capa, obras) {
+  function* pintaDetalles(g, caminos, X0, Y0, m, seed, suave, luces, capa, obras) { // (optimización) por partes: los «yield» son puntos donde se puede parar (la explanada y las aceras se pintan píxel a píxel)
     const E = NIVEL_PUEBLO, XF = X0 + CH, YF = Y0 + CH, R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, PAL = LUGARES_T[0], px0 = PAL.tx * T, py0 = PAL.ty * T, av = PLANO.palacio.av;
     const cacheT = new Map(), suelo = (wx, wy) => { const tx = envolver(Math.floor(wx / T), MW), ty = Math.max(0, Math.min(MH - 1, Math.floor(wy / T))), k = ty * MW + tx; let c = cacheT.get(k); if (!c) { const n = nocturnidad(tx), b = bioEn(m, tx, ty); c = { n, agua: b === "agua" || b === "hondo", mal: b === "roca" || b === "lava" || b === "agua" || b === "hondo", s: suave(tx, ty), p: mezclaA([190, 178, 166], [120, 116, 158], n), l: mezclaA([178, 98, 72], [118, 78, 122], n) }; cacheT.set(k, c); } return c; };
     const ruido = (c, h, f) => mezclaA(c, h < 0.5 ? OSCURO : [255, 255, 255], Math.abs(h - 0.5) * f);
@@ -2023,14 +2027,14 @@
         const hay = new Set(); for (const o of obras || []) if (o.auto && o.fila && o.lugar === "palacio" && !o.piso && !o.zona2) { const d = haciaX(o.x, px0, PW); hay.add((d < 0 ? "-" : "+") + Math.round((Math.abs(d) - 30) / 42) + "," + o.fila); } // solo donde hay solar de verdad
         for (const [c0, c1, f0, f1] of [[2, 3, 2, 3], [4, 5, 4, 5], [2, 3, 6, 7], [0, 0, 4, 5], [6, 7, 2, 3]]) for (const s of [-1, 1]) { const a0 = px0 + s * (30 + (s > 0 ? c0 : c1) * 42) - 21 + off, a1 = px0 + s * (30 + (s > 0 ? c1 : c0) * 42) + 21 + off, b0 = py0 + av + (f0 - 1) * FILA + 5, b1 = py0 + av + f1 * FILA - 5; if (a1 < X0 || a0 > XF || b1 < Y0 || b0 > YF) continue;
           for (let wy = Math.max(Y0, b0); wy < Math.min(YF, b1); wy++) for (let wx0 = Math.max(X0, Math.floor(a0)); wx0 < Math.min(XF, a1); wx0++) { const wx = wx0 - off, q = suelo(wx, wy); if (q.mal || !hay.has((s < 0 ? "-" : "+") + Math.round((Math.abs(wx - px0) - 30) / 42) + "," + Math.ceil((wy - py0 - av) / FILA))) continue; const h = hash3(envolver(Math.floor(wx), PW), wy, 231, seed), bd = Math.min(wx0 - a0, a1 - wx0, wy - b0, b1 - wy), verde = E >= 5 ? [150, 222, 190] : E === 4 ? [30, 84, 92] : mezclaA([104, 170, 80], [50, 104, 118], q.n);
-            R(wx0, wy, 1, 1, css(bd < 1 ? mezclaA(verde, OSCURO, 0.4) : h > 0.975 && bd > 2 ? [[255, 225, 74], [255, 138, 200], [255, 255, 255]][((h * 3000) | 0) % 3] : ruido(mezclaA(verde, OSCURO, ((Math.floor(wx) + wy) >> 2 & 1) * 0.06), h, 0.2))); } }
+            R(wx0, wy, 1, 1, css(bd < 1 ? mezclaA(verde, OSCURO, 0.4) : h > 0.975 && bd > 2 ? [[255, 225, 74], [255, 138, 200], [255, 255, 255]][((h * 3000) | 0) % 3] : ruido(mezclaA(verde, OSCURO, ((Math.floor(wx) + wy) >> 2 & 1) * 0.06), h, 0.2))); } yield; }
         continue; }
       if (!capa) {
         // 1) la explanada del palacio (2.ª vuelta, 24-12: «que respire, que no parezca un aparcamiento»): delante de la puerta, un abanico de losas
         //    que lleva la vista al palacio; a lo largo de la avenida, el paseo de los monumentos; y entre uno y otro, dos praderas con su cerco de
         //    piedra, una senda en diagonal hacia la puerta, flores en el borde y un parterre redondo. Esquinas redondeadas; juntas suaves de lejos.
         const P = EXPLANADA, ex0 = px0 + P.x0 + off, ex1 = px0 + P.x1 + off, ey0 = py0 + P.y0, ey1 = py0 + P.y1, cx = px0, cy = py0 + P.cy;
-        if (!(ex1 < X0 || ex0 > XF || ey1 < Y0 || ey0 > YF)) for (let wy = Math.max(Y0, ey0); wy < Math.min(YF, ey1); wy++) for (let wx0 = Math.max(X0, ex0); wx0 < Math.min(XF, ex1); wx0++) { const wx = wx0 - off, q = suelo(wx, wy); if (q.mal) continue;
+        if (!(ex1 < X0 || ex0 > XF || ey1 < Y0 || ey0 > YF)) for (let wy = Math.max(Y0, ey0); wy < Math.min(YF, ey1); wy++) { if ((wy & 15) === 15) yield; for (let wx0 = Math.max(X0, ex0); wx0 < Math.min(XF, ex1); wx0++) { const wx = wx0 - off, q = suelo(wx, wy); if (q.mal) continue;
           const dx = wx - cx, ad = Math.abs(dx), ry = wy - py0, h = hash3(envolver(wx, PW), wy, 210, seed), rr = Math.hypot(dx, (wy - cy) * 1.35), ang = Math.atan2((wy - cy) * 1.35, dx);
           // en qué pieza cae: 1 abanico central · 2 paseo de los monumentos · 3 pradera · 0 nada (se queda el campo)
           const redondo = (a0, a1, b0, b1, r2) => { const ex = Math.max(a0 + r2 - ad, 0, ad - (a1 - r2)), ey = Math.max(b0 + r2 - ry, 0, ry - (b1 - r2)); return r2 - Math.hypot(ex, ey); }; // > 0 dentro; el valor es lo que falta para el borde
@@ -2051,13 +2055,13 @@
             if (pieza === 2 && ad >= 64 && (ry === 45 || ry === 46)) c = mezclaA(c, luzc, 0.5); // la cenefa del paseo
             if (pieza === 1 && (aro || rad)) c = aro ? filo : mezclaA(c, luzc, 0.65); else if (pieza === 1 && sol) c = E >= 4 ? [255, 210, 63] : mezclaA([232, 190, 96], [170, 150, 190], q.n * 0.6);
             if (bd < 1.2) c = mezclaA(piedra, OSCURO, 0.45); else if (bd < 2.3) c = mezclaA(E >= 4 ? filo : piedra, [255, 255, 255], E >= 4 ? 0 : 0.2); }
-          R(wx0, wy, 1, 1, css(c)); }
+          R(wx0, wy, 1, 1, css(c)); } }
         // 2) aceras con su bordillo a los lados de las calles anchas (desde que hay pueblo)
         if (E >= 2) for (const c of rectas) { const hz = c.p[0][1] === c.p[1][1], a0 = Math.min(hz ? c.p[0][0] : c.p[0][1], hz ? c.p[1][0] : c.p[1][1]), a1 = Math.max(hz ? c.p[0][0] : c.p[0][1], hz ? c.p[1][0] : c.p[1][1]), cc = hz ? c.p[0][1] : c.p[0][0], hw = Math.ceil(c.w / 2) + 4;
           const bx0 = (hz ? a0 : cc - hw) + off, bx1 = (hz ? a1 : cc + hw) + off, by0 = hz ? cc - hw : a0, by1 = hz ? cc + hw : a1; if (bx1 < X0 || bx0 > XF || by1 < Y0 || by0 > YF) continue;
           for (let wy = Math.max(Y0, Math.floor(by0)); wy <= Math.min(YF - 1, by1); wy++) for (let wx0 = Math.max(X0, Math.floor(bx0)); wx0 <= Math.min(XF - 1, bx1); wx0++) { const wx = wx0 - off, d = Math.abs((hz ? wy : wx) + 0.5 - cc), s = Math.floor(hz ? wx : wy), q = suelo(wx, wy); if (q.mal || d < c.w / 2 - 0.5) continue;
             const fuera = d > hw - 1, h = hash3(envolver(wx, PW), wy, 222, seed); let col = E >= 5 ? [236, 240, 250] : E === 4 ? [50, 46, 88] : E === 3 ? mezclaA([182, 178, 184], [118, 116, 150], q.n) : mezclaA(q.p, [255, 255, 255], 0.16);
-            col = fuera ? (E >= 5 ? [255, 210, 63] : E === 4 ? [255, 90, 216] : mezclaA(col, OSCURO, 0.45)) : envolver(s, 6) === 0 ? mezclaA(col, OSCURO, 0.24) : d < c.w / 2 + 1 ? mezclaA(col, [255, 255, 255], 0.3) : ruido(col, h, 0.14); R(wx0, wy, 1, 1, css(col)); } }
+            col = fuera ? (E >= 5 ? [255, 210, 63] : E === 4 ? [255, 90, 216] : mezclaA(col, OSCURO, 0.45)) : envolver(s, 6) === 0 ? mezclaA(col, OSCURO, 0.24) : d < c.w / 2 + 1 ? mezclaA(col, [255, 255, 255], 0.3) : ruido(col, h, 0.14); R(wx0, wy, 1, 1, css(col)); } yield; }
         continue; }
       // 3) pasos de cebra donde se cruzan dos calles anchas, y tapas de alcantarilla (desde la era industrial)
       if (E >= 3) { const blanco = E >= 5 ? "#ffd23f" : E === 4 ? "#aef8ff" : "#ececec";
@@ -2086,18 +2090,19 @@
             else { R(x, y + 1, 2, 1, "rgba(6,8,30,.35)"); R(x - 1, y - 9, 3, 10, "#160f22"); R(x, y - 8, 1, 8, "#8a5a34"); R(x - 2, y - 13, 5, 5, "#160f22"); R(x - 1, y - 12, 3, 3, "#ffb23f"); R(x, y - 11, 1, 1, "#fff0c0"); if (s > 0) luces.push({ x, y: y - 11, r: 16, c: "#ffb23f" }); } } } }
     }
   }
-  function pintaCaminos(g, caminos, X0, Y0, m, seed, suave, luces) {
-    pintaDetalles(g, caminos, X0, Y0, m, seed, suave, luces, 0); // la explanada del palacio y las aceras, debajo de las calles
+  function* pintaCaminos(g, caminos, X0, Y0, m, seed, suave, luces) { // (optimización) por partes, como el trozo: cada «yield» es un punto donde se puede parar
+    yield* pintaDetalles(g, caminos, X0, Y0, m, seed, suave, luces, 0); yield; // la explanada del palacio y las aceras, debajo de las calles
     const D = new Float32Array(CH * CH).fill(9), S = new Float32Array(CH * CH), Q = new Int16Array(CH * CH).fill(-1); let hay = false;
     caminos.lista.forEach((c, q) => { const R = Math.ceil(c.w / 2 + 2); for (const off of [-PW, 0, PW]) { if (c.x1 + off < X0 - R || c.x0 + off > X0 + CH + R || c.y1 < Y0 - R || c.y0 > Y0 + CH + R) continue;
       for (let i = 0; i < c.pts.length; i++) { const px = c.pts[i][0] + off - X0, py = c.pts[i][1] - Y0; if (px < -R || py < -R || px > CH + R || py > CH + R) continue; hay = true;
         for (let y = Math.max(0, Math.floor(py - R)); y <= Math.min(CH - 1, py + R); y++) for (let x = Math.max(0, Math.floor(px - R)); x <= Math.min(CH - 1, px + R); x++) {
           const d = Math.hypot(x + 0.5 - px, y + 0.5 - py) / (c.w / 2), k = y * CH + x; if (d < D[k]) { D[k] = d; S[k] = i * 2; Q[k] = q; } } } } });
     if (!hay) return;
+    yield;
     const P1 = (x, y, c) => { g.fillStyle = c; g.fillRect(X0 + x, Y0 + y, 1, 1); }, agua = (x, y) => { const b = bioEn(m, Math.floor((X0 + x) / T), Math.floor((Y0 + y) / T)); return b === "agua" || b === "hondo"; };
     const vistas = new Set(), tierra = new Map(), colorDe = (tx, ty) => { const k = tx + "," + ty; let c = tierra.get(k); if (!c) { const n = nocturnidad(tx); c = { c: mezclaA(suave(tx, ty), mezclaA([164, 116, 70], [84, 74, 112], n), 0.62), p: mezclaA([176, 164, 158], [112, 112, 150], n) }; tierra.set(k, c); } return c; };
     for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) if (Q[y * CH + x] >= 0 && D[y * CH + x] < 1 && agua(x, y)) { g.fillStyle = "rgba(6,8,30,.4)"; g.fillRect(X0 + x + 1, Y0 + y + 3, 1, 1); }
-    for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) {
+    for (let y = 0; y < CH; y++) { if ((y & 63) === 63) yield; for (let x = 0; x < CH; x++) {
       const k = y * CH + x, d = D[k]; if (Q[k] < 0) continue; const C = caminos.lista[Q[k]], wx = X0 + x, wy = Y0 + y, h = hash3(wx, wy, 210, seed), s2 = S[k];
       if (agua(x, y)) { if (d > 1.12) continue; // puente: tablas atravesadas y barandilla
         const tabla = Math.floor(s2 / 4), junta = s2 % 4 < 1.1, tono = hash3(tabla, Q[k], 211, seed), poste = s2 % 24 < 2.2;
@@ -2117,10 +2122,11 @@
       c = mezclaA(c, OSCURO, rodada ? 0.2 : d > borde - 0.16 ? 0.16 : 0); if (!rodada && d < 0.3) c = mezclaA(c, [255, 236, 200], 0.12);
       c = mezclaA(c, h < 0.5 ? OSCURO : [255, 255, 255], Math.abs(h - 0.5) * 0.14); P1(x, y, css(c));
       if (h > 0.988) { g.fillStyle = css(mezclaA(co.p, [255, 255, 255], 0.2)); g.fillRect(wx, wy, 2, 1); g.fillStyle = css(mezclaA(co.p, OSCURO, 0.5)); g.fillRect(wx, wy + 1, 2, 1); } // cantos
-    }
+    } }
+    yield;
     for (const [fx, fy] of caminos.faroles) for (const off of [-PW, 0, PW]) { const x = fx + off; if (x < X0 - 12 || x > X0 + CH + 12 || fy < Y0 - 4 || fy > Y0 + CH + 18) continue; // farolillos de la cara de noche
       const r = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a, fy + b, w, h); }; r(0, 0, 6, 1, "rgba(10,6,24,.35)"); r(-1, -12, 3, 13, "#120c20"); r(0, -11, 1, 11, "#8a6a4a"); r(-3, -17, 7, 6, "#120c20"); r(-2, -16, 5, 4, "#ffb23f"); r(-1, -15, 3, 2, "#ffe9a0"); r(-2, -18, 5, 1, "#5a4a6a"); luces.push({ x, y: fy - 14, r: 20, c: "#ffb23f" }); }
-    pintaDetalles(g, caminos, X0, Y0, m, seed, suave, luces, 1); // pasos de cebra, farolas de la explanada y postes de los puentes, encima
+    yield* pintaDetalles(g, caminos, X0, Y0, m, seed, suave, luces, 1); // pasos de cebra, farolas de la explanada y postes de los puentes, encima
   }
   function pintor(m, seed, obras = [], caminos = { lista: [], faroles: [], tiles: null }) {
     const OBRAS = obras.map((o) => { const L = LUGARES[o.lugar]; return { ...o, x: o.x ?? L.x + (o.dx || 0), y: o.y ?? L.y + (o.dy || 0) }; });
@@ -2129,11 +2135,18 @@
     const PAL_T = LUGARES_T.find((L) => L.id === "palacio"), enMuseo = (tx, ty) => { const dx = ((tx * T - PAL_T.tx * T + PW * 1.5) % PW) - PW / 2, dy = ty * T - PAL_T.ty * T; return (dx > MUSEO_DX - 60 && dx < MUSEO_DX + 60 && dy > -58 && dy < 78) || (dx < -48 && dx > -120 - PASO_MON * 6 && dy > -8 && dy < 82); };
     // (aguante, 24-12-2026) con cientos de casas y pisos, mirar cada casilla contra TODAS las obras daba un tirón de ~380 ms al preparar un trozo de
     // mapa (p. ej. cuando alguien iba a talar). Las obras se guardan por columnas del mapa y solo se miran las de al lado; el resultado es el mismo.
-    let OB_COL = null; const OB_N = 64, obrasCerca = (x) => { if (!OB_COL) { const w = PW / OB_N, R = Math.max(210, CUARTEL.A + 30, CAMPO_S.A + 30); OB_COL = Array.from({ length: OB_N }, () => []);
-        for (const o of OBRAS) { const R2 = FUERTE.es(o.tipo) ? FUERTE.HW + 60 : R, a0 = Math.floor((o.x - R2) / w), a1 = Math.floor((o.x + R2) / w); for (let i = a0; i <= a1 && i < a0 + OB_N; i++) OB_COL[((i % OB_N) + OB_N) % OB_N].push(o); } }
-      return OB_COL[((Math.floor(x / (PW / OB_N)) % OB_N) + OB_N) % OB_N]; };
-    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || obrasCerca(tx * T).some((o) => { if (GR_T[o.tipo]) return Boolean(GR_T[o.tipo].suelo) && distX(tx * T, o.x, PW) < GR_T[o.tipo].suelo[0] + 10 && ty * T - o.y > GR_T[o.tipo].sol[0][1] - 40 && ty * T - o.y < GR_T[o.tipo].sol[0][3] + 46; if (FUERTE.es(o.tipo)) return distX(tx * T, o.x, PW) < FUERTE.HW + 34 && ty * T - o.y > -100 && ty * T - o.y < FUERTE.fondo(FUERTE.de(o.tipo)) + 52; if (o.tipo === "doma") return distX(tx * T, o.x, PW) < 112 && ty * T - o.y > -112 && ty * T - o.y < 22; if (o.tipo === "cueva") return distX(tx * T, o.x, PW) < 74 && ty * T - o.y > -74 && ty * T - o.y < 34; if (o.tipo === "campo_super") return distX(tx * T, o.x, PW) < CAMPO_S.A + 20 && ty * T - o.y > -2 * CAMPO_S.B - 52 && ty * T - o.y < 30; if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < CUARTEL.A + 22 && ty * T - o.y > -2 * CUARTEL.B - 52 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
-    const cache = new Map(), orden = [];
+    // (optimización, 25-12-2026) …y además por filas de 128 px: cada obra solo se apunta en las filas a las que puede llegar (los mismos márgenes
+    // que usa cercaDeObra un poco más abajo: si se toca uno, se toca el otro). Con miles de casas, una columna entera eran cientos de obras por casilla.
+    let OB_COL = null; const OB_N = 64, OB_F = 128, OB_NF = Math.ceil(PH / OB_F), obFila = (y) => Math.max(0, Math.min(OB_NF - 1, Math.floor(y / OB_F)));
+    const obAlto = (o) => { const G = GR_T[o.tipo]; if (G) return G.suelo ? [G.sol[0][1] - 40, G.sol[0][3] + 46] : null; if (FUERTE.es(o.tipo)) return [-100, FUERTE.fondo(FUERTE.de(o.tipo)) + 52]; if (o.tipo === "doma") return [-112, 22]; if (o.tipo === "cueva") return [-74, 34]; if (o.tipo === "campo_super") return [-2 * CAMPO_S.B - 52, 30]; if (o.tipo === "cuartel") return [-2 * CUARTEL.B - 52, 34]; if (o.tipo === "muro") return [-62, 30]; const ry = o.auto ? 36 : 62; return [-ry - 6, ry - 6]; };
+    const obrasCerca = (x, y) => { if (!OB_COL) { const w = PW / OB_N, R = Math.max(210, CUARTEL.A + 30, CAMPO_S.A + 30); OB_COL = Array.from({ length: OB_N * OB_NF }, () => []);
+        for (const o of OBRAS) { const al = obAlto(o); if (!al) continue; const R2 = FUERTE.es(o.tipo) ? FUERTE.HW + 60 : R, a0 = Math.floor((o.x - R2) / w), a1 = Math.floor((o.x + R2) / w), f0 = obFila(o.y + al[0]), f1 = obFila(o.y + al[1]); for (let i = a0; i <= a1 && i < a0 + OB_N; i++) for (let f = f0; f <= f1; f++) OB_COL[(((i % OB_N) + OB_N) % OB_N) * OB_NF + f].push(o); } }
+      return OB_COL[(((Math.floor(x / (PW / OB_N)) % OB_N) + OB_N) % OB_N) * OB_NF + obFila(y)]; };
+    const cercaDeObra = (tx, ty) => enMuseo(tx, ty) || (caminos.tiles && caminos.tiles[Math.min(MH - 1, ty) * MW + envolver(tx, MW)]) || obrasCerca(tx * T, ty * T).some((o) => { if (GR_T[o.tipo]) return Boolean(GR_T[o.tipo].suelo) && distX(tx * T, o.x, PW) < GR_T[o.tipo].suelo[0] + 10 && ty * T - o.y > GR_T[o.tipo].sol[0][1] - 40 && ty * T - o.y < GR_T[o.tipo].sol[0][3] + 46; if (FUERTE.es(o.tipo)) return distX(tx * T, o.x, PW) < FUERTE.HW + 34 && ty * T - o.y > -100 && ty * T - o.y < FUERTE.fondo(FUERTE.de(o.tipo)) + 52; if (o.tipo === "doma") return distX(tx * T, o.x, PW) < 112 && ty * T - o.y > -112 && ty * T - o.y < 22; if (o.tipo === "cueva") return distX(tx * T, o.x, PW) < 74 && ty * T - o.y > -74 && ty * T - o.y < 34; if (o.tipo === "campo_super") return distX(tx * T, o.x, PW) < CAMPO_S.A + 20 && ty * T - o.y > -2 * CAMPO_S.B - 52 && ty * T - o.y < 30; if (o.tipo === "cuartel") return distX(tx * T, o.x, PW) < CUARTEL.A + 22 && ty * T - o.y > -2 * CUARTEL.B - 52 && ty * T - o.y < 34; const [rx, ry] = o.tipo === "muro" ? [24, 34] : o.auto ? [27, 36] : [72, 62]; return distX(tx * T, o.x, PW) < rx && (o.tipo === "muro" ? ty * T - o.y > -62 && ty * T - o.y < 30 : Math.abs(ty * T - o.y + 6) < ry); }) || (caminos.claros || []).some((m2) => distX(tx * T, m2.x + m2.bx / 2, PW) < 24 && ty * T - m2.y > -62 && ty * T - m2.y < 30); // por donde va a pasar la muralla no crece nada
+    // (optimización, 25-12-2026) los trozos ya pintados. Como mucho TOPE_T, y se va el que hace más que no se usa (antes, el más viejo: con muchos a
+    // la vista se iba uno que se estaba viendo y había que volver a pintarlo en cada imagen).
+    const cache = new Map(); let TOPE_T = 60, USO = 0;
+    const usa = (t) => { t.uso = ++USO; return t; }, guarda = (k, t) => { usa(t); cache.set(k, t); while (cache.size > TOPE_T) { let mk = null, mu = Infinity; for (const [kk, tt] of cache) if (tt.uso < mu) { mu = tt.uso; mk = kk; } cache.delete(mk); } return t; };
     const tono = (b, n, v) => { const [D, N] = BIO[b]; return mezclaA(hex(D[v % D.length]), hex(N[v % N.length]), n); };
     // el color de una baldosa de tierra, fundido con los biomas de alrededor (2 baldosas): las lindes son degradados, no cortes
     const VEC = [[1, 0, 1.3], [-1, 0, 1.3], [0, 1, 1.3], [0, -1, 1.3], [1, 1, 0.8], [-1, 1, 0.8], [1, -1, 0.8], [-1, -1, 0.8], [2, 0, 0.5], [-2, 0, 0.5], [0, 2, 0.5], [0, -2, 0.5]];
@@ -2145,10 +2158,21 @@
     }
     // Un trozo se pinta por partes (cada «yield» es un punto donde se puede parar): al moverse por el mapa, unos milisegundos
     // en cada imagen en vez de 50 de golpe. trozo() = entero, ya (vídeos); poco() = lo que quepa hasta la hora «hasta».
-    const A_MEDIAS = new Map(), claveT = (cx, cy, vivo) => cx + "," + cy + (vivo ? "v" : "");
-    function trozo(cx, cy, vivo) { cx = envolver(cx, Math.ceil(PW / CH)); const k = claveT(cx, cy, vivo); if (cache.has(k)) return cache.get(k); const it = A_MEDIAS.get(k) || pintaTrozo(cx, cy, vivo, k); let q; do q = it.next(); while (!q.done); A_MEDIAS.delete(k); return q.value; }
-    function poco(cx, cy, vivo, hasta) { cx = envolver(cx, Math.ceil(PW / CH)); const k = claveT(cx, cy, vivo); if (cache.has(k)) return cache.get(k); let it = A_MEDIAS.get(k); if (!it) { A_MEDIAS.set(k, it = pintaTrozo(cx, cy, vivo, k)); if (A_MEDIAS.size > 12) A_MEDIAS.delete(A_MEDIAS.keys().next().value); }
-      let q; do q = it.next(); while (!q.done && performance.now() < hasta); if (!q.done) return null; A_MEDIAS.delete(k); return q.value; }
+    // (optimización, 25-12-2026) Cada trozo se pinta UNA vez, sin lo alto (árboles, setas…: «vivo», el de cerca, donde se dibujan aparte y se
+    // mueven). El otro, con todo puesto, sale de copiar ese y plantarle los árboles encima (deriva): un par de milisegundos. Antes eran dos pinturas
+    // enteras (cientos de ms cada una) y, al cruzar el zoom en que se cambia de uno a otro, se repintaba la pantalla entera y se veían los cortes.
+    const A_MEDIAS = new Map(), NCX = Math.ceil(PW / CH), NCY = Math.ceil(PH / CH), claveT = (cx, cy, vivo) => cx + "," + cy + (vivo ? "v" : "");
+    function deriva(cx, cy, M) { const cv = document.createElement("canvas"); cv.width = CH; cv.height = CH; const g = cv.getContext("2d"); g.drawImage(M.cv, 0, 0); g.translate(-M.X0, -M.Y0); for (const [k2, x, y] of M.altos) objetoSolo(g, k2, x, y);
+      return guarda(claveT(cx, cy, false), { cv, luces: M.luces, X0: M.X0, Y0: M.Y0, objs: M.objs, vivo: false }); }
+    function trozo(cx, cy, vivo) { cx = envolver(cx, NCX); const t = cache.get(claveT(cx, cy, vivo)); if (t) return usa(t);
+      const km = claveT(cx, cy, true); let M = cache.get(km); if (!M) { const it = A_MEDIAS.get(km) || pintaTrozo(cx, cy, km); let q; do q = it.next(); while (!q.done); A_MEDIAS.delete(km); M = q.value; }
+      return vivo ? usa(M) : deriva(cx, cy, M); }
+    function poco(cx, cy, vivo, hasta) { cx = envolver(cx, NCX); const t = cache.get(claveT(cx, cy, vivo)); if (t) return usa(t);
+      const km = claveT(cx, cy, true); let M = cache.get(km);
+      if (!M) { let it = A_MEDIAS.get(km); if (!it) { A_MEDIAS.set(km, it = pintaTrozo(cx, cy, km)); if (A_MEDIAS.size > 12) A_MEDIAS.delete(A_MEDIAS.keys().next().value); }
+        let q; do q = it.next(); while (!q.done && performance.now() < hasta); if (!q.done) return null; A_MEDIAS.delete(km); M = q.value; }
+      return vivo ? usa(M) : deriva(cx, cy, M); }
+    const mira = (cx, cy, vivo) => { const t = cache.get(claveT(envolver(cx, NCX), cy, vivo)); return t ? usa(t) : null; }; // el que ya esté pintado; no pinta nada
     // (23-12, suelo fino) El color de una baldosa, sacado a función: la base del terreno ya no se pinta a cuadros, sino píxel a píxel
     // mezclando cada baldosa con sus vecinas (baseFina), y para eso hay que poder preguntar también por las de al lado.
     function colorBaldosa(tx, ty) {
@@ -2219,7 +2243,7 @@
       g.putImageData(img, 0, 0);
       return { col: (tx, ty) => { const k = ((ty - ty0 + MG) * n2 + (tx - tx0 + MG)) * 3; return [C[k], C[k + 1], C[k + 2]]; } };
     }
-    function* pintaTrozo(cx, cy, vivo, k) {
+    function* pintaTrozo(cx, cy, k) { // k: con qué clave se guarda (sin clave no se guarda: solo deja su copia en el mapa de lejos)
       // 🎄 pinta algo y lo nieva: luces = true/false (tejado, con o sin luces en el alero) o null (suelo de un solar)
       const conNieve = (ax, ay, aw, ah, x, conLuces, dibuja) => { if (!NAVIDAD) return dibuja(); const a = Math.max(0, Math.round(ax) - X0), b = Math.max(0, Math.round(ay) - Y0), w = Math.min(CH, Math.round(ax) - X0 + aw) - a, h = Math.min(CH, Math.round(ay) - Y0 + ah) - b; if (w < 3 || h < 12) return dibuja();
         const antes = g.getImageData(a, b, w, h); dibuja(); if (conLuces === null || conLuces > 0 && conLuces < 1) { const it = nevarSuelo(g, m, seed, X0, Y0, null, [antes, a, b, w, h, conLuces]); while (!it.next().done); return; }
@@ -2266,24 +2290,25 @@
       }
       objs.sort((a, b) => a[2] - b[2]); yield;
       const lucesObj = [];
-      pintaCaminos(g, caminos, X0, Y0, m, seed, suave, lucesObj);
-      if (caminos.urb) pintaUrbano2(g, caminos.urb, X0, Y0, m, seed, suave, lucesObj); // plano 2: plaza, parques y talleres, encima de las calles
+      yield* pintaCaminos(g, caminos, X0, Y0, m, seed, suave, lucesObj); yield;
+      if (caminos.urb) { pintaUrbano2(g, caminos.urb, X0, Y0, m, seed, suave, lucesObj); yield; } // plano 2: plaza, parques y talleres, encima de las calles
       if (NAVIDAD) yield* nevarSuelo(g, m, seed, X0, Y0, (tx, ty) => caminos.tiles && caminos.tiles[ty * MW + tx]); // 🎄 la nieve cuajada, encima de campos y calles
-      const dentro = []; let van = 0; yield;
+      const dentro = [], altos = []; let van = 0; yield;
       for (const [k2, x, y] of objs) {
         if (++van % 24 === 0) yield;
         const ins = x >= X0 && x < X0 + CH && y - 7 >= Y0 && y - 7 < Y0 + CH;
-        if (vivo && !FLORA_BAJA.has(k2)) { objeto(g, k2, x, y, ins ? lucesObj : [], true); if (ins) dentro.push([k2, x, y]); } else if (!pintorApi.tapa?.(envolver(x, PW), y)) objeto(g, k2, x, y, lucesObj); // ni en el corral ni en el cementerio
+        if (pintorApi.tapa?.(envolver(x, PW), y)) { if (ins && !FLORA_BAJA.has(k2)) dentro.push([k2, x, y]); continue; } // ni en el corral ni en el cementerio
+        if (!FLORA_BAJA.has(k2)) { objeto(g, k2, x, y, ins ? lucesObj : [], true); altos.push([k2, x, y]); if (ins) dentro.push([k2, x, y]); } else objeto(g, k2, x, y, lucesObj); // de lo alto, solo la sombra: el dibujo va aparte (vivo) o encima (deriva)
       }
       yield;
       // edificios de los lugares que tocan este trozo (con su copia al otro lado del borde)
       for (const L of LUGARES_T) for (const off of [-PW, 0, PW]) {
         const x = L.tx * T + off, y = L.ty * T;
         if (x + 120 < X0 || x - 120 > X0 + CH || y + 80 < Y0 || y - (L.id === "palacio" ? 230 : 90) > Y0 + CH) continue;
-        conNieve(x - 130, y - (L.id === "palacio" ? 235 : 95), 260, L.id === "palacio" ? 262 : 120, x, true, () => edificios(g, lucesObj, L, x, y));
+        conNieve(x - 130, y - (L.id === "palacio" ? 235 : 95), 260, L.id === "palacio" ? 262 : 120, x, true, () => edificios(g, lucesObj, L, x, y)); yield;
       }
-      for (const o of OBRAS_Y) if (o.auto && o.fila) for (const off of [-PW, 0, PW]) { const x = o.x + off; if (x + 24 < X0 || x - 24 > X0 + CH || o.y + 10 < Y0 || o.y - 36 > Y0 + CH) continue; conNieve(x - 32, o.y - 40, 64, 56, x, null, () => edificios(g, lucesObj, { id: o.tipo, o, solar: true }, x, o.y)); } yield;
-      { const antes = NAVIDAD ? g.getImageData(0, 0, CH, CH) : null; pintaDetalles(g, caminos, X0, Y0, m, seed, suave, lucesObj, 3, OBRAS_Y); if (antes) { yield; const it = nevarSuelo(g, m, seed, X0, Y0, null, [antes, 0, 0, CH, CH, 0.86]); while (!it.next().done); yield; } } // // (24-12) patios comunes: prado compartido encima del suelo de algunos solares
+      for (const o of OBRAS_Y) if (o.auto && o.fila) for (const off of [-PW, 0, PW]) { const x = o.x + off; if (x + 24 < X0 || x - 24 > X0 + CH || o.y + 10 < Y0 || o.y - 36 > Y0 + CH) continue; conNieve(x - 32, o.y - 40, 64, 56, x, null, () => edificios(g, lucesObj, { id: o.tipo, o, solar: true }, x, o.y)); if (++van % 4 === 0) yield; } yield;
+      { const antes = NAVIDAD ? g.getImageData(0, 0, CH, CH) : null; yield* pintaDetalles(g, caminos, X0, Y0, m, seed, suave, lucesObj, 3, OBRAS_Y); if (antes) { yield; yield* nevarSuelo(g, m, seed, X0, Y0, null, [antes, 0, 0, CH, CH, 0.86]); yield; } } // // (24-12) patios comunes: prado compartido encima del suelo de algunos solares
       for (const o of OBRAS_Y) for (const off of [-PW, 0, PW]) {
         if (o.viva) continue; // se está levantando: la pinta obraViva, según lo que lleva
         const x = o.x + off, y = o.y;
@@ -2297,21 +2322,21 @@
       }
       pintaArboledas(g, OBRAS_Y, X0, Y0); // (24-12) arboledas encima de las casas del barrio: rompen las filas de lejos
       for (const l of lucesObj) if (l.x >= X0 && l.x < X0 + CH && l.y >= Y0 && l.y < Y0 + CH) luces.push(l);
-      const t = { cv, luces, X0, Y0, objs: dentro };
-      cache.set(k, t); orden.push(k);
-      if (orden.length > 60) cache.delete(orden.shift()); // como mucho ~60 trozos en memoria
+      const t = { cv, luces, X0, Y0, objs: dentro, altos, vivo: true };
+      aLejos(cx, cy, t); if (k) guarda(k, t);
       return t;
     }
     // minimapa: una baldosa = un píxel
+    const marcasMini = () => { for (const L of LUGARES_T) { miniG.fillStyle = L.id === "palacio" ? "#ffd23f" : "#ffffff"; miniG.fillRect(L.tx - 3, L.ty - 3, 6, 6); } };
     function minimapa() {
-      const cv = document.createElement("canvas"); cv.width = MW; cv.height = MH;
-      const g = cv.getContext("2d"), img = g.createImageData(MW, MH);
+      if (miniCv) return miniCv;
+      const cv = miniCv = document.createElement("canvas"); cv.width = MW; cv.height = MH;
+      const g = miniG = cv.getContext("2d"), img = g.createImageData(MW, MH);
       for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
         const n = nocturnidad(tx), c = ty >= MH1 ? brumaEn(tx, ty, n) : tono(bioEn(m, tx, ty), n, 0), i = (ty * MW + tx) * 4;
         img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
       }
-      g.putImageData(img, 0, 0);
-      for (const L of LUGARES_T) { g.fillStyle = L.id === "palacio" ? "#ffd23f" : "#ffffff"; g.fillRect(L.tx - 3, L.ty - 3, 6, 6); }
+      g.putImageData(img, 0, 0); marcasMini();
       return cv;
     }
     const listas = new Map();
@@ -2328,31 +2353,64 @@
       listas.set(k, out); if (listas.size > 400) listas.delete(listas.keys().next().value);
       return out;
     }
-    const tiene = (cx, cy, vivo) => cache.has(envolver(cx, Math.ceil(PW / CH)) + "," + cy + (vivo ? "v" : ""));
-    // De lejos: el planeta entero a 2 px por baldosa, con los objetos como puntitos. Se pinta una vez.
-    let lejos = null;
-    function deLejos() {
-      if (lejos) return lejos;
-      const K = 2, cv = document.createElement("canvas"); cv.width = MW * K; cv.height = MH * K;
-      const g = cv.getContext("2d"), img = g.createImageData(cv.width, cv.height), d = img.data;
-      const ponPx = (x, y, c) => { const i = (y * cv.width + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
-      const colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", arbolS: "#d04fa0", burbuja: "#b8ff3a", espira: "#f4a084", setaA: "#3fd0ff", espinoM: "#2a1c2c", costillas: "#e2d8ba", cristalR: "#d8344c", puaN: "#3a2a40", rocaV: "#2c2632", conoV: "#ff6a1a", troncoQ: "#2a2226", pico: "#8a5030", picoG: "#ffffff", picoN: "#262a52", picoNG: "#b8c8f0", pino: "#e8f6ff", floresO: "#ff8a7a", floresA: "#ffe14a", lavanda: "#a070e0", campanillas: "#8fe0ff", helecho: "#3f9a3f", helechoN: "#1f6aa8", helechoS: "#b8408e", matojo: "#b8904a", cactusB: "#4fa046", tocon: "#6a4a38", bulbo: "#ff7ad8", rocaHielo: "#9ab8d8", coral: "#ff8a6a", esporas: "#3aa0e8" };
-      for (let tx = 0; tx < MW; tx++) { const n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2), ya = {}; for (let ty = 0; ty < MH; ty++) {
+    const tiene = (cx, cy, vivo) => cache.has(claveT(envolver(cx, NCX), cy, vivo));
+    // ── DE LEJOS ── (optimización, 25-12-2026) El planeta entero a 3 px por baldosa, hecho CON LOS MISMOS TROZOS que se ven de cerca, reducidos: al
+    // alejarse se ve la ciudad de hoy (muralla, barrios, cuartel, palacio, caminos…) con su textura, no el mapa del primer día. Cada trozo que se
+    // pinta deja aquí su copia pequeña (aLejos) y los que nadie ha visitado se van pintando a ratos, del más cercano al más lejano (fondo). Mientras
+    // a un trozo no le llega la suya se ve la BASE: el mapa de siempre (colores del terreno y los objetos como puntitos), que se hace por franjas
+    // de 8 baldosas, primero las que se miran (antes, entero de una vez al arrancar: un parón de casi un segundo).
+    const LE = 3 / T, LC = CH * LE, ALTO_L = Math.min(PH, MH1 * T), HECHO = new Uint8Array(NCX * NCY), BK = 8, NB = MW / BK, BASE = new Uint8Array(NB), colObj = { arbolN: "#1d6fa8", arbolG: "#155a8e", seta: "#b04dff", setaG: "#9b3df0", cristal: "#7af0ff", cristalG: "#a8fbff", cactus: "#3f8f3a", palmera: "#3f9f3a", piedra: "#c98c5a", hueso: "#f2ead2", arbolC: "#8a4a9a", junco: "#6a4f9a", arbolS: "#d04fa0", burbuja: "#b8ff3a", espira: "#f4a084", setaA: "#3fd0ff", espinoM: "#2a1c2c", costillas: "#e2d8ba", cristalR: "#d8344c", puaN: "#3a2a40", rocaV: "#2c2632", conoV: "#ff6a1a", troncoQ: "#2a2226", pico: "#8a5030", picoG: "#ffffff", picoN: "#262a52", picoNG: "#b8c8f0", pino: "#e8f6ff", floresO: "#ff8a7a", floresA: "#ffe14a", lavanda: "#a070e0", campanillas: "#8fe0ff", helecho: "#3f9a3f", helechoN: "#1f6aa8", helechoS: "#b8408e", matojo: "#b8904a", cactusB: "#4fa046", tocon: "#6a4a38", bulbo: "#ff7ad8", rocaHielo: "#9ab8d8", coral: "#ff8a6a", esporas: "#3aa0e8" };
+    let nHecho = 0, nBase = 0, lejos = null, lejosG = null, medio = null, medioG = null, cuarto = null, cuartoG = null, miniCv = null, miniG = null, baseCv = null, baseG = null, puntosB = null, itL = null;
+    const lienzoDe = (w, h) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; return cv; };
+    const lienzoL = () => { if (!lejos) { lejos = lienzoDe(Math.round(PW * LE), Math.round(PH * LE)); lejosG = lejos.getContext("2d"); } return lejos; };
+    // una franja de la base (8 baldosas de ancho, de polo a polo), a 2 px por baldosa, puesta DEBAJO de lo que ya haya en el mapa de lejos
+    function franjaBase(b) {
+      if (BASE[b]) return; BASE[b] = 1; nBase++; lienzoL(); const K = 2, w = BK * K;
+      if (!baseCv) { baseCv = lienzoDe(w, MH * K); baseG = baseCv.getContext("2d"); for (const k in colObj) colObj[k] = hex(colObj[k]);
+        puntosB = Array.from({ length: NB }, () => []); // los caminos anchos, punto a punto, apuntados en la franja donde caen
+        for (const c of caminos.lista) { if (c.w < 7) continue; for (let i = 0; i < c.pts.length; i += 3) { const [x, y] = c.pts[i], tx = Math.floor(envolver(x, PW) / T), n = nocturnidad(tx); puntosB[Math.min(NB - 1, Math.floor(tx / BK))].push([Math.floor(envolver(x, PW) / T * K), Math.floor(y / T * K), css(mezclaA([196, 146, 92], [120, 108, 160], n))]); } } }
+      const img = baseG.createImageData(w, MH * K), d = img.data, BLANCO = [255, 255, 255], x00 = b * BK * K;
+      const ponPx = (x, y, c) => { const i = (y * w + x - x00) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
+      for (let tx = b * BK; tx < (b + 1) * BK; tx++) { const n = nocturnidad(tx), crep = Math.max(0, 1 - Math.abs(n - 0.5) * 2.2), ya = {}, nie = NAVIDAD ? nieveCol(n) : null; for (let ty = 0; ty < MH; ty++) {
         if (ty >= MH1) { const c = brumaEn(tx, ty, n); for (let q = 0; q < 4; q++) ponPx(tx * K + (q & 1), ty * K + (q >> 1), c); continue; } // lo nuevo, bajo la bruma
-        const b = bioEn(m, tx, ty), tonosB = ya[b] || (ya[b] = [0, 1, 2, 3].map((v) => { const c = tono(b, n, v); return crep > 0 ? mezclaA(c, hex(b === "agua" || b === "hondo" ? "#3b3f8f" : "#6b3f7a"), crep * 0.55) : c; }));
-        for (let q = 0; q < 4; q++) {
-          let c = tonosB[(hash3(tx * 2 + (q & 1), ty * 2 + (q >> 1), 1, seed) * 4) | 0]; if (NAVIDAD && b !== "agua" && b !== "hondo" && b !== "lava") c = mezclaA(c, nieveCol(n), (b === "volcan" || b === "ceniza" ? 0.4 : 0.8) * Math.max(0.55, Math.min(1, 0.6 + (fbm(tx, ty, seed + 77, 7, 3) - 0.3) * 2.2)));
-          ponPx(tx * K + (q & 1), ty * K + (q >> 1), c);
-        }
+        const bi = bioEn(m, tx, ty), tonosB = ya[bi] || (ya[bi] = [0, 1, 2, 3].map((v) => { const c = tono(bi, n, v); return crep > 0 ? mezclaA(c, hex(bi === "agua" || bi === "hondo" ? "#3b3f8f" : "#6b3f7a"), crep * 0.55) : c; }));
+        const kn = nie && bi !== "agua" && bi !== "hondo" && bi !== "lava" ? (bi === "volcan" || bi === "ceniza" ? 0.4 : 0.8) * Math.max(0.55, Math.min(1, 0.6 + (fbm(tx, ty, seed + 77, 7, 3) - 0.3) * 2.2)) : 0; // 🎄 la nieve (una cuenta por baldosa, no cuatro)
+        for (let q = 0; q < 4; q++) { let c = tonosB[(hash3(tx * 2 + (q & 1), ty * 2 + (q >> 1), 1, seed) * 4) | 0]; if (kn) c = mezclaA(c, nie, kn); ponPx(tx * K + (q & 1), ty * K + (q >> 1), c); }
         const h = hash3(tx, ty, 50, seed);
-        if (h <= 0.5) { const o = objetoEn(m, tx, ty, h, seed); if (o) ponPx(tx * K, ty * K, hex(colObj[o] || "#ffffff")); }
+        if (h <= 0.5) { const o = objetoEn(m, tx, ty, h, seed); if (o) ponPx(tx * K, ty * K, colObj[o] || BLANCO); }
       } }
-      g.putImageData(img, 0, 0);
-      for (const c of caminos.lista) { if (c.w < 7) continue; for (let i = 0; i < c.pts.length; i += 3) { const [x, y] = c.pts[i], n = nocturnidad(Math.floor(envolver(x, PW) / T)); g.fillStyle = css(mezclaA([196, 146, 92], [120, 108, 160], n)); g.fillRect(Math.floor(envolver(x, PW) / T * K), Math.floor(y / T * K), 2, 2); } }
-      for (const L of LUGARES_T) { g.fillStyle = L.id === "palacio" ? "#ffd23f" : "#f2ead2"; g.fillRect(L.tx * K - 6, L.ty * K - 4, 12, 8); }
-      lejos = cv; return cv;
+      baseG.putImageData(img, 0, 0);
+      for (const [x, y, c] of puntosB[b]) { baseG.fillStyle = c; baseG.fillRect(x - x00, y, 2, 2); }
+      for (const L of LUGARES_T) { baseG.fillStyle = L.id === "palacio" ? "#ffd23f" : "#f2ead2"; baseG.fillRect(L.tx * K - 6 - x00, L.ty * K - 4, 12, 8); }
+      lejosG.save(); lejosG.globalCompositeOperation = "destination-over"; lejosG.imageSmoothingEnabled = false; lejosG.drawImage(baseCv, 0, 0, w, MH * K, b * BK * T * LE, 0, BK * T * LE, PH * LE); lejosG.restore();
     }
-    const pintorApi = { trozo, poco, tiene, deLejos, minimapa, objsDe }; return pintorApi;
+    // el mapa de lejos, con la base ya puesta al menos en lo que se va a mirar (de x0 a x1, en píxeles del mundo)
+    function deLejos(x0, x1) { lienzoL(); if (nBase < NB && x0 != null) { const b0 = Math.floor(x0 / (BK * T)), b1 = Math.min(Math.floor(x1 / (BK * T)), b0 + NB - 1); for (let b = b0; b <= b1; b++) franjaBase(envolver(b, NB)); } return lejos; }
+    // la copia pequeña de un trozo recién pintado: a la mitad (media exacta de 2×2), se le plantan los árboles y de ahí al mapa de lejos y al minimapa
+    function aLejos(cx, cy, M) {
+      const i = cy * NCX + cx; if (HECHO[i]) return; HECHO[i] = 1; nHecho++; const hY = Math.min(CH, ALTO_L - cy * CH); if (hY <= 0) return; lienzoL();
+      if (!medio) { medio = lienzoDe(CH / 2, CH / 2); medioG = medio.getContext("2d"); cuarto = lienzoDe(CH / 4, CH / 4); cuartoG = cuarto.getContext("2d"); }
+      medioG.setTransform(1, 0, 0, 1, 0, 0); medioG.imageSmoothingEnabled = true; medioG.globalCompositeOperation = "copy"; medioG.drawImage(M.cv, 0, 0, CH / 2, CH / 2); medioG.globalCompositeOperation = "source-over";
+      medioG.setTransform(0.5, 0, 0, 0.5, -M.X0 / 2, -M.Y0 / 2); for (const [k2, x, y] of M.altos) objetoSolo(medioG, k2, x, y); medioG.setTransform(1, 0, 0, 1, 0, 0);
+      lejosG.imageSmoothingEnabled = true; lejosG.clearRect(cx * LC, cy * LC, LC, hY * LE); lejosG.drawImage(medio, 0, 0, CH / 2, hY / 2, cx * LC, cy * LC, LC, hY * LE);
+      if (miniG) { const mT = CH / T; cuartoG.imageSmoothingEnabled = true; cuartoG.globalCompositeOperation = "copy"; cuartoG.drawImage(medio, 0, 0, CH / 4, CH / 4); miniG.imageSmoothingEnabled = true; miniG.drawImage(cuarto, 0, 0, CH / 4, hY / 4, cx * mT, cy * mT, mT, hY / T); marcasMini(); }
+    }
+    const lejosYa = (cx, cy) => { cx = envolver(cx, NCX); if (HECHO[cy * NCX + cx]) return; const it = pintaTrozo(cx, cy, null); while (!it.next().done); }; // (vídeos) ese trozo del mapa de lejos, ya
+    // A ratos (lo que quepa hasta la hora «hasta»): la base que falte y luego los trozos que nadie ha visitado, del más cercano a (x, y) al más
+    // lejano. Devuelve true cuando el mapa de lejos está entero.
+    let FU_YA = false; // el dibujo del gran cuartel (lo más caro de una sola vez: ~180 ms) se prepara en un rato libre, no al pasar por delante
+    function fondo(hasta, x = 0, y = 0, r = 0) { if (!FU_YA) { FU_YA = true; for (const o of OBRAS_Y) if (FUERTE.es(o.tipo) && !o.viva) { FUERTE.lienzo(FUERTE.de(o.tipo), NAVIDAD); return false; } } // r: los trozos a menos de r de (x, y) se guardan además para verlos (así, al moverse o alejarse un poco, ya están)
+      if (nBase < NB) { const b0 = Math.floor(envolver(x, PW) / (BK * T)); for (let i = 0; i < NB * 2 && nBase < NB; i++) { const b = envolver(b0 + (i & 1 ? (i + 1) >> 1 : -(i >> 1)), NB); if (BASE[b]) continue; if (performance.now() >= hasta) return false; franjaBase(b); } }
+      while (nHecho < HECHO.length) { if (performance.now() >= hasta) return false;
+        if (!itL) { let mi = -1, md = Infinity; for (let i = 0; i < HECHO.length; i++) if (!HECHO[i]) { const d = Math.hypot(distX((i % NCX) * CH + CH / 2, x, PW), (((i / NCX) | 0) * CH + CH / 2 - y) * 1.4); if (d < md) { md = d; mi = i; } } if (mi < 0) break; const cx = mi % NCX, cy = (mi / NCX) | 0, km = claveT(cx, cy, true);
+          itL = pintaTrozo(cx, cy, cache.size < TOPE_T - 8 && !A_MEDIAS.has(km) && Math.hypot(distX(cx * CH + CH / 2, x, PW), cy * CH + CH / 2 - y) < r ? km : null); }
+        let q; do q = itL.next(); while (!q.done && performance.now() < hasta); if (q.done) itL = null; }
+      // con el mapa de lejos ya entero: los trozos de alrededor de lo que se mira que no estén pintados, del más cercano al más lejano (al acercar o moverse, ya están)
+      if (r > 0) for (let n = 0; n < 4 && cache.size < TOPE_T - 8 && performance.now() < hasta; n++) { let mx = -1, my = 0, md = r;
+        for (let cy = Math.max(0, Math.floor((y - r) / CH)); cy <= Math.min(NCY - 1, Math.floor((y + r) / CH)); cy++) for (let cx = Math.floor((x - r) / CH); cx <= Math.floor((x + r) / CH); cx++) { if (cache.has(claveT(envolver(cx, NCX), cy, true))) continue; const d = Math.hypot(cx * CH + CH / 2 - x, cy * CH + CH / 2 - y); if (d < md) { md = d; mx = cx; my = cy; } }
+        if (mx === -1 || !poco(mx, my, true, hasta)) break; }
+      return nHecho >= HECHO.length; }
+    const pintorApi = { trozo, poco, tiene, mira, deLejos, fondo, lejosYa, hecho: (cx, cy) => HECHO[cy * NCX + envolver(cx, NCX)] === 1, tope: (n) => { TOPE_T = n; }, minimapa, objsDe }; return pintorApi;
   }
 
   // ── personitas (sprites de 8×12 con paleta) ──
@@ -2422,11 +2480,17 @@
   // quién cae en el ataque k (igual aquí que en turno/herramientas/planeta.mjs): nunca el nigromante ni quien ha llegado hoy
   function PlanetaCaidos(habitantes, dia, k, semilla, inv, gana) {
     const az = (i) => { let h = (k * 374761393 + i * 668265263 + semilla * 69069) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h = Math.imul(h ^ (h >>> 16), 1911520717); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
-    const pool = habitantes.filter((h) => h && h.nombre && !h.rechazado && h.oficio !== "nigromante" && (h.dia || 0) < dia), out = []; if (!pool.length || (!inv && az(1) >= 0.34)) return out;
+    const out = []; if (!inv && az(1) >= 0.34) return out; // (optimización) primero la suerte del día y, solo si toca, la lista: esto se pregunta en cada paso y con 10.000 vecinos filtrar la lista era lo caro
+    const pool = habitantes.filter((h) => h && h.nombre && !h.rechazado && h.oficio !== "nigromante" && (h.dia || 0) < dia); if (!pool.length) return out;
     for (let i = 0; i < (inv ? (gana ? 1 : 3) : 1) && pool.length; i++) out.push({ nombre: pool.splice(Math.floor(az(10 + i) * pool.length), 1)[0].nombre, tipo: Math.floor(az(20 + i) * 4) });
     return out;
   }
   const E = 0.6; // tamaño de personitas y animales respecto al mundo
+  // (optimización, 25-12-2026) DE CERCA / DE LEJOS. Por debajo de este tamaño (zp = zoom × E) las personas son figuritas de dos colores y no se
+  // pintan animales, adornos, tránsito… Antes era un 0.9 repetido por 40 sitios, y lo de Navidad y las obras llevaban cada uno el suyo (los abetos
+  // se quedaban solos cuando ya se había ido todo). Ahora es UN umbral, un poco más abajo (lo de cerca dura más al alejarse), y quien pinta la
+  // página funde ese cambio (motor.nivel avisa de cuándo se cruza).
+  const ZP_CERCA = 0.78;
   const BASE = { o: "#1b1b1b", z: "#2a2a2a", m: "#a0523d", d: "#2a2a35", y: "#ffd23f", k: "#4a4560", K: "#2e2a40", r: "#c42a3f", e: "#ff4a5a" };
   const PIELES = ["#f0d2b8", "#e0b48c", "#c49a74", "#a8744f", "#7d5638", "#9fd8c0", "#c8b8ff", "#8fb8ff"]; // también pieles de otros mundos
   const PELOS = ["#1a1410", "#3b2a1e", "#9c6b4a", "#e8c070", "#ffffff", "#c94f7c", "#3fc1ff", "#7a5cff", "#5fbf4f"];
@@ -4229,7 +4293,8 @@
     pan: ["¿Otra vez ustedes dos?", "Para {a}, la esquinita", "Hoy no hay sobras. Bueno, una", "{b}, no me mires el mostrador"],
   };
   function crear({ estado = {}, semilla = 20261220, hora = null, paseo = undefined } = {}) {
-    const fijar = () => { ALIEN_FASE = faseAlien(estado, hora); { const h = new Date(); ALIEN_OBRA = Math.floor((h.getHours() + h.getMinutes() / 60) / 2) / 12; } NAVIDAD = esNavidad(estado); TESORO = (estado.obras || []).some((o) => o && o.tipo === "g_camara") ? 0 : Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); { const nV = estado.epoca_de ?? (estado.habitantes || []).filter((h) => h && h.nombre).length; NIVEL_PUEBLO = nivelPueblo(nV); PISOS = pisosPalacio(nV); } }; fijar(); // de cada planeta: puede haber varios a la vez (el vídeo de las eras)
+    let FIJ_H = null, FIJ_L = -1, FIJ_N = 0, NC_K = null, NC_V = 0;
+    const fijar = () => { ALIEN_FASE = faseAlien(estado, hora); { const h = new Date(); ALIEN_OBRA = Math.floor((h.getHours() + h.getMinutes() / 60) / 2) / 12; } NAVIDAD = esNavidad(estado); TESORO = (estado.obras || []).some((o) => o && o.tipo === "g_camara") ? 0 : Math.max(0, (estado.tesoro?.monedas || 0) - (estado.tesoro?.gastado || 0)); { const HB = estado.habitantes || []; if (HB !== FIJ_H || HB.length !== FIJ_L) { FIJ_H = HB; FIJ_L = HB.length; FIJ_N = HB.filter((h) => h && h.nombre).length; } /* (optimización) fijar() se llama en cada imagen: contar 10.000 vecinos cada vez era un 8 % del fotograma */ const nV = estado.epoca_de ?? FIJ_N; NIVEL_PUEBLO = nivelPueblo(nV); PISOS = pisosPalacio(nV); } }; fijar(); // de cada planeta: puede haber varios a la vez (el vídeo de las eras)
     // ── la vida lenta: el planeta sigue la hora de verdad (hora fija en los vídeos, para que salgan siempre igual) ──
     // Duermen de 0 a 7, desayunan, trabajan, comen juntos a las 14, vuelven al trabajo y a las 21 hay fiesta en la plaza.
     // Lo votado se construye poco a poco durante las 20 h siguientes al turno, la leña se amontona durante el día y las
@@ -4661,7 +4726,6 @@
     const CAMINOS = { lista: [], faroles: [], tiles: new Uint8Array(MW * MH), paso: new Uint8Array(MW * MH) }; // se llena más abajo, cuando ya se sabe por dónde no se pasa
     CAMINOS.claros = ANILLO.slice(HECHOS, MURALLA2 ? ANILLO.length : HECHOS + HOY_T); // (🏰 pulido: con la muralla grande, por toda la traza que falta: ahí no crece nada)
     const pint = typeof document !== "undefined" ? pintor(mapa, semilla, OBRAS_E.length ? [...obras, ...OBRAS_E] : obras, CAMINOS) : null;
-    if (pint) setTimeout(() => pint.deLejos(), 300); // el mapa de lejos, ya listo antes de alejarse
     const SOLIDOS = [...LUGARES_T.map((L) => [LUGARES[L.id].x, LUGARES[L.id].y, L.id]), ...obras.filter((o) => o.tipo !== "muro").map((o) => [o.x, o.y, o.tipo]), ...OBRAS_E.map((o) => [o.x, o.y, o.tipo])]
       .flatMap(([cx, cy, id]) => solidosDe(id).map(([a, b, c, d]) => ({ t: id, cx, x0: a - 4, x1: c + 4, y0: cy + b, y1: cy + d + 2 })));
     for (const o of obras) if (o.auto && o.fila) { // 🏡 el solar: la tapia de atrás y lo que hay entre casa y casa (el arco también cierra el paso)
@@ -5022,7 +5086,7 @@
       function pinta(ctx, pant, W, H, z, t, zp, cosas) { const [x, y] = pant(O.x, O.y), hw = (F.HW + 40) * z; if (x < -hw || x > W + hw || y > H + 110 * z || y < -(O.D + 60) * z) return; const sm = ctx.imageSmoothingEnabled;
         if (z < 0.9) { const L = F.lienzo(O.n, NAVIDAD); ctx.imageSmoothingEnabled = true; ctx.drawImage(L, x - L.ox * z, y - L.oy * z, L.width * z, L.height * z); ctx.imageSmoothingEnabled = sm; }
         const nI = SOLDADOS.length + RECLUTAS.length + (JEFE ? 1 : 0), nMt = M.length + (CAPI ? 1 : 0) + nEs(), h = horaAhora(), noche = h >= 19 || h < 8;
-        if (z < 1.5) { if (z >= 0.16) for (const [s, txt] of [[-1, `⚔️ ${nI}`], [1, `💀 ${nMt}`]]) cartel(ctx, x + s * 221 * z, y + 100 * z, txt, Math.max(z * 2.2, 2.4), null, s < 0 ? "#ffd23f" : "#6affb0"); if (z >= 0.3) cartel(ctx, x, y - 74 * z, "🏰 Gran Cuartel", Math.max(z * 2, 2.2), null); }
+        if (zp < ZP_CERCA) { if (z >= 0.16) for (const [s, txt] of [[-1, `⚔️ ${nI}`], [1, `💀 ${nMt}`]]) cartel(ctx, x + s * 221 * z, y + 100 * z, txt, Math.max(z * 2.2, 2.4), null, s < 0 ? "#ffd23f" : "#6affb0"); if (z >= 0.3) cartel(ctx, x, y - 74 * z, "🏰 Gran Cuartel", Math.max(z * 2, 2.2), null); }
         else { cartel(ctx, x, y - 76 * z, "🏰 Gran Cuartel", z, null); cartel(ctx, x - 221 * z, y + 24 * z, `⚔️ Ejército imperial · ${nI}`, z, null); cartel(ctx, x + 221 * z, y + 24 * z, `💀 Ejército de no-muertos · ${nMt}`, z, null, "#6affb0"); }
         if (z < 0.45) return; const q = (a, b, w2, h2, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * z), Math.round(y + b * z), Math.ceil(w2 * z), Math.ceil(h2 * z)); }, ve = (a, b, m) => { const X2 = x + a * z, Y2 = y + b * z; return X2 > -m * z && X2 < W + m * z && Y2 > -m * z && Y2 < H + m * z; };
         // estandartes en las torres y en el muro del fondo: rojo y oro con corona / violeta con calavera
@@ -5391,7 +5455,8 @@
       const pide = estado.aspecto || {}; // lo que el creador pide para alguien (careta…), por su @ sin arroba
       for (const h of estado.habitantes || []) { const P2 = h && (pide[String(h.usuario || h.nombre || "").replace(/^@/, "").toLowerCase()] || {}), A2 = h && { careta: h.careta || P2.careta, mujer: h.mujer || P2.mujer, equipo: P2.equipo }; if (!A2 || (!A2.careta && !A2.mujer && !A2.equipo)) continue; const q = gente.find((g) => g.apuntado && g.nombre === h.nombre); if (q) Object.assign(q, A2); }
       for (const p of gente) { const tr = p.apuntado && porNombre.get(p.nombre); if (!tr) continue; p.trabajo = tr; p.rol = TRABAJO[tr.oficio].n; if (!p.gorro) p.gorro = TRABAJO[tr.oficio].gorro; } }
-    for (const p of gente) if (p.apuntado && !p.oficio && (!p.trabajo || p.trabajo.oficio === "albanil")) { p.obrero = true; p.rol = (estado.habitantes || []).find((q) => q && q.nombre === p.nombre && q.oficio === "obrero")?.rol || "Constructor"; /* con su título si lo tiene: «Constructor Maestro» */ if (p.gorro && !p.trabajo) continue;
+    const ROL_OBRERO = new Map(); for (const q of estado.habitantes || []) if (q && q.oficio === "obrero" && !ROL_OBRERO.has(q.nombre)) ROL_OBRERO.set(q.nombre, q.rol); // (optimización) con 10.000 vecinos, buscar a cada uno en la lista entera eran 100 millones de comparaciones al arrancar
+    for (const p of gente) if (p.apuntado && !p.oficio && (!p.trabajo || p.trabajo.oficio === "albanil")) { p.obrero = true; p.rol = ROL_OBRERO.get(p.nombre) || "Constructor"; /* con su título si lo tiene: «Constructor Maestro» */ if (p.gorro && !p.trabajo) continue;
       // nadie sin trabajo. El casco, solo mientras está en su turno (norma del creador, 22-12-2026); fuera de él, su aspecto de siempre
       const suyo = p.sombrero2, enObra = () => (p.trabajo ? enTurno(p.trabajo.turno, horaAhora()) : franja() === "trabajo") && !faseAtaque();
       Object.defineProperty(p, "gorro", { get: () => (enObra() ? "minero" : undefined), configurable: true, enumerable: true }); Object.defineProperty(p, "sombrero2", { get: () => suyo && !enObra(), configurable: true, enumerable: true }); }
@@ -5424,6 +5489,7 @@
     const NIGRO = gente.find((p) => p.apuntado && p.oficio === "nigromante") || null;
     const VECINO = estado.vecino?.nombre ? gente.find((p) => p.apuntado && p.nombre === estado.vecino.nombre) || null : null; if (VECINO) { VECINO.vecino = true; const f = estado.vecino.frase; VECINO.frases = f ? [f, f, f, "¡Hoy soy el vecino del día!"] : ["¡Hoy soy el vecino del día!", "¿Habéis visto mi estrella?"]; VECINO.charla = 2; }
     for (const p of gente) if (p.apuntado && p.desde != null) { const dias = (Number(estado.dia) || 1) - Number(p.desde); if ((dias === 7 || dias === 30) && !gente.some((q) => q.cumple)) p.cumple = dias; }
+    const CUMPLE_P = gente.find((q) => q.cumple) || null; // (optimización) quién cumple hoy, mirado una vez (cada vecino lo preguntaba recorriendo a todos)
     for (const p of gente) { p.r = rng(hash3(p.x | 0, p.y | 0, 5, semilla) * 1e9); p.estado = "quieto"; p.espera = p.r() * 3; p.tarea = ""; p.dir = 1; p.fase = p.r() * 10; p.charla = 4 + p.r() * 20; p.dice = ""; p.hasta = 0; }
 
     // vida aunque haya poca gente: luciérnagas y espíritus de noche, naves y drones de día
@@ -6235,7 +6301,7 @@
         for (const [dy, f] of L) cosas.push([Y + dy * z, 10, { pinta: () => { if (pg >= 1 || G.T.sale) return f(ctx, X, Y, z, Boolean(V)); const corte = Y + 14 * z - (G.T.alto + 14) * z * Math.max(0.05, pg); // en obras: lo hecho, de abajo arriba; lo que falta, como en un plano
             ctx.save(); ctx.globalAlpha = 0.2; ctx.beginPath(); ctx.rect(0, 0, W, Math.max(0, corte)); ctx.clip(); f(ctx, X, Y, z, false); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.rect(0, corte, W, H + 400 * z); ctx.clip(); f(ctx, X, Y, z, false); ctx.restore();
             const [a, , b] = G.T.sol[0]; if (dy >= 0) for (const [x, w] of [[a, 2.4], [b, 2.4], [(a + b) / 2, 2.4]]) { ctx.fillStyle = "#1a1020"; ctx.fillRect(Math.round(X + (x - 1.2) * z), Math.round(corte - 8 * z), Math.ceil(w * z + 2), Math.max(0, Math.round(Y + 4 * z - corte + 8 * z))); ctx.fillStyle = "#a8743a"; ctx.fillRect(Math.round(X + (x - 0.8) * z), Math.round(corte - 8 * z), Math.ceil(1.6 * z), Math.max(0, Math.round(Y + 4 * z - corte + 8 * z))); } if (dy >= 0) { ctx.fillStyle = "#1a1020"; ctx.fillRect(Math.round(X + (a - 5) * z), Math.round(corte - z), Math.ceil((b - a + 10) * z), Math.ceil(4 * z)); ctx.fillStyle = "#c08a4a"; ctx.fillRect(Math.round(X + (a - 4) * z), Math.round(corte), Math.ceil((b - a + 8) * z), Math.ceil(2 * z)); } } }, X]);
-        if (zp >= 0.9) for (const p of G.pub) if (p.saco && p.gr.alli && !p._tap) { const [x, y] = pant(p.x, p.y); cosas.push([y + 0.2, 10, { pinta: () => sprG(ctx, pepitas(), x - (p.dir || 1) * 4 * z, y - 5 * z, z * 0.8) }, x]); }
+        if (zp >= ZP_CERCA) for (const p of G.pub) if (p.saco && p.gr.alli && !p._tap) { const [x, y] = pant(p.x, p.y); cosas.push([y + 0.2, 10, { pinta: () => sprG(ctx, pepitas(), x - (p.dir || 1) * 4 * z, y - 5 * z, z * 0.8) }, x]); }
         if (z >= 0.45 && pg >= 1 && !callado) cartel(ctx, X, Y - (V ? 40 : G.T.alto + 4) * z, V ? (G.o.tipo === "g_ballena" ? "🐋 Ha salido a dar una vuelta" : "🐉 Ha salido a volar") : G.T.n, z, null); if (G.T.sale && pg < 1 && z >= 0.45 && !callado) cartel(ctx, X, Y - (pg > 0 ? 40 + pg * G.T.alto : 26) * z, pg > 0 ? `${G.T.n} está saliendo` : `${G.T.n} sale a las ${new Date(inicioObra + 3 * 36e5).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`, z, pg > 0 ? pg : null); } }
     function vuelaG(ctx, pant, W, H, z) { for (const G of GRANDES) { const V = vueloG(G); if (!V) continue; const t = tG(G), [x, y] = pant(V.x, V.y); if (x < -200 * z || x > W + 200 * z || y < -120 * z || y > H + 260 * z) continue; const bal = G.o.tipo === "g_ballena", e = V.k || 1; ctx.save(); ctx.translate(Math.round(x), Math.round(y - (V.alt + 40 + Math.sin(t * 7.8) * (bal ? 0 : 4)) * z)); if (V.dir > 0) ctx.scale(-1, 1); if (bal) dibujaBallena(ctx, 0, 0, z * e, t, momentoG("g_ballena", t), z * 0.6 < 0.5 ? null : (i, c, a, b) => { const p = G.mon.find((q) => q.gr.i === i); if (p && p.enG) sprite(c, p, a, b, z * 0.72); }, sprG, (c, a, b, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(a), Math.round(b), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); }); else sprG(ctx, dragonVuela([0, 1, 2, 1][Math.floor(t * 5) % 4]), 0, 0, z * e); ctx.restore(); } } // el dragón en el aire: por encima de todo, con las naves
     const VOTA_G = { dragon_despierto: "despertar al dragón", dragon_oro: "robarle el oro", defensa_golem: "gólem de piedra", defensa_canon: "cañón de luz", feria_noria: "noria gigante", feria_montana: "montaña rusa" }; // cómo lo dicen los vecinos
@@ -6361,7 +6427,10 @@
     const dondeDuerme = (p) => { const o = p.enCama; return !o ? "" : (o.piso ? o.st < 2 : /^(cimientos|casa_obra)$/.test(o.tipo)) ? "Duerme en su tienda, junto a la obra de su casa" : o.piso ? "Duerme en su piso" : "Duerme en su casa"; };
     const conSuenio = (c) => { if (!c || !DORM?.si) return c; for (const [o, n] of DENTRO_N) if (n > 0 && Math.abs(distX(o.x, c.x, PW)) < 3 && o.y - c.y >= -4 && o.y - c.y < 60) return { ...c, linea: `${c.linea ? c.linea + " · " : ""}💤 ${n === 1 ? "duerme dentro" : `${n} durmiendo dentro`}` }; return c; };
     // ── fin de los carriles y de dormir dentro ──
-    function paso(dt) { const dtPaso = dt; // 🔋 «dt» va cambiando dentro del bucle de vecinos (cada uno con su tiempo); dtPaso es el del paso
+    // 🔋 (optimización, 25-12-2026) El ahorro SE AJUSTA SOLO: si un paso cuesta más de 8 ms de media (10.000 vecinos, o un móvil lento), los que no
+    // se ven andan a zancadas más largas (LOD_F: hasta 4 veces); cuando vuelve a ir holgado, se acortan. Con pocos vecinos LOD_F no se mueve de 1.
+    let LOD_F = 1, LOD_MS = 0;
+    function paso(dt) { const dtPaso = dt, t0P = AHORRO ? performance.now() : 0; // 🔋 «dt» va cambiando dentro del bucle de vecinos (cada uno con su tiempo); dtPaso es el del paso
       reloj += dt; if (LLEGADA?.viva && reloj > LLEGADA.fin + 4) LLEGADA = null; // la nave se ha ido: el planeta sigue con lo suyo
       pasoFauna(dt); if (GRANDES.length) pasoGrandes(); if (OBRAS_E.length) pasoObrasE();
       for (let i = DICHOS.length - 1; i >= 0; i--) { const [t, q, txt] = DICHOS[i]; if (reloj >= t) { if (!(DICHOS[i][3] && q.vHasta > reloj)) { q.dice = txt; q.hasta = reloj + 2.7; } DICHOS.splice(i, 1); } } // (el cuarto dato marca una frase suelta: si entretanto ha empezado una conversación, no la pisa)
@@ -6378,7 +6447,7 @@
       for (const p of gente) {
         iP++; dt = DTP = dtPaso; // 🔋 cada uno, con su tiempo
         if (ahorra) { if (reloj < PROX[iP]) continue; // aún no le toca: ni se mira dónde está
-          const lejosP = p.sale == null && (DE_LEJOS_V || lejosDeVista(p)), cada = !lejosP ? 0 : DE_LEJOS_V ? LOD_LEJOS : muyLejos(p) ? LOD_DT * 2 : LOD_DT;
+          const lejosP = p.sale == null && (DE_LEJOS_V || lejosDeVista(p)), cada = !lejosP ? 0 : DE_LEJOS_V ? LOD_LEJOS * (LOD_F > 1 ? (lejosDeVista(p) ? LOD_F : Math.min(LOD_F, 1.5)) : 1) : (muyLejos(p) ? LOD_DT * 2 : LOD_DT) * LOD_F;
           if (ULT[iP] > 0) dt = DTP = Math.min(0.25, Math.max(dtPaso, reloj - ULT[iP])); PROX[iP] = cada ? reloj + (ULT[iP] > 0 ? cada : cada * (iP % 10) / 10) - dtPaso / 2 : 0; ULT[iP] = reloj; MOVIDOS.push(p); }
         if (p.sale != null) { // llega en la nave: escondido dentro hasta su momento; luego baja y se aleja unos pasos
           if (reloj < p.sale) { p.oculto = true; continue; }
@@ -6512,7 +6581,7 @@
             if (P2 && !A && fr !== "dormir" && P2.plan(p, hh2, fr, cerca)) continue; // plano 2: su turno en los talleres o el mercado, o un rato en la Plaza Mayor
             if (P2 && P2.mudado(p) && fr !== "dormir" && p.r() < 0.3 && cerca(p.casa[0], p.casa[1] + 6, 5, "mudanza", "estrena piso nuevo", "📦")) { p.dice = P2.frase(p); p.hasta = reloj + 4; continue; } // plano 2: los que se mudaron de donde hoy está la plaza
             if (hora == null && fr !== "dormir" && hh2 >= 18 && hh2 < 21) { // la fiesta de cumpleaños del día: el cumpleañero en su puerta y los vecinos alrededor
-              const cu = gente.find((q) => q.cumple);
+              const cu = CUMPLE_P;
               if (cu === p && cerca(p.casa[0], p.casa[1] + 6, 4, "cumple", "celebra su cumpleaños", "🎂")) { p.dice = `¡Hoy hace ${p.cumple} días que llegué!`; p.hasta = reloj + 3; continue; }
               if (cu && cu !== p && p.lugar === cu.lugar && leToca(p, "cumplefiesta") && p.r() < 0.6 && cerca(cu.casa[0], cu.casa[1] + 10, 26, "cumplefiesta", "va al cumpleaños", "🎈")) continue;
             }
@@ -6581,6 +6650,7 @@
       }
       dt = DTP = dtPaso; // 🔋 fin del reparto de tiempos
       for (const p of ahorra ? MOVIDOS : gente) if (p.apuntado) { /* 🔋 a quien no le ha tocado moverse en este paso tampoco se le apunta nada */ if (!VIDA_ON) encuentro(p); apuntaDiario(p); }
+      if (ahorra) { LOD_MS += (performance.now() - t0P - LOD_MS) * 0.08; if (LOD_MS > 8) LOD_F = Math.min(4, LOD_F + 0.1); else if (LOD_MS < 4.5 && LOD_F > 1) LOD_F = Math.max(1, LOD_F - 0.02); } else LOD_F = 1;
       vidaPaso(dt); // 🧠 cada uno mira a su alrededor (unos pocos por paso)
     }
 
@@ -6801,7 +6871,11 @@
       if (!p.sitioR) { const d0 = A.arca ? 84 : A.grande ? 48 : 27, l = RECIBEN.indexOf(p) & 1 ? -1 : 1; p.sitioR = [A.x, A.y]; for (let k = 0; k < 40; k++) { const x = envolver(A.x + l * (d0 + (k % 5) * 6), PW), y = A.y + 10 + (k / 5 | 0) * 5; if (andable(x, y)) { p.sitioR = [x, y]; break; } } }
       if (!ponte(p, p.sitioR[0], p.sitioR[1], "saluda a quien acaba de llegar", "👋", "recibe")) return false;
       p.dir = haciaX(A.x, p.x, PW) > 0 ? 1 : -1; if (!(p.dice && reloj < p.hasta) && p.r() < 0.01) { p.dice = RECIBE_TX[(p.r() * RECIBE_TX.length) | 0]; p.hasta = reloj + 2.6; } return true; }
+    // (optimización) Al acercar entran de golpe cientos de personas a las que hay que hacerles el dibujo (medio segundo de tirón en la plaza): con el
+    // ahorro encendido se hacen los que quepan en 9 ms por imagen, y el resto sale como figurita una o dos imágenes más. Los vídeos, como siempre.
+    let SPR_T = Infinity;
     function sprite(ctx, p, sx, sy, z) {
+      if (!p._visto) { if (SPR_T !== Infinity && performance.now() > SPR_T) return figurita(ctx, p, sx, sy, z); p._visto = true; }
       if (p.pintaP) return p.pintaP(ctx, sx, sy); // 🚶 (los de paseo, recortados por el edificio que tienen delante)
       if (p.raza) { const S = spriteMonstruo(p.raza, p.estado === "anda" ? Math.floor(p.fase * 6) % 2 : Math.sin(reloj * 1.4 + p.x) > 0.3 ? 1 : 0, +p.id.slice(5) % 3), fl = p.raza === "mente" ? (6 + Math.sin(reloj * 1.3 + 3) * 2) * z : 0; ctx.save(); ctx.translate(Math.round(sx), Math.round(sy - fl)); if ((p.dir || 1) < 0) ctx.scale(-1, 1); ctx.drawImage(S.cv, Math.round(-S.ax * z), Math.round(-S.ay * z), Math.round(S.cv.width * z), Math.round(S.cv.height * z)); ctx.restore(); return; }
       if (p.tarea === "duerme" && p.estado === "tarea") { // dormido: tumbado en su saco, respira y le salen zetas
@@ -7047,7 +7121,7 @@
       const lat = Math.pow(Math.max(0, Math.sin(t * 2.1)), 6) + 0.6 * Math.pow(Math.max(0, Math.sin(t * 2.1 - 0.7)), 6); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.1 + 0.16 * lat; const rr = RX * z * (1.25 + 0.08 * lat); ctx.drawImage(halo("#5aff6a"), x - rr, y + 6 * z - rr * 0.7, rr * 2, rr * 1.4);
       if (z >= 1.2) { const n = 10 + F * 3, u = Math.max(1, Math.round(z * 0.6)); for (let k = 0; k < n; k++) { const v = (t * (0.05 + hash3(k, 1, 436, 1) * 0.06) + hash3(k, 2, 436, 1)) % 1, a = hash3(k, 3, 436, 1) * 6.283, d = Math.sqrt(hash3(k, 4, 436, 1)); ctx.globalAlpha = 0.8 * Math.sin(v * 3.1416); ctx.fillStyle = k % 5 === 0 ? "#ff7a8a" : k % 2 ? "#b8ff8a" : "#5aff6a"; ctx.fillRect(Math.round(x + (Math.cos(a) * RX * d + Math.sin(t * 0.9 + k) * 3) * z), Math.round(y + (6 + Math.sin(a) * RY * d - v * 46) * z), u, u); } }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
-    function humoCasas(ctx, pant, W, H, z, t) { const E = NIVEL_PUEBLO; if (E < 2 || E > 3 || z < 1.5) return; const h = horaAhora(), todas = (h >= 7 && h < 9.5) || (h >= 19 && h < 23), mz = 60 * z;
+    function humoCasas(ctx, pant, W, H, z, t) { const E = NIVEL_PUEBLO; if (E < 2 || E > 3 || z * 0.6 < ZP_CERCA) return; const h = horaAhora(), todas = (h >= 7 && h < 9.5) || (h >= 19 && h < 23), mz = 60 * z;
       for (const o of obras) { if (o.viva || (o.tipo !== "cabana" && o.tipo !== "casa_dia" && o.tipo !== "casa_noche" && !(E >= 3 && (o.tipo === "bloque_dia" || o.tipo === "bloque_noche")))) continue; if (E === 2 && o.tipo !== "cabana") continue;
         const [x, y] = pant(o.x, o.y); if (x < -mz || x > W + mz || y < -10 || y > H + mz) continue;
         let cx = 6, cy = -30; if (E === 3) { const K = claveCasa(o.x, o.y), s = K.s, v = K.v5; if (v === 3) continue; if (v === 0) { cx = s > 0 ? 6 : -4; cy = -29; } else if (v === 2) { cx = s > 0 ? -5.5 : 7.5; cy = -28; } else if (v === 4) { cx = s > 0 ? -4.5 : 6.5; cy = -26; } else { cx = 10.5; cy = -(13 + (Math.floor(hash3(o.x, o.y, 61, 1) * 6) % 2) * 4) - 10; } if (!todas && v !== 1 && (K.q & 3) !== 0) continue; } else if (!todas && (hash3(Math.round(o.x), Math.round(o.y), 195, 1) > 0.34)) continue;
@@ -7638,7 +7712,7 @@
     const TEXTO_OP_I = { muralla: "aguantar en las puertas de la muralla", plaza: "esperarlos delante del palacio", casas: "proteger las casas", palacio: "proteger el palacio", cuartel: "proteger el cuartel", contraataque: "¡contraataque!", escudo: "levantar el gran escudo" };
     const SUB_I = { llegada: "Nueve naves vienen del sur", reina: "De ella salen todos los demás", final: "" };
     function rotuloInv(ctx, W, H, t) {
-      if (SIN || hora != null) return; const V = invasion(); if (!V) return; let l1 = null, l2 = "", col = "#ffd23f", pg = null, sello = null; const gana = V.fuerza >= 1, nC = NIGRO ? PlanetaCaidos(estado.habitantes || [], Number(estado.dia) || 1, 31, semilla, true, gana).length : 0, cae = nC ? ` · ${nC === 1 ? "1 caído: vuelve" : nC + " caídos: vuelven"} mañana a las 12:00` : "";
+      if (SIN || hora != null) return; const V = invasion(); if (!V) return; let l1 = null, l2 = "", col = "#ffd23f", pg = null, sello = null; const gana = V.fuerza >= 1, kC = (estado.habitantes || []).length + "|" + estado.dia + "|" + gana, nC = !NIGRO ? 0 : NC_K === kC ? NC_V : (NC_K = kC, NC_V = PlanetaCaidos(estado.habitantes || [], Number(estado.dia) || 1, 31, semilla, true, gana).length), /* (optimización) la cuenta de caídos se hacía en cada imagen, recorriendo a todos los vecinos */ cae = nC ? ` · ${nC === 1 ? "1 caído: vuelve" : nC + " caídos: vuelven"} mañana a las 12:00` : "";
       const fin = () => (sello = gana ? ["¡VICTORIA!", `Éramos ${V.n}. No ha ardido ni una casa`, `El planeta sigue siendo nuestro${cae}`] : ["¡HEMOS AGUANTADO!", `Éramos ${V.n} de ${V.meta}. El palacio sigue en pie`, `${rotasDe("palacio").length} edificios dañados${cae}`]);
       if (V.fase === "vispera" && V.u >= 0) { const s = Math.ceil(V.falta / 1000); l1 = `🚨 ATACAN EN ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; l2 = `Somos ${V.n}${V.n < V.meta ? " de " + V.meta : ""}. ¡Todos a sus puestos!`; col = "#ff6a5a"; pg = V.u; }
       else if (V.fase === "batalla") { const E = escenaInv(V.u * 24); l1 = `${E.emo} ${E.i + 1}/${ESCENAS_INV.length} · ${E.nombre.toUpperCase()}`; pg = E.u;
@@ -7695,8 +7769,17 @@
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = (j * w + i) * 4 + 3; if (d[q] > 200) { d[q] = 255; if (i < a) a = i; if (i > c) c = i; if (j < b) b = j; if (j > e) e = j; } else d[q] = 0; } // solo lo macizo: las sombras del suelo no tapan a nadie
       if (c < 0) return (t.S = { nada: true }); const r = document.createElement("canvas"); r.width = c - a + 1; r.height = e - b + 1; r.getContext("2d").putImageData(im, -a, -b);
       t.S = { cv: r, x0: a - t.hw, y0: b - t.alto - 4, w: r.width, h: r.height }; TAPA_S.set(t, 1); if (TAPA_S.size > 160) { const v = TAPA_S.keys().next().value; v.S = null; TAPA_S.delete(v); } return t.S; }
-    let puntN = 0; function puntitos(ctx, vis, zp) { puntN = (puntN + 1) & 7; let i = 0; for (const [p, x, y] of vis) { p._sx = x; p._sy = y; p._z = zp; if (p.enG) continue; if ((i++ & 7) === puntN || p._tap === undefined) { const TP = p.vuelo > 0.02 || p.escala > 1.2 ? null : tapadoPor(p); p._tap = Boolean(TP && TP.lleno); } if (p._tap) continue;
-      ctx.fillStyle = p.id === "emperador" ? "#ffd23f" : (p.pal && p.pal.c) || "#ffffff"; ctx.fillRect(Math.round(x - 1.5), Math.round(y - 5), 3, 5); } }
+    // de lejos, cada persona es una figurita de dos colores (cabeza y ropa, con su sombra) a su tamaño de verdad; antes, un punto fijo de 3×5
+    // (con miles a la vista y muy pequeños —simple—, solo la ropa: un rectángulo por persona en vez de dos)
+    function figurita(ctx, p, x, y, zp, simple) { const w = Math.max(2, Math.round(6 * zp)), h = Math.max(3, Math.round(12 * zp)), hc = h > 6 ? 3 : h > 4 ? 2 : 1, X = Math.round(x - w / 2), Y = Math.round(y) - h, emp = p.id === "emperador";
+      if (h > 5) { ctx.fillStyle = "rgba(10,6,24,.3)"; ctx.fillRect(X, Y + h, w + 1, 1); }
+      ctx.fillStyle = emp ? "#ffd23f" : (p.pal && p.pal.c) || "#ffffff"; if (simple && h < 5) { ctx.fillRect(X, Y, w, h); return; } ctx.fillRect(X, Y + hc, w, h - hc);
+      ctx.fillStyle = emp ? "#fff6c8" : (p.pal && p.pal.p) || "#e0b48c"; ctx.fillRect(X, Y, w, hc); }
+    let puntN = 0; function puntitos(ctx, vis, zp) { puntN = (puntN + 1) & 7; let i = 0; const simple = vis.length > 4000, fw = Math.max(2, Math.round(6 * zp)), fh = Math.max(3, Math.round(12 * zp)), lote = simple && fh < 5; for (const [p, x, y] of vis) { p._sx = x; p._sy = y; p._z = zp; if (p.enG) continue; if ((i++ & 7) === puntN || p._tap === undefined) { const TP = p.vuelo > 0.02 || p.escala > 1.2 ? null : tapadoPor(p); p._tap = Boolean(TP && TP.lleno); } if (p._tap) continue;
+      if (lote) { const c = p.id === "emperador" ? "#ffd23f" : (p.pal && p.pal.c) || "#ffffff"; let L = LOTE.get(c); if (!L) LOTE.set(c, L = []); L.push(Math.round(x - fw / 2), Math.round(y) - fh); } else figurita(ctx, p, x, y, zp, simple); }
+      // miles de figuritas diminutas: todas las del mismo color de una vez (cambiar de color 10.000 veces por imagen era lo caro)
+      if (lote) { for (const [c, L] of LOTE) { if (!L.length) continue; ctx.fillStyle = c; ctx.beginPath(); for (let k = 0; k < L.length; k += 2) ctx.rect(L[k], L[k + 1], fw, fh); ctx.fill(); L.length = 0; } if (LOTE.size > 400) LOTE.clear(); } }
+    const LOTE = new Map();
     // ¿qué edificios altos tiene delante? (está detrás quien tiene los pies más arriba que la base del edificio y cae dentro de su silueta)
     function tapadoPor(p) { if (!TAPA_G) tapaRejilla(); const L = TAPA_G.get(envolver(Math.floor(p.x / 128), PW / 128)); if (!L) return null; let R = null;
       for (const t of L) { if (p.y >= t.y - 2 || p.y < t.y - t.alto - 4) continue; const dx = haciaX(p.x, t.x, PW); if (dx < -t.hw - 8 || dx > t.hw + 8) continue; const S = t.S || tapaSilueta(t); if (!S || S.nada) continue;
@@ -7738,15 +7821,15 @@
       }
       // 2) la leña del barrio: se amontona de 8 a 21 (en pirámide) y por la noche se gasta en la hoguera
       const lena = h < 21 ? Math.max(0, Math.min(12, Math.floor((h - 8) * 0.95))) : 0, P = LUGARES.palacio;
-      if (lena && zp >= 0.9) { const filas = [4, 3, 3, 2]; let i = 0; for (let f = 0; f < filas.length && i < lena; f++) for (let c2 = 0; c2 < filas[f] && i < lena; c2++, i++) { const [x, y] = pant(P.x - 92 + c2 * 5.2 + f * 2.6, P.y + 15 - f * 2.4); if (!fuera(x, y)) tronco(ctx, x, y, u); } }
+      if (lena && zp >= ZP_CERCA) { const filas = [4, 3, 3, 2]; let i = 0; for (let f = 0; f < filas.length && i < lena; f++) for (let c2 = 0; c2 < filas[f] && i < lena; c2++, i++) { const [x, y] = pant(P.x - 92 + c2 * 5.2 + f * 2.6, P.y + 15 - f * 2.4); if (!fuera(x, y)) tronco(ctx, x, y, u); } }
       // 3) hoguera en las plazas a la hora de comer y en la fiesta
-      if (zp < 0.9) for (const [a, b] of fogatas()) { const [x, y] = pant(a, b); if (!fuera(x, y)) hoguera(ctx, x, y, u, t, fr === "fiesta"); } // de cerca va con la gente, por orden de altura (quien pasa por delante, la tapa)
-      if (NIVEL_PUEBLO >= 3 && zp >= 0.9) transito(ctx, pant, zp, z, t, fuera, NIVEL_PUEBLO > 3 ? "cielo" : null);
-      if (P2 && P2.REF >= 4 && zp >= 0.9) P2.anima(ctx, pant, z, t, fuera); // plano 2: el agua de la fuente y las luces de la plaza
+      if (zp < ZP_CERCA) for (const [a, b] of fogatas()) { const [x, y] = pant(a, b); if (!fuera(x, y)) hoguera(ctx, x, y, u, t, fr === "fiesta"); } // de cerca va con la gente, por orden de altura (quien pasa por delante, la tapa)
+      if (NIVEL_PUEBLO >= 3 && zp >= ZP_CERCA) transito(ctx, pant, zp, z, t, fuera, NIVEL_PUEBLO > 3 ? "cielo" : null);
+      if (P2 && P2.REF >= 4 && zp >= ZP_CERCA) P2.anima(ctx, pant, z, t, fuera); // plano 2: el agua de la fuente y las luces de la plaza
       // 4) los mercaderes (caravanas(), más arriba) se pintan con la gente; aquí, solo su cartel
       for (const C of caravanas()) { const [x, y] = pant(C.x, C.y); if (!fuera(x, y) && !C.anda && z >= 1.6) cartel(ctx, x, y - (C.puesto ? 30 : 36) * z, C.puesto ? `${C.cara === "dia" ? "☀️" : "🌙"} Mercader · ${C.queda > 30 ? "abierto" : "recoge el puesto"}` : "🧺 Corral del mercader", z * 0.8, null); }
       // 5) la granja: brota de madrugada, crece por la mañana, madura por la tarde, se cosecha de 17:30 a 20 y queda arada
-      if (zp >= 0.9) for (const o of obras) {
+      if (zp >= ZP_CERCA) for (const o of obras) {
         if (o.tipo !== "granja" || (enObras.includes(o) && pg < 1)) continue;
         const [gx, gy] = pant(o.x, o.y); if (fuera(gx, gy, 260 * z / 2.6)) continue;
         const cosechadas = h >= 17.5 && h < 20 ? Math.floor((h - 17.5) / 2.5 * 36) : h >= 20 ? 36 : 0;
@@ -7774,7 +7857,7 @@
         }
       }
       // 8) ventanas: de día, cristal oscuro; al anochecer se encienden y a medianoche se apagan casi todas
-      if (zp >= 0.9 && NIVEL_PUEBLO < 2) for (const o of obras) { // (desde la era del pueblo, cada casa trae sus ventanas)
+      if (zp >= ZP_CERCA && NIVEL_PUEBLO < 2) for (const o of obras) { // (desde la era del pueblo, cada casa trae sus ventanas)
         const v = o.tipo === "cabana" ? [4, -8] : /^casa_(dia|noche)$/.test(o.tipo) ? [4, -9] : null; if (!v) continue;
         const [x, y] = pant(o.x + v[0], o.y + v[1]); if (fuera(x, y)) continue;
         const hz = hash3(o.x | 0, o.y | 0, 50, semilla), noche = h >= 19 || h < 7.5, despierto = h >= 19 ? h < 23.5 + hz : h < 1 + hz * 1.5 || h >= 6.5 + hz;
@@ -7785,7 +7868,7 @@
       }
       // 9) charcos después de la lluvia (se secan en 3 h)
       const C = clima();
-      if (C.charcos > 0.02 && zp >= 0.9) for (const L of LUGARES_T) for (let i = 0; i < 9; i++) {
+      if (C.charcos > 0.02 && zp >= ZP_CERCA) for (const L of LUGARES_T) for (let i = 0; i < 9; i++) {
         const a = hash3(i, L.tx | 0, 60, semilla) * 6.283, d = 20 + hash3(i, L.ty | 0, 61, semilla) * 140, wx = L.tx * T + Math.cos(a) * d, wy = L.ty * T + Math.sin(a) * d * 0.6;
         if (!andable(envolver(wx, PW), wy)) continue; const [x, y] = pant(wx, wy); if (fuera(x, y)) continue;
         const w = (6 + (i % 3) * 3) * z * C.charcos; ctx.globalAlpha = 0.55 * C.charcos; ctx.fillStyle = "#3a5a8a"; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.35, 0, 0, 6.283); ctx.fill();
@@ -7810,7 +7893,7 @@
           ctx.fillStyle = "#1a1020"; ctx.beginPath(); ctx.ellipse(bx, by, 2.4 * u, 3 * u, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(bx, by, 2 * u, 2.6 * u, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(bx - u, by - 1.6 * u, 0.8 * u, 0.8 * u); });
         if (z >= 1.2) cartel(ctx, x, y - 20 * u, `🎂 ${q.nombre} cumple ${q.cumple} días aquí`, z, null); }
       // 12) cada cabaña con lo suyo: banderín del rango de su dueño y humo de la chimenea al desayunar y al anochecer
-      if (zp >= 0.9 && NIVEL_PUEBLO < 2) for (const o of obras) { if (o.tipo !== "cabana" || !o.dueno) continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y)) continue;
+      if (zp >= ZP_CERCA && NIVEL_PUEBLO < 2) for (const o of obras) { if (o.tipo !== "cabana" || !o.dueno) continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y)) continue;
         const d = gente.find((q) => q.nombre === o.dueno), rg = d?.rango || 0;
         ctx.fillStyle = "#1a1020"; ctx.fillRect(x - 6 * z, y - 16 * z, 3 * z, 5 * z); ctx.fillStyle = "#8a6a4a"; ctx.fillRect(x - 5.6 * z, y - 15.6 * z, 2.2 * z, 4.6 * z); ctx.fillStyle = "#b08e62"; ctx.fillRect(x - 5.6 * z, y - 15.6 * z, 0.8 * z, 4.6 * z); // chimenea
         if ((h >= 7 && h < 9.5) || (h >= 19 && h < 23)) humo(ctx, x + (NIVEL_PUEBLO < 3 ? 6 : -4.5) * z, y - (NIVEL_PUEBLO < 3 ? 31 : 16) * z, u * 0.6, t + o.x, 4);
@@ -7818,7 +7901,7 @@
           ctx.fillStyle = "#3a2a20"; ctx.fillRect(x + 6 * z, y - 20 * z, 0.8 * z, 9 * z); ctx.fillStyle = col; ctx.fillRect(x + 6.8 * z, y - 20 * z, 4 * z, 2.6 * z + ond); }
       }
       // 13) pescadores: salen en barca a las 7, faenan, vuelven a las 12 y por la tarde venden en el puerto
-      if (zp >= 0.9 && hora == null) { const ub = u * 1.7, B = barcas(); for (let i = 0; i < B.length; i++) { const b = B[i], fuera0 = h >= 7 && h < 12.5;
+      if (zp >= ZP_CERCA && hora == null) { const ub = u * 1.7, B = barcas(); for (let i = 0; i < B.length; i++) { const b = B[i], fuera0 = h >= 7 && h < 12.5;
         const ida = Math.min(1, Math.max(0, (h - 7) / 1)), vuelta = Math.min(1, Math.max(0, (h - 11.5) / 1)), k = fuera0 ? ida * (1 - vuelta) : 0;
         const wx = b.x0 + (b.x1 - b.x0) * k + (k >= 1 ? Math.sin(t * 0.2 + i) * 10 : 0), wy = b.y0 + (b.y1 - b.y0) * k + Math.sin(t * 1.3 + i) * 1.2, [x, y] = pant(wx, wy); if (fuera(x, y)) continue;
         ctx.fillStyle = "rgba(10,6,24,.3)"; ctx.beginPath(); ctx.ellipse(x, y + ub, 9 * ub, 2 * ub, 0, 0, 6.283); ctx.fill();
@@ -7842,9 +7925,9 @@
         for (let k = 0; k < 16; k++) { const q = (t * 0.16 + hash3(k, 1, 361, 1)) % 1, a = (hash3(k, 2, 361, 1) - 0.5) * 54 + Math.sin(t * 2 + k) * 2, b = -34 + q * 56; ctx.globalAlpha = Math.min(1, (1 - q) * 3); R(a, b, 1.4, 1, ["#ff9ac0", "#ffffff", "#ffd0e0"][k % 3]); } ctx.globalAlpha = 1;
         if (h >= 18 && h < 20) for (let k = 0; k < 3; k++) { const q = (t * 0.35 + k / 3) % 1, a = Math.sin(t + k * 2) * 6 - 2, b = -14 - q * 20; ctx.globalAlpha = 1 - q; R(a, b, 2, 2, "#ff4a7a"); R(a + 3, b, 2, 2, "#ff4a7a"); R(a, b + 1, 5, 2, "#ff4a7a"); R(a + 1, b + 3, 3, 1, "#ff4a7a"); R(a + 2, b + 4, 1, 1, "#ff4a7a"); } ctx.globalAlpha = 1;
         if (z >= 1.2) cartel(ctx, x, y + 38 * z, `💍 Boda de ${BODA[0].nombre} y ${BODA[1].nombre}`, z, null); } }
-      if (zp >= 0.9) cementerio(ctx, pant, W, H, z, true); if (z >= 0.9) memoria(ctx, pant, W, H, z, u, t); if (NIVEL_PUEBLO > 3 && zp >= 0.9) transito(ctx, pant, zp, z, t, fuera, "coches"); // (pulido, 24-12-2026) museo, vitrinas y monumentos también de lejos: en móvil desaparecían al alejarse y la explanada quedaba vacía
+      if (zp >= ZP_CERCA) cementerio(ctx, pant, W, H, z, true); if (z >= 0.9) memoria(ctx, pant, W, H, z, u, t); if (NIVEL_PUEBLO > 3 && zp >= ZP_CERCA) transito(ctx, pant, zp, z, t, fuera, "coches"); // (pulido, 24-12-2026) museo, vitrinas y monumentos también de lejos: en móvil desaparecían al alejarse y la explanada quedaba vacía
       // 16) las casas del barrio se levantan a lo largo del día: estacas y montón de tablas el primer día, paredes tabla a tabla y tejado el segundo
-      if (zp >= 0.9 && hora == null) { const ut = Math.max(0, Math.min(1, (h - 9) / 11)); for (const o of obras) {
+      if (zp >= ZP_CERCA && hora == null) { const ut = Math.max(0, Math.min(1, (h - 9) / 11)); for (const o of obras) {
         if (o.tipo !== "cimientos" && o.tipo !== "casa_obra") continue; const [x, y] = pant(o.x, o.y); if (fuera(x, y)) continue; tapa(x + 4 * z, y + 5 * z, 44 * z, 30 * z); ctx.save(); ctx.translate(x, y + z); ctx.scale(1.38, 1.38); ctx.translate(-x, -y);
         const tablas = o.tipo === "cimientos" ? Math.round(8 * (1 - ut * 0.4)) : Math.round(8 * (1 - ut)); // el montón baja según las usan
         for (let k = 0; k < tablas; k++) { const tx = x + (11 + (k % 2) * 1) * z, ty = y + (2 - Math.floor(k / 2) * 1.3) * z; ctx.fillStyle = "#1a1020"; ctx.fillRect(tx - 0.3 * z, ty - 1.6 * z, 5.6 * z, 1.9 * z); ctx.fillStyle = k % 2 ? "#c08a4a" : "#a8743a"; ctx.fillRect(tx, ty - 1.3 * z, 5 * z, 1.3 * z); ctx.fillStyle = "#e0b070"; ctx.fillRect(tx, ty - 1.3 * z, 5 * z, 0.4 * z); }
@@ -7865,14 +7948,14 @@
         ctx.restore(); if (z >= 6) cartel(ctx, x, y - 28 * z, `🔨 ${o.dueno}`, z, ut); // corto, para que no se pisen en la fila; el detalle sale al tocarla
       } }
       // 17) la forja: chispas al martillear (de día) y la boca roja de noche; la campana de la capilla a las 12 y a las 21
-      if (forjaO() && zp >= 0.9) { const [x, y] = pant(forjaO().x + 17, forjaO().y - 4); if (!fuera(x, y)) { humo(ctx, x - 12 * z, y - 44 * z, u * 0.7, t, 5);
+      if (forjaO() && zp >= ZP_CERCA) { const [x, y] = pant(forjaO().x + 17, forjaO().y - 4); if (!fuera(x, y)) { humo(ctx, x - 12 * z, y - 44 * z, u * 0.7, t, 5);
         if (fr === "trabajo" && Math.sin(t * 5) > 0.3) for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (hash3(k, Math.floor(t * 5), 1, 1) - 0.5) * 2.4, d = (t * 5 % 1) * 8 * z; ctx.fillStyle = k % 2 ? "#ffd23f" : "#ff8a2a"; ctx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.9 * z, 0.9 * z); } } }
       if (capillaO() && hora == null) { const dm = Math.min(Math.abs(h - 12), Math.abs(h - 21)) * 60; if (dm < 2) { const [x, y] = pant(capillaO().x, capillaO().y - 38); if (!fuera(x, y)) {
         for (let k = 0; k < 3; k++) { const rr = ((t * 0.8 + k / 3) % 1) * 22 * z; ctx.strokeStyle = `rgba(255,220,120,${1 - rr / (22 * z)})`; ctx.lineWidth = Math.max(1, 0.6 * z); ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.stroke(); }
         if (z >= 1.2) cartel(ctx, x, y - 10 * z, "🔔 ¡Dong, dong!", z, null); } } }
       // 19) molino: aspas que giran (más rápido con bruma o lluvia); panadería con humo y olor por la mañana; taberna con música de noche
       // la industria en marcha: material avanzando por la cinta, la máquina trabajando y el contador del montón
-      for (const o of obras) { const I = INDUSTRIA[o.tipo]; if (!I || zp < 0.9 || (enObras.includes(o) && pg < 1)) continue; const [x0, y0] = pant(o.x, o.y); if (fuera(x0, y0, 80 * z) && !I.drones) continue;
+      for (const o of obras) { const I = INDUSTRIA[o.tipo]; if (!I || zp < ZP_CERCA || (enObras.includes(o) && pg < 1)) continue; const [x0, y0] = pant(o.x, o.y); if (fuera(x0, y0, 80 * z) && !I.drones) continue;
         for (let k = 0; k < 7; k++) { const ph = (t * 0.12 + k / 7) % 1, [x, y] = pant(o.x + 16 + ph * 34, o.y - 6); ctx.fillStyle = "#120c20"; ctx.fillRect(x - 1.6 * z, y - 1.6 * z, 3.2 * z, 3.2 * z); ctx.fillStyle = I.col; ctx.fillRect(x - 1.2 * z, y - 1.2 * z, 2.4 * z, 2.4 * z); ctx.fillStyle = I.brillo; ctx.fillRect(x - 1.2 * z, y - 1.2 * z, z, z); }
         if (o.tipo === "extractor") { const [x, y] = pant(o.x, o.y - 6 - Math.abs(Math.sin(t * 2.2)) * 10); ctx.fillStyle = "#120c20"; ctx.fillRect(x - 2.6 * z, y - 2.6 * z, 5.2 * z, 5.2 * z); ctx.fillStyle = "#e8ecf4"; ctx.fillRect(x - 2 * z, y - 2 * z, 4 * z, 4 * z); ctx.fillStyle = "#8a94a8"; ctx.fillRect(x, y - 2 * z, 2 * z, 4 * z); }
         if (o.tipo === "cantera") { const [x, y] = pant(o.x + 18, o.y - 26 + Math.sin(t * 0.8) * 1.5); ctx.fillStyle = "#3a3020"; ctx.fillRect(x - 0.5 * z, y - 10 * z, z, 10 * z); }
@@ -7880,18 +7963,18 @@
         if (I.de) fabrica(ctx, pant, o, I, x0, y0, z, t);
         if (z >= 1.4) cartel(ctx, x0 + 30 * z, y0 - (I.cartel || (o.tipo === "extractor" ? 68 : 52)) * z, `${I.i} ${cantidadDe(o).toLocaleString("es-ES")} ${I.de ? "" : "de "}${I.rec}`, z, null);
       }
-      { const MO = obraDe("molino"); if (MO && zp >= 0.9) { const [x, y] = pant(MO.x, MO.y - 37); if (!fuera(x, y)) { const C2 = clima(), vel = C2.tipo ? 1.6 : 0.6, a0 = t * vel;
+      { const MO = obraDe("molino"); if (MO && zp >= ZP_CERCA) { const [x, y] = pant(MO.x, MO.y - 37); if (!fuera(x, y)) { const C2 = clima(), vel = C2.tipo ? 1.6 : 0.6, a0 = t * vel;
         for (let k = 0; k < 4; k++) { const a = a0 + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a); ctx.save(); ctx.translate(x, y); ctx.rotate(a);
           ctx.fillStyle = "#1a1020"; ctx.fillRect(-0.6 * z, -0.6 * z, 23 * z, 1.8 * z); ctx.fillStyle = "#6a4a2a"; ctx.fillRect(0, -0.3 * z, 22 * z, 1.2 * z);
           ctx.fillStyle = "#f2ead2"; ctx.fillRect(4 * z, 0.9 * z, 17 * z, 4.6 * z); ctx.fillStyle = "#c8bfa6"; for (let q = 0; q < 6; q++) ctx.fillRect((5 + q * 2.8) * z, 0.9 * z, 0.4 * z, 4.6 * z); ctx.restore(); }
         ctx.fillStyle = "#3a2a20"; ctx.fillRect(x - 1.5 * z, y - 1.5 * z, 3 * z, 3 * z); } } }
-      { const PA = obraDe("panaderia"); if (PA && zp >= 0.9 && panLista()) { const [x, y] = pant(PA.x - 3, PA.y - 46); if (!fuera(x, y)) { if (h >= 5 && h < 13) { humo(ctx, x, y, u * 0.7, t, 6); if (z >= 1.4 && h >= 7 && h < 10) cartel(ctx, x, y - 6 * z, "🍞 Pan recién hecho", z, null); } } } }
-      { const TA = obraDe("taberna"); if (TA && zp >= 0.9 && hora == null && (h >= 20 || h < 1.5)) { const [x, y] = pant(TA.x, TA.y - 54); if (!fuera(x, y)) {
+      { const PA = obraDe("panaderia"); if (PA && zp >= ZP_CERCA && panLista()) { const [x, y] = pant(PA.x - 3, PA.y - 46); if (!fuera(x, y)) { if (h >= 5 && h < 13) { humo(ctx, x, y, u * 0.7, t, 6); if (z >= 1.4 && h >= 7 && h < 10) cartel(ctx, x, y - 6 * z, "🍞 Pan recién hecho", z, null); } } } }
+      { const TA = obraDe("taberna"); if (TA && zp >= ZP_CERCA && hora == null && (h >= 20 || h < 1.5)) { const [x, y] = pant(TA.x, TA.y - 54); if (!fuera(x, y)) {
         ctx.font = `${Math.round(Math.max(12, 6 * z))}px sans-serif`; ctx.textAlign = "center"; for (let k = 0; k < 4; k++) { const f = (t * 0.4 + k / 4) % 1; ctx.globalAlpha = 1 - f; ctx.fillText(k % 2 ? "🎵" : "🎶", x + Math.sin(f * 6 + k) * 8 * z, y - f * 22 * z); } ctx.globalAlpha = 1;
         if (z >= 1.4) cartel(ctx, x, y - 26 * z, "🍺 Taberna abierta", z, null);
         if (h >= 0 && h < 1.5) { const f = (t * 0.05) % 1, bx = TA.x + 20 + f * 120, by = TA.y + 14 + Math.sin(f * 40) * 6, [px, py] = pant(bx, by); BORRACHO.dir = 1; BORRACHO.fase = t; BORRACHO.estado = "anda"; ctx.save(); ctx.translate(px, py); ctx.rotate(Math.sin(t * 3) * 0.25); sprite(ctx, BORRACHO, 0, 0, zp); ctx.restore(); if (zp >= 1.8) bocadillo(ctx, px, py - 17 * zp, "¡Hip! Por el planeta…", zp); } } } }
       // 20) patrulla nocturna: dos imperiales con antorcha dan la vuelta al barrio de 21 a 6
-      if (hora == null && (h >= 21 || h < 6) && zp >= 0.9 && (estado.habitantes || []).length >= 5) { const P0 = LUGARES.palacio, RON = ANILLO.slice(0, HECHOS), R = RON.length ? 0 : 150;
+      if (hora == null && (h >= 21 || h < 6) && zp >= ZP_CERCA && (estado.habitantes || []).length >= 5) { const P0 = LUGARES.palacio, RON = ANILLO.slice(0, HECHOS), R = RON.length ? 0 : 150;
         for (let k = 0; k < 2; k++) { let wx, wy; if (RON.length) { const f = ((t * 0.004 + k * 0.5) % 1) * RON.length, i0 = Math.floor(f), a = RON[i0], q = f - i0; wx = a.x + a.bx * q; wy = a.y + a.by * q + 10; }
           else { const a = t * 0.03 + k * Math.PI; wx = P0.x + Math.cos(a) * R * 1.3; wy = P0.y + 20 + Math.sin(a) * R * 0.75; }
           const [x, y] = pant(wx, wy); if (fuera(x, y)) continue; GUARDIA.dir = k ? -1 : 1; GUARDIA.fase = t; GUARDIA.estado = "anda"; sprite(ctx, GUARDIA, x, y, zp);
@@ -7911,7 +7994,7 @@
             for (let k = 0; k < 4; k++) { pr(-9 + k * 5, -46.5, 4, 3.5, "#241c38"); pr(-8 + k * 5, -45.5, 2, 2, "#e4ddf6"); pr(-6 + k * 5, -45.5, 1, 2, "#a59cc2"); } }
           if (A && A.fase === "aviso" && Math.sin(t * 6) > 0) { ctx.font = `${Math.round(Math.max(12, 5 * z))}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("📯", x + 6 * z, y - 50 * z); if (z >= 1.2) cartel(ctx, x, y - 56 * z, A.invasion ? "📯 ¡Alarma! Vienen los aliens" : "📯 ¡Alarma! Vienen bichos", z, null); } if (h >= 20 || h < 7) { ctx.globalCompositeOperation = "lighter"; const rr = 14 * z; ctx.drawImage(halo("#ffb23f"), x - rr, y - 40 * z - rr, rr * 2, rr * 2); ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#ffd23f"; ctx.fillRect(x, y - 41 * z, z, 2 * z); } }
       }
-      if (zp >= 0.9) campamentoAlien(ctx, pant, W, H, u, t, fuera);
+      if (zp >= ZP_CERCA) campamentoAlien(ctx, pant, W, H, u, t, fuera);
       // 7) ataque de bichos: llegan, pelean en la plaza y se van; luego humo, andamios en lo roto y heridos curándose
       if (A) {
         const L = A.L, n = 7;
@@ -7958,8 +8041,8 @@
       if (OBRAS_E.length) pintaObrasE(ctx, pant, W, H, z);
       const u = Math.max(0.6, zp), fu = (x, y) => x < -120 * z || y < -80 * z || x > W + 120 * z || y > H + 120 * z;
       for (const o of enObras) if (o.viva && !GR_T[o.tipo]) { const [x, y] = pant(o.x, o.y); if (!fu(x, y)) obraViva(ctx, o, x, y, z); }
-      if (MURALLA2 && zp >= 0.3) trazaMuro(ctx, pant, fu, z); // 🏰 (pulido) la traza de lo que falta, también de lejos
-      if (zp < 0.9) return; const T0 = tajo();
+      if (MURALLA2) trazaMuro(ctx, pant, fu, z); // 🏰 (pulido) la traza de lo que falta, también de lejos
+      if (zp < ZP_CERCA) return; const T0 = tajo();
       if (T0) { const [ax, ay] = acopio(T0), [x, y] = pant(ax, ay), queda = Math.ceil(9 * (1 - (ritmo() % 1) * 0.7)); if (!fu(x, y)) { ctx.fillStyle = "rgba(10,6,24,.3)"; ctx.fillRect(x - 9 * z, y, 20 * z, 2 * z); for (let k = 0; k < queda; k++) { const f = k < 4 ? 0 : k < 7 ? 1 : 2, c = [k, k - 4, k - 7][f]; bloque(ctx, x + (-6 + f * 2.2 + c * 4.6) * z, y - f * 2.9 * z, z, k); } } }
       for (const M of muralla()) if (M.hoy) { const [x, y] = pant(M.x, M.y); if (!fu(x, y)) tramoHoy(ctx, M, x, y, z, u); }
     }
@@ -8130,7 +8213,57 @@
         for (let i = -an + 1; i < an; i++) { const h2 = 25 - (1 - (i / an) ** 2) * 6 + Math.sin(t * 1.2 + i * 0.1) * 0.25; ctx.fillStyle = "#1c5a34"; ctx.fillRect(Math.round(x + i * z), Math.round(y - h2 * z), Math.ceil(z), Math.ceil(1.2 * z)); if (i % 4 === 0) { const c = LUCES_N[((i / 4 + 40) | 0) % 5], enc = Math.sin(t * 3 + i * 1.7) > -0.5; ctx.fillStyle = enc ? c : "#3a3048"; ctx.fillRect(Math.round(x + (i - 0.5) * z), Math.round(y - (h2 - 1.4) * z), Math.ceil(2 * z), Math.ceil(2 * z)); if (enc) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.45; const q = 5 * z; ctx.drawImage(halo(c), x + i * z - q, y - (h2 - 2) * z - q, 2 * q, 2 * q); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; } } }
         ctx.fillStyle = "#ffd23f"; ctx.fillRect(Math.round(x - 1.5 * z), Math.round(y - 18 * z), Math.ceil(3 * z), Math.ceil(3 * z)); ctx.fillStyle = "#fff6c8"; ctx.fillRect(Math.round(x - 0.5 * z), Math.round(y - 19 * z), Math.ceil(z), Math.ceil(5 * z)); }
     }
-    function dibujar(ctx, cam, W, H, t = reloj) {
+    let FALTAN_T = 0; // (optimización) trozos a la vista que aún no estaban pintados en la imagen anterior: si son varios y nadie toca, se les dedica más rato
+    // El suelo: los trozos del fondo que se ven. Va en su propia función porque «dibujar» compilada no puede pasar de 60 KB (lo vigila panel/pruebas.mjs).
+    // Devuelve los trozos que se están viendo sin sus árboles (de dos en dos: cx, cy), para dibujárselos aparte.
+    function pintaTrozos(ctx, cam, W, H, z, x0, y0, x1, cy0, cy1, vivo, luces) {
+      // (optimización, 25-12-2026) De cerca, los trozos; de lejos, el mapa pequeño hecho con esos mismos trozos (pint.deLejos); y entre uno y otro
+      // un fundido (kT), no un corte. Se pasa al mapa de lejos cuando los trozos a la vista serían más de NT (no cabrían en memoria: zC depende del
+      // tamaño de la pantalla). Un trozo que aún no está pintado enseña su copia del mapa de lejos —lo mismo, más borroso— y el que acaba de
+      // pintarse entra fundiéndose: ya no se ven recuadros del mapa viejo ni saltos.
+      const NT = W * H > 2.6e6 ? 84 : 44, aT = W / CH, bT = H / CH, zC = Math.max(0.62, 2 * aT * bT / (Math.sqrt((aT + bT) ** 2 + 4 * aT * bT * (NT - 1)) - (aT + bT)));
+      const kT = sm(Math.max(0, Math.min(1, (z - zC) / (zC * 0.22)))), LJ = pint.deLejos(x0, x1), KL = LJ.width / PW;
+      pint.tope(NT > 44 ? 124 : 64);
+      const ahoraR = cam.todo ? 0 : performance.now(), hasta = ahoraR + (cam.calma ? (FALTAN_T > 0 ? 30 : 12) : FALTAN_T > 0 ? 9 : 6), sinArboles = []; let faltan = 0; // lo que se dedica en esta imagen a pintar terreno nuevo (más, si falta algo a la vista; y más aún si nadie está tocando)
+      // Lo que falta se pinta empezando por el centro de la pantalla (antes, de arriba abajo y de izquierda a derecha: lo de en medio podía ser lo último).
+      if (kT > 0 && !cam.todo) { const F = [], mx = (x0 + x1) / 2 / CH - 0.5, my = cam.y / CH - 0.5;
+        for (let cy = cy0; cy <= cy1; cy++) for (let cx = Math.floor(x0 / CH); cx <= Math.floor(x1 / CH); cx++) if (!pint.mira(cx, cy, vivo)) F.push([(cx - mx) ** 2 + (cy - my) ** 2, cx, cy]);
+        if (F.length) { F.sort((a, b) => a[0] - b[0]); for (const f of F) { if (performance.now() >= hasta) break; pint.poco(f[1], f[2], vivo, hasta); } } }
+      const suave = z < 1; // al reducir, suavizado: sin él los píxeles bailan al moverse
+      for (let cy = cy0; cy <= cy1; cy++) for (let cx = Math.floor(x0 / CH); cx <= Math.floor(x1 / CH); cx++) {
+        const wx = cx * CH, wy = cy * CH, hY = Math.min(CH, PH - wy);
+        const dx = Math.round((wx - x0) * z), dy = Math.round((wy - y0) * z), dw = Math.ceil(CH * z) + 1, dh = Math.ceil(hY * z) + 1;
+        let tr = null, bajo = null, f = 1;
+        if (kT > 0) {
+          if (cam.todo) tr = pint.trozo(cx, cy, vivo);
+          else { tr = pint.mira(cx, cy, vivo);
+            if (!tr) { faltan++; tr = pint.mira(cx, cy, !vivo); } // mientras llega el suyo, el otro (con los árboles pintados o sin ellos): nunca un hueco
+            else { if (tr.t0 === undefined) tr.t0 = ahoraR; f = Math.min(1, (ahoraR - tr.t0) / 220); if (f < 1) bajo = pint.mira(cx, cy, !vivo); } }
+        }
+        const a = tr ? kT * f : 0;
+        if (a < 1) { if (cam.todo) pint.lejosYa(cx, cy); else if (!tr && !pint.hecho(cx, cy)) faltan++; ctx.imageSmoothingEnabled = true; ctx.drawImage(LJ, envolver(wx, PW) * KL, wy * KL, CH * KL, hY * KL, dx, dy, dw, dh); }
+        if (!tr) continue;
+        ctx.imageSmoothingEnabled = suave;
+        if (bajo) { ctx.globalAlpha = kT; ctx.drawImage(bajo.cv, 0, 0, CH, hY, dx, dy, dw, dh); }
+        ctx.globalAlpha = a; ctx.drawImage(tr.cv, 0, 0, CH, hY, dx, dy, dw, dh); ctx.globalAlpha = 1;
+        if (a > 0.05) for (const l of tr.luces) luces.push([l, wx - tr.X0, a]); // sus luces se encienden y se apagan con él
+        if (!vivo && tr.vivo) sinArboles.push(cx, cy); // se está viendo el trozo sin árboles: se dibujan aparte hasta que llegue el suyo
+      }
+      ctx.imageSmoothingEnabled = false; FALTAN_T = faltan;
+      if (!cam.todo && kT < 1 && faltan > 0 && performance.now() < hasta) pint.fondo(Math.min(hasta, ahoraR + (cam.calma ? 9 : 5)), cam.x, cam.y, 600); // ya se está mirando de lejos: con lo que sobre, los trozos del mapa de lejos que falten (la web los adelanta en sus ratos libres: motor.fondo)
+      return sinArboles;
+    }
+    // lo alto del terreno (árboles, setas…) que se dibuja aparte, entre la gente: de cerca, todo lo que se ve; si no, solo lo de los trozos que se
+    // están viendo sin sus árboles. (También en su función, por lo mismo que pintaTrozos.)
+    function arbolesVivos(cosas, pant, W, H, z, vivo, sinArboles, x0, x1, y1, cy0) {
+      if (vivo) for (let cy = cy0; cy <= Math.min(Math.ceil(PH / CH) - 1, Math.floor((y1 + 40) / CH)); cy++) for (let cx = Math.floor((x0 - 20) / CH); cx <= Math.floor((x1 + 20) / CH); cx++) {
+        const off = cx * CH - envolver(cx * CH, PW);
+        for (const o of pint.objsDe(cx, cy)) { if (enCementerio(o[1], o[2]) || enCorral(o[1], o[2])) continue; const [x, y] = pant(o[1] + off, o[2]); if (x > -40 * z && x < W + 40 * z && y > -4 * z && y < H + 44 * z) cosas.push([y, 2, o, x]); }
+      }
+      else for (let i = 0; i < sinArboles.length; i += 2) { const cx = sinArboles[i], off = cx * CH - envolver(cx * CH, PW);
+        for (const o of pint.objsDe(cx, sinArboles[i + 1])) { if (enCementerio(o[1], o[2]) || enCorral(o[1], o[2])) continue; const [x, y] = pant(o[1] + off, o[2]); if (x > -40 * z && x < W + 40 * z && y > -4 * z && y < H + 44 * z) cosas.push([y, 2, o, x]); } }
+    }
+    function dibujar(ctx, cam, W, H, t = reloj) { SPR_T = AHORRO && !cam.todo ? performance.now() + 9 : Infinity;
       if (!ADORNOS_LISTOS) ponAdornos();
       ctx.imageSmoothingEnabled = false; COLA_R = []; PUESTOS_R = [];
       ctx.fillStyle = "#05030f"; ctx.fillRect(0, 0, W, H);
@@ -8143,16 +8276,8 @@
       if (y0 < 0 || y1 > PH) { ctx.fillStyle = "#ffffff"; for (let i = 0; i < 120; i++) { const sx = (hash3(i, 1, 1, 9) * W), sy = hash3(i, 2, 1, 9) * H; ctx.globalAlpha = 0.3 + 0.7 * hash3(i, 3, 1, 9); ctx.fillRect(sx, sy, 2, 2); } ctx.globalAlpha = 1; }
       // trozos visibles del fondo
       const cy0 = Math.max(0, Math.floor(y0 / CH)), cy1 = Math.min(Math.ceil(PH / CH) - 1, Math.floor(y1 / CH));
-      const lejos = z < 0.9, LJ = pint.deLejos(), KL = LJ.width / PW, vivo = z >= 1.6 && (cam.todo || (W * H) / (z * z) < 135000), zp = z * E, SF = spritesFauna();
-      const hasta = performance.now() + 6; // lo que se dedica en esta imagen a pintar terreno nuevo
-      for (let cy = cy0; cy <= cy1; cy++) for (let cx = Math.floor(x0 / CH); cx <= Math.floor(x1 / CH); cx++) {
-        const wx = cx * CH, wy = cy * CH, hY = Math.min(CH, PH - wy);
-        const dx = Math.round((wx - x0) * z), dy = Math.round((wy - y0) * z), dw = Math.ceil(CH * z) + 1, dh = Math.ceil(hY * z) + 1;
-        const tr = lejos ? null : cam.todo || pint.tiene(cx, cy, vivo) ? pint.trozo(cx, cy, vivo) : performance.now() < hasta ? pint.poco(cx, cy, vivo, hasta) : null;
-        if (!tr) { ctx.drawImage(LJ, envolver(wx, PW) * KL, wy * KL, CH * KL, hY * KL, dx, dy, dw, dh); continue; }
-        ctx.drawImage(tr.cv, 0, 0, CH, hY, dx, dy, dw, dh);
-        for (const l of tr.luces) luces.push([l, wx - tr.X0]);
-      }
+      const vivo = z >= 1.6 && (cam.todo || (W * H) / (z * z) < 135000), zp = z * E, SF = spritesFauna();
+      const sinArboles = pintaTrozos(ctx, cam, W, H, z, x0, y0, x1, cy0, cy1, vivo, luces);
       // brillos del agua que se mueven
       if (z >= 2) {
         for (let ty = Math.max(0, Math.floor(y0 / T)); ty <= Math.min(MH - 1, Math.floor(y1 / T)); ty++) for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++) {
@@ -8176,13 +8301,13 @@
         }
         ctx.globalAlpha = 1;
       }
-      if (zp >= 0.9) suelo(ctx, pant, W, H, z, t);
+      if (zp >= ZP_CERCA) suelo(ctx, pant, W, H, z, t);
       // luces que palpitan (setas, cristales, faroles, palacio)
       ctx.globalCompositeOperation = "lighter";
-      for (const [L, off] of luces) {
+      for (const [L, off, al] of luces) {
         const [x, y] = pant(L.x + off, L.y); if (x < -80 || y < -80 || x > W + 80 || y > H + 80) continue;
         const pulso = 0.55 + 0.25 * Math.sin(t * 1.7 + L.x * 0.13), rr = L.r * z;
-        ctx.globalAlpha = pulso; ctx.drawImage(halo(L.c), x - rr, y - rr, rr * 2, rr * 2);
+        ctx.globalAlpha = pulso * al; ctx.drawImage(halo(L.c), x - rr, y - rr, rr * 2, rr * 2);
       }
       // luciérnagas
       for (const b of bichos) {
@@ -8218,32 +8343,29 @@
         const o = Math.min(1, u) * 6 * zp + 2; ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - u / 1.6)})`; ctx.lineWidth = Math.max(1, z * 0.5); ctx.strokeRect(x - o, y - o * 0.35, o * 2, o * 0.7);
       }
       // todo lo que está de pie (gente, animales y, de cerca, plantas que se mueven), ordenado por altura: lo de abajo, delante
-      const vis = [], cosas = [], PUNTOS = AHORRO && zp < 0.9 && gente.length > 1500; // 🔋 (10.000) de lejos cada persona es un puntito: ni se ordenan ni se mira en cada fotograma si las tapa un edificio
+      const vis = [], cosas = [], PUNTOS = AHORRO && zp < ZP_CERCA && gente.length > 1500; // 🔋 (10.000) de lejos cada persona es un puntito: ni se ordenan ni se mira en cada fotograma si las tapa un edificio
       TAPA_N = 2; // 🏙️ (pulido) siluetas nuevas de edificio por fotograma, como mucho
       for (const p of gente) { if (p.oculto) continue; if (p._sx !== null) p._sx = null; const y = H / 2 + (p.y - cam.y) * z; if (y <= -20 * z || y >= H + 20 * z) continue; const [x] = pant(p.x, p.y); if (x > -20 * z && y > -20 * z && x < W + 20 * z && y < H + 20 * z) { vis.push([p, x, y]); if (!p.enG && !PUNTOS) cosas.push([y, 0, p, x]); } }
-      if (zp >= 0.9) for (const a of fauna) { const [x, y] = pant(a.x, a.y); if (x > -30 * z && y > -40 * z && x < W + 30 * z && y < H + 30 * z) cosas.push([a.vuela ? y + 1e5 : y, 1, a, x]); }
-      if (vivo) for (let cy = cy0; cy <= Math.min(Math.ceil(PH / CH) - 1, Math.floor((y1 + 40) / CH)); cy++) for (let cx = Math.floor((x0 - 20) / CH); cx <= Math.floor((x1 + 20) / CH); cx++) {
-        const off = cx * CH - envolver(cx * CH, PW);
-        for (const o of pint.objsDe(cx, cy)) { if (enCementerio(o[1], o[2]) || enCorral(o[1], o[2])) continue; const [x, y] = pant(o[1] + off, o[2]); if (x > -40 * z && x < W + 40 * z && y > -4 * z && y < H + 44 * z) cosas.push([y, 2, o, x]); }
-      }
-      { const A = LUGARES.aliens, [ax, ay] = pant(A.x, A.y); if (z >= 0.3 && ax > -420 * z && ax < W + 420 * z && ay > -340 * z && ay < H + 200 * z) for (const o of horda()) { const [x, y] = pant(A.x + o.x, A.y + o.y); if (x < -40 * z || x > W + 40 * z || y < -4 * z || y > H + 70 * z) continue; if (zp < 0.9) { ctx.fillStyle = o.base ? "#d8ceb0" : ["#2a1a3a", "#3a1a2a", "#1e2a28"][o.v]; ctx.fillRect(Math.round(x - o.w * 0.3 * z), Math.round(y - o.w * 0.6 * z), Math.ceil(o.w * 0.6 * z), Math.ceil(o.w * 0.6 * z)); } else cosas.push([y, 5, o, x]); } }
-      if (zp >= 0.9) for (const o of hueste()) { const [x, y] = pant(o.x, o.y); if (x > -60 * z && x < W + 60 * z && y > -4 * z && y < H + 70 * z) cosas.push([y, 5, o, x]); }
-      if (zp >= 0.9) for (const C of caravanas()) { for (const b of C.bichos) { const [x, y] = pant(b.x, b.y); if (x > -40 * z && y > -40 * z && x < W + 40 * z && y < H + 40 * z) cosas.push([y, 3, { b, C }, x]); } if (C.puesto) { const [x, y] = pant(C.puesto.x, C.puesto.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) cosas.push([y + 2 * z, 4, C, x]); } }
-      if (zp >= 0.9) for (const id of VIAS) if (RUTA_M[id]) { const c = RUTA_M[id].corral, [x, y] = pant(c.x, c.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) corral(ctx, c, x, y, z); }
+      if (zp >= ZP_CERCA) for (const a of fauna) { const [x, y] = pant(a.x, a.y); if (x > -30 * z && y > -40 * z && x < W + 30 * z && y < H + 30 * z) cosas.push([a.vuela ? y + 1e5 : y, 1, a, x]); }
+      arbolesVivos(cosas, pant, W, H, z, vivo, sinArboles, x0, x1, y1, cy0);
+      { const A = LUGARES.aliens, [ax, ay] = pant(A.x, A.y); if (z >= 0.3 && ax > -420 * z && ax < W + 420 * z && ay > -340 * z && ay < H + 200 * z) for (const o of horda()) { const [x, y] = pant(A.x + o.x, A.y + o.y); if (x < -40 * z || x > W + 40 * z || y < -4 * z || y > H + 70 * z) continue; if (zp < ZP_CERCA) { ctx.fillStyle = o.base ? "#d8ceb0" : ["#2a1a3a", "#3a1a2a", "#1e2a28"][o.v]; ctx.fillRect(Math.round(x - o.w * 0.3 * z), Math.round(y - o.w * 0.6 * z), Math.ceil(o.w * 0.6 * z), Math.ceil(o.w * 0.6 * z)); } else cosas.push([y, 5, o, x]); } }
+      if (zp >= ZP_CERCA) for (const o of hueste()) { const [x, y] = pant(o.x, o.y); if (x > -60 * z && x < W + 60 * z && y > -4 * z && y < H + 70 * z) cosas.push([y, 5, o, x]); }
+      if (zp >= ZP_CERCA) for (const C of caravanas()) { for (const b of C.bichos) { const [x, y] = pant(b.x, b.y); if (x > -40 * z && y > -40 * z && x < W + 40 * z && y < H + 40 * z) cosas.push([y, 3, { b, C }, x]); } if (C.puesto) { const [x, y] = pant(C.puesto.x, C.puesto.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) cosas.push([y + 2 * z, 4, C, x]); } }
+      if (zp >= ZP_CERCA) for (const id of VIAS) if (RUTA_M[id]) { const c = RUTA_M[id].corral, [x, y] = pant(c.x, c.y); if (x > -60 * z && y > -60 * z && x < W + 60 * z && y < H + 60 * z) corral(ctx, c, x, y, z); }
       if (TRIB && z >= 0.6) { const [x, y] = pant(TRIB.x, TRIB.y); if (x > -60 * z && y > -20 * z && x < W + 60 * z && y < H + 60 * z) { tribuna(ctx, x, y, z, t); cosas.push([y - 9 * z, 6, -1, x - 20 * z], [y - 9 * z, 6, 1, x + 20 * z], [y, 6, 0, x]); if (z >= 1.3) cartel(ctx, x, y - 38 * z, mitin() ? "🎙️ Discurso del presidente" : "🎙️ Tribuna del presidente", z, null); } }
       if (zp >= 0.7 || FUO) campoImperial(ctx, pant, W, H, z, t, zp, cosas);
       if (zp >= 0.7) campoSuper(ctx, pant, W, H, z, t); pintaRegalos(ctx, pant, W, H, z, t);
-      if (zp >= 0.9) for (const B of BICHOS_D()) { const [x, y] = pant(B.x, B.y); if (x > -40 * z && x < W + 40 * z && y > -40 * z && y < H + 40 * z) cosas.push([y, 7, B, x]); }
+      if (zp >= ZP_CERCA) for (const B of BICHOS_D()) { const [x, y] = pant(B.x, B.y); if (x > -40 * z && x < W + 40 * z && y > -40 * z && y < H + 40 * z) cosas.push([y, 7, B, x]); }
       if (GRANDES.length && z >= 0.15) { suelosG(ctx, pant, W, H, z); pintaGrandes(ctx, pant, W, H, z, zp, cosas, cam.sinGrandes, cam.omiteG); } // 🗳️
-      if (z >= 0.5) pintaObras(ctx, pant, W, H, z, zp);
-      if (zp >= 0.9) cementerio(ctx, pant, W, H, z, false); // el suelo, debajo de la gente
-      if (zp >= 0.9 && EMP && !EMP.oculto) for (const p of PERROS) { const [x, y] = pant(p.x, p.y); if (x > -20 * z && x < W + 20 * z && y > -4 * z && y < H + 24 * z) cosas.push([y, 8, p, x]); }
-      if (zp >= 0.9 && (PS.em || PS.pe)) for (const e of cosasPaseo()) { const [x, y] = pant(e.x, e.y); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 10, e, x]); } // 🚶 la escolta, las correas, el trono vacío…
-      if (zp >= 0.9) for (const [a, b] of fogatas()) { const [x, y] = pant(a, b); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 9, franja() === "fiesta", x]); }
-      if (zp >= 0.9) for (const e of EXTRAS) { const [x, y] = pant(e.x, e.y); if (x > -60 * z && x < W + 60 * z && y > -20 * z && y < H + 90 * z) cosas.push([e.encima ? y + 1e5 : y, 10, e, x]); } // 🎒 cada turista, en su sitio entre lo demás (lo que vuela, encima)
-      if (zp >= 0.9 && APOYO) { for (const o of APOYO.props) { const [x, y] = pant(o.x, o.y); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 11, o, x]); } for (const p of APOYO.jinetes) if (p.monta && !p.oculto) { const [x, y] = pant(p.x, p.y); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y - 0.01, 11, { k: "montura", p }, x]); } } // ⚔️ los trastos de la batalla y los trotadores de la caballería
-      if (NAVIDAD && z >= 0.6) for (const a of ADORNOS) { if (zp < 0.9 && a.k !== 'abeto') continue; const [x, y] = pant(a.x, a.y); if (x > -30 * z && x < W + 30 * z && y > -4 * z && y < H + 60 * z) cosas.push([y, 12, a, x]); }
-      if (OMNI_G.length && zp >= 0.9) omniCosas(cosas, pant, W, H, z); // 👁️
+      if (z >= 0.15) pintaObras(ctx, pant, W, H, z, zp);
+      if (zp >= ZP_CERCA) cementerio(ctx, pant, W, H, z, false); // el suelo, debajo de la gente
+      if (zp >= ZP_CERCA && EMP && !EMP.oculto) for (const p of PERROS) { const [x, y] = pant(p.x, p.y); if (x > -20 * z && x < W + 20 * z && y > -4 * z && y < H + 24 * z) cosas.push([y, 8, p, x]); }
+      if (zp >= ZP_CERCA && (PS.em || PS.pe)) for (const e of cosasPaseo()) { const [x, y] = pant(e.x, e.y); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 10, e, x]); } // 🚶 la escolta, las correas, el trono vacío…
+      if (zp >= ZP_CERCA) for (const [a, b] of fogatas()) { const [x, y] = pant(a, b); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 9, franja() === "fiesta", x]); }
+      if (zp >= ZP_CERCA) for (const e of EXTRAS) { const [x, y] = pant(e.x, e.y); if (x > -60 * z && x < W + 60 * z && y > -20 * z && y < H + 90 * z) cosas.push([e.encima ? y + 1e5 : y, 10, e, x]); } // 🎒 cada turista, en su sitio entre lo demás (lo que vuela, encima)
+      if (zp >= ZP_CERCA && APOYO) { for (const o of APOYO.props) { const [x, y] = pant(o.x, o.y); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 11, o, x]); } for (const p of APOYO.jinetes) if (p.monta && !p.oculto) { const [x, y] = pant(p.x, p.y); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y - 0.01, 11, { k: "montura", p }, x]); } } // ⚔️ los trastos de la batalla y los trotadores de la caballería
+      if (NAVIDAD && z >= 0.3) for (const a of ADORNOS) { if (zp < ZP_CERCA && a.k !== 'abeto') continue; const [x, y] = pant(a.x, a.y); if (x > -30 * z && x < W + 30 * z && y > -4 * z && y < H + 60 * z) cosas.push([y, 12, a, x]); }
+      if (OMNI_G.length && zp >= ZP_CERCA) omniCosas(cosas, pant, W, H, z); // 👁️
       if (z >= 0.15) { pintaMar(ctx, pant, W, H, z, zp, t, cosas); if (DESP && z >= 0.5) pintaDespacho(ctx, pant, W, H, z, t, cosas); } // ⛵
       cosas.sort((a, b) => a[0] - b[0]);
       for (const [y, tipo, c, x] of cosas) {
@@ -8289,8 +8411,8 @@
         }
         const p = c;
         p._sx = x; p._sy = y; p._z = zp;
-        const TP = p.vuelo > 0.02 || (p.escala > 1.2 && !p.paseo) ? null : tapadoPor(p); p._tap = Boolean(TP && TP.lleno); if (TP && zp < 0.9) { if (TP.lleno) continue; } else if (TP) { pintaTapado(ctx, p, x, y, zp, z, TP); continue; } // 🏙️ (pulido) quien está detrás de un edificio alto: solo lo que asoma
-        if (zp < 0.9) { ctx.fillStyle = p.id === "emperador" ? "#ffd23f" : (p.pal && p.pal.c) || "#ffffff"; ctx.fillRect(Math.round(x - 1.5), Math.round(y - 5), 3, 5); continue; }
+        const TP = p.vuelo > 0.02 || (p.escala > 1.2 && !p.paseo) ? null : tapadoPor(p); p._tap = Boolean(TP && TP.lleno); if (TP && zp < ZP_CERCA) { if (TP.lleno) continue; } else if (TP) { pintaTapado(ctx, p, x, y, zp, z, TP); continue; } // 🏙️ (pulido) quien está detrás de un edificio alto: solo lo que asoma
+        if (zp < ZP_CERCA) { figurita(ctx, p, x, y, zp); continue; }
         if (p.id === "emperador" && p.paseo) { sprite(ctx, p, x, y, zp); continue; } // 🚶 trae su propia sombra
         if (!(p.tarea === "duerme" && p.estado === "tarea")) { ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); }
         if (p.brinco > reloj) { ctx.save(); ctx.translate(0, -Math.round(Math.abs(Math.sin((p.brinco - reloj) * 7)) * 5 * zp)); sprite(ctx, p, x, y, zp); ctx.restore(); continue; } // 🎒 el vecino cuyo dueño escribe en el chat del directo da un salto (solo lo pone la página del directo)
@@ -8300,14 +8422,14 @@
       { let k = 0; for (const v of vis) if (!v[0]._tap) vis[k++] = v; vis.length = k; } // 🏙️ (pulido) quien está entero detrás de un edificio no enseña rótulo, bocadillo ni icono
       TAPAN = []; vidaLenta(ctx, pant, W, H, z, zp, t, SF); rotuloCueva(ctx, pant, W, H, z, t); campoDoma(ctx, pant, W, H, z, t); pintaCeremonia(ctx, pant, W, H, zp, t);
       humoCasas(ctx, pant, W, H, z, t);
-      if (NAVIDAD && z >= 1) guirnaldas(ctx, pant, W, H, z, t);
+      if (NAVIDAD && zp >= ZP_CERCA) guirnaldas(ctx, pant, W, H, z, t);
       ambienteAlien(ctx, pant, W, H, z, t);
-      if (zp >= 0.9) campoSuperEncima(ctx, pant, W, H, z, t, zp);
-      if (zp >= 0.9 && TAPAN.length) for (const [p, x, y] of vis) { // quien está delante de algo que se acaba de pintar, otra vez encima
+      if (zp >= ZP_CERCA) campoSuperEncima(ctx, pant, W, H, z, t, zp);
+      if (zp >= ZP_CERCA && TAPAN.length) for (const [p, x, y] of vis) { // quien está delante de algo que se acaba de pintar, otra vez encima
         if (!TAPAN.some((r2) => y >= r2.yb - 0.5 * zp && y - 16 * zp < r2.yb && Math.abs(x - r2.x) < r2.w / 2 + 5 * zp && y - 14 * zp < r2.yb && y > r2.yb - r2.h - 30 * zp)) continue;
         { const TP = p.vuelo > 0.02 || (p.escala > 1.2 && !p.paseo) ? null : tapadoPor(p); if (TP) { pintaTapado(ctx, p, x, y, zp, z, TP); continue; } } // 🏙️ (pulido) y si además está detrás de un edificio, recortado
         ctx.fillStyle = "rgba(10,6,24,.35)"; ctx.fillRect(Math.round(x - 3 * zp), Math.round(y), Math.round(6 * zp), Math.max(1, Math.round(zp))); sprite(ctx, p, x, y - (p.monta ? 7.5 * zp : 0), zp); }
-      if (zp >= 0.9 && TAPAN.length && (PS.em || PS.pe)) repintaPaseo(ctx, pant, z, zp, t, vis); // 🚶 la capa, la escolta y las correas, también delante de monumentos y vitrinas
+      if (zp >= ZP_CERCA && TAPAN.length && (PS.em || PS.pe)) repintaPaseo(ctx, pant, z, zp, t, vis); // 🚶 la capa, la escolta y las correas, también delante de monumentos y vitrinas
       // bandadas: pájaros de día y murciélagos de noche, con su sombra en el suelo
       if (z >= 0.6) for (const b of voladores) {
         const wx0 = envolver(b.x0 + b.v * t, PW), n = nocturnidad(Math.floor(wx0 / T));
@@ -8389,7 +8511,7 @@
       }; pintaNombresD();
       const pintaVecinoD = () => {
       // el vecino del día (lo elige el turno de cada noche): estrella dorada encima y su cartel
-      if (VECINO && VECINO._sx != null && zp >= 0.9) {
+      if (VECINO && VECINO._sx != null && zp >= ZP_CERCA) {
         const s = Math.max(9, W / 70, Math.min(26, 2.4 * zp)), x = VECINO._sx, y = VECINO._sy - (zp >= 3.4 ? 15.5 * zp + 22 + s : 17 * zp) - (VECINO.dice && reloj < VECINO.hasta ? 9 * zp + 14 : 0) - Math.sin(t * 3) * 1.5 * Math.min(zp, 6);
         ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 4); ctx.drawImage(halo("#ffd23f"), x - s * 2.2, y - s * 2.2, s * 4.4, s * 4.4); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#5a3a00"; ctx.lineWidth = Math.max(1, s / 6); ctx.beginPath();
@@ -8517,7 +8639,7 @@
         const agita = Math.round(Math.sin(t * 1.7 + b.i * 2) * 0.9) * z; ctx.globalAlpha = noche ? 0.55 : 0.75; sF(S.rf, x - BV.OX * z, y - BV.OY * z + agita * 0.5); ctx.globalAlpha = 1;
         if (b.anda) for (let k = 1; k < 13; k++) { const e = Math.round((b.s - 14 - k * 7) / t0.paso); if (e < 1) break; const dx = haciaX(t0.xs[e + 1], t0.xs[e - 1], PW), dy = t0.ys[e + 1] - t0.ys[e - 1], l = Math.hypot(dx, dy) || 1, [wx, wy] = pant(t0.xs[e], t0.ys[e]), an = 3 + k * 1.15, v = Math.sin(t * 5 + k * 1.9); ctx.globalAlpha = 0.72 * (1 - k / 13); for (const s of [-1, 1]) P(wx - dy / l * an * s * z, wy + dx / l * an * 0.7 * s * z + v * 0.5 * z, 5 - k * 0.2, 1.3, E === 3 ? "#a8f6ff" : "#ffffff"); if (k < 8) P(wx + v * 2 * z, wy, 5 - k * 0.5, 1, E === 3 ? "#7aeaff" : "#dff6ff"); } ctx.globalAlpha = 1; // la estela
         cosas.push([y, 10, { pinta: () => pintaBarco(ctx, b, S, x, y + agita, z, t, noche, E) }, x]);
-        if (b.en && zp >= 0.9) estibaB(ctx, b, x, y + 8 * z, z, zp, t, cosas);
+        if (b.en && zp >= ZP_CERCA) estibaB(ctx, b, x, y + 8 * z, z, zp, t, cosas);
         if (z >= 1.3 && b.en) cartel(ctx, x, y - 58 * z, b.quieto ? "⚓ Amarrado: esta noche no se navega" : b.sale > 60 ? `${E === 3 ? "🚀" : E ? "🚢" : "⛵"} ${b.nombre} · sale en ${Math.ceil(b.sale / 60)} min` : `${E === 3 ? "🚀" : E ? "🚢" : "⛵"} ${b.nombre} · ¡a bordo!`, z, null); } }
     function pintaBarco(ctx, b, S, x, y, z, t, noche, E) { const X = Math.round(x), Y = Math.round(y), w = Math.round(BV.W * z), h = Math.round(BV.H * z), ca = Math.cos(b.rumbo * Math.PI / 8);
       if (b.en) { ctx.strokeStyle = "#e8d8b0"; ctx.lineWidth = Math.max(1, z * 0.6); for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(X + s * 24 * z, Y - 7 * z); ctx.quadraticCurveTo(X + s * 31 * z, Y + 3 * z, x + (s > 0 ? 36 : -34) * z, Y + 5 * z); ctx.stroke(); } } // los cabos, al bolardo
@@ -8621,6 +8743,10 @@
         LLEGADA = { x: sx, y: sy, a, grande, arca, fragata, fin: hasta ? hasta - 0.8 : los.length ? los.at(-1).sale + 1 : a + 2 };
         return LLEGADA;
       },
+      // (optimización) fondo(ms): el mapa de lejos se va pintando en los ratos libres (lo llama quien pinta cuando le sobra una imagen; true = ya está entero)
+      faltan: () => FALTAN_T, // (optimización) trozos a la vista que aún no están pintados (para medir cuánto tarda en estar todo)
+      nivel: (z) => (z * E >= ZP_CERCA ? 1 : 0) + (z >= 0.6 ? 2 : 0), // (optimización) de cerca o de lejos (y, más lejos, cuando se van la tribuna y los pájaros): quien pinta funde la imagen cuando cambia
+      fondo: (ms = 8) => (pint ? pint.fondo(performance.now() + ms, VIS ? VIS.x : LUGARES.palacio.x, VIS ? VIS.y : LUGARES.palacio.y, VIS ? (VIS.z >= 0.75 ? Math.min(1400, Math.max(VIS.hw, VIS.hh) + 220) : 600) : 0) : true), // de lejos, solo los de en medio: es adonde se suele acercar
       PW, PH, LUGARES, obras, gente, fauna, naves, paso, dibujar: (...a) => { fijar(); SIN = Boolean(a[1]?.sinNombres); LETRA = a[1]?.letra || 1; return dibujar(...a); }, quien, cosa: (x, y) => conSuenio(cosa(x, y)), minimapa: pint && pint.minimapa(), nocturnidad: (x) => nocturnidad(Math.floor(envolver(x, PW) / T)),
       PERROS, fauna, vedado, reloj: () => reloj, horda, hueste, rotas: () => rotasDe("palacio"), franja, progresoObra, enObras, faseAtaque, invasion, caidos, caravanas, estorba: () => DIN, corrales: () => Object.values(RUTA_M).map((v) => v.corral), cementerio: CEM, doma: DOMA, cueva: CUEVA, incursion, cuartel: CAMPO, fuerte: FU, tribuna: TRIB, andable, solidos: SOLIDOS, caja, anillo: () => ANILLO.slice(0, HECHOS + HOY_T), plantas: (cx, cy) => pint.objsDe(cx, cy), viaje, expediciones, vecino: () => VECINO, recursos, INDUSTRIA, TRABAJO, TURNOS, RANGO_COL, clima, eclipse, estrella, barcas: () => barcas(), hallazgos: hallazgosHasta, METAS, caminos: CAMINOS, red: RED, recorrido, reparto: () => ({ lista: panLista(), hornada: hornada(), ronda: rondaPan(), quien: REPARTE }), muralla: () => muralla(),
       dondeDuerme, noctambulo, durmiendo: () => DENTRO_N, enCalle, calleLados: anchoC, // 🛏️🚶 para la ficha y las pruebas

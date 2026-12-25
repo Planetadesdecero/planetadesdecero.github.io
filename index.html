@@ -27,7 +27,7 @@
 <meta name="twitter:title" content="Planeta desde Cero 🪐 Cada comentario es un vecino">
 <meta name="twitter:description" content="Comenta «ME APUNTO» y vivirás en el planeta con tu nombre. Busca tu @ y mira dónde vives.">
 <meta name="twitter:image" content="https://planetadesdecero.com/og.png">
-<link rel="icon" href="avatar.png">
+<link rel="icon" href="avatar-p.png">
 <link rel="apple-touch-icon" href="avatar.png">
 <link rel="stylesheet" href="css/planeta.css">
 <style>
@@ -127,7 +127,7 @@
 </head>
 <body>
 <header class="cab">
-  <img src="avatar.png" alt="" width="40" height="40">
+  <img src="avatar-p.png" alt="" width="40" height="40">
   <div class="cab-tx"><h1>Planeta desde Cero</h1><p id="cab-sub"><span>Cada comentario es un vecino</span></p></div>
   <button type="button" class="px ep" id="ep" aria-label="Cuánto falta para el próximo episodio"><small>Episodio</small><b id="ep-t">23:00</b></button>
 </header>
@@ -162,6 +162,7 @@
     ui: { vacio: ({ titulo, texto }) => `<div class="vacio"><h2>${titulo}</h2><p>${texto}</p><p><button class="px oro" onclick="location.reload()">Probar otra vez</button></p></div>` },
     seccion: (s) => { const el = document.getElementById("app"); s.pintar(el, { nueva: true }); },
   };
+  App.api().catch(() => {}); // (optimización) los datos se piden ya, mientras se descarga y se lee el motor (antes, después): llegan antes de hacer falta
 </script>
 <script src="js/planeta-familias.js"></script>
 <script src="js/planeta-motor.js"></script>

@@ -108,7 +108,7 @@
     } catch {}
   }
   function pintarEpoca(g, W, H, dt) {
-    const E = epoca, P = motor.LUGARES.palacio, z = Math.max(1.6, Math.min(W / 330, H / 300)), c = { x: P.x, y: P.y + (H > W ? 40 : 14), z, sinNombres: true }; cam.x = P.x; cam.y = P.y;
+    const E = epoca, P = motor.LUGARES.palacio, z = Math.max(1.6, Math.min(W / 330, H / 300)), c = { x: P.x, y: P.y + (H > W ? 40 : 14), z, sinNombres: true, calma: true }; cam.x = P.x; cam.y = P.y;
     if (!E.foto || E.foto.width !== W || E.foto.height !== H) { E.foto = document.createElement("canvas"); E.foto.width = W; E.foto.height = H; const m = PlanetaMotor.crear({ estado: E.estado, semilla: datos.semilla }); for (let i = 0; i < 20; i++) m.paso(0.05); E.m = m; E.n = 0; E.k = 0; }
     if (E.m) { motor.dibujar(g, c, W, H); E.m.dibujar(E.foto.getContext("2d"), c, W, H); g.drawImage(E.foto, 0, 0); if (++E.n > 45) E.m = null; return; } // el motor pinta la ciudad por trozos: unos fotogramas para que estén las dos enteras
     E.k += Math.min(0.05, dt) / 4; E.t = (E.t || 0) + dt; PlanetaMotor.cambioEpoca(g, W, H, { antes: (q) => q.drawImage(E.foto, 0, 0), ahora: (q) => motor.dibujar(q, c, W, H), cx: W / 2, cy: H / 2 - (c.y - P.y + 22) * z, k: Math.max(0, Math.min(1, E.k)), t: E.t, nivel: E.nivel }); if (E.k > 1.45) epoca = null;
@@ -214,7 +214,8 @@
       limitar();
     };
     mini.addEventListener("click", (e) => { const r = mini.getBoundingClientRect(); cam.x = (e.clientX - r.left) / r.width * motor.PW; cam.y = (e.clientY - r.top) / r.height * motor.PH; seguir = null; limitar(); });
-    el.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { zObjetivo = null; cam.z *= Number(b.dataset.z) > 0 ? 1.4 : 1 / 1.4; limitar(); }));
+    // (optimización) los botones + y − también acercan y alejan poco a poco, hacia el centro (antes saltaban de golpe un 40 %)
+    el.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { zObjetivo = Math.max(ZMIN, Math.min(ZMAX, (zObjetivo || cam.z) * (Number(b.dataset.z) > 0 ? 1.4 : 1 / 1.4))); ancla = [cv.width / 2, cv.height / 2]; }));
     const ir = (id) => { const L = motor.LUGARES[id]; if (!L) return; cam.x = L.x; cam.y = L.y; seguir = null; fijado = null; };
     el.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => ir(b.dataset.ir)));
     el.querySelector(".pl-sel").addEventListener("change", (e) => { ir(e.target.value); e.target.value = ""; });
@@ -343,15 +344,29 @@
     cv.addEventListener("pointerdown", () => { if (epoca && !epoca.m) epoca = null; });
     // Para la web pública (planeta-web/carnet.js): el motor que ya está en marcha y «llévame con esta persona» sin recargar.
     window.PlanetaVista = { motor, entrar(que, origen) { if (motor) entrar(que, origen); }, seguirA(nombre) { const p = motor.gente.find((x) => x.nombre === nombre); if (!p) return false; seguir = fijado = p; epoca = null; zObjetivo = null; cam.z = Math.max(cam.z, 8); limitar(); return true; } };
+    // (optimización, 25-12-2026) Dos cosas para que alejarse no dé saltos:
+    //  · el mapa de lejos (el planeta entero en pequeño, con la ciudad de hoy) se va pintando en las imágenes que en reposo no se pintan,
+    //    y cuando está entero, los trozos de alrededor de lo que se mira (motor.fondo);
+    //  · al cruzar el zoom en que las personas pasan a ser figuritas (y se van animales, adornos, tránsito…), la imagen anterior se funde con la
+    //    nueva en un cuarto de segundo, siguiendo a la cámara: todo cambia a la vez y sin golpe.
+    let nivelV = null, fund = null; const camV = { x: 0, y: 0, z: 0 }, SIN_MOV = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const bucle = (ahora) => {
       if (window.PlanetaInterior?.abierto) { if (ahora - ultimo >= 100) { ultimo = ahora; motor.paso(0.1); } raf = requestAnimationFrame(bucle); return; } // 🚪 dentro de una casa: el planeta sigue su vida, pero no se pinta
-      if (ahora - ultimo < 30 && ahora - toque > 700 && zObjetivo == null) { raf = requestAnimationFrame(bucle); return; }
+      if (ahora - ultimo < 30 && ahora - toque > 700 && zObjetivo == null) { if (motor.fondo && !epoca) motor.fondo(8); raf = requestAnimationFrame(bucle); return; }
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
       motor.paso(dt); zoomSuave(dt);
       if (seguir) { let dx = seguir.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; cam.x += dx * Math.min(1, dt * 4); cam.y += (seguir.y - (fijado && techoF() > 8 && cv.width / dpr < 760 ? 52 * dpr / cam.z : 0) - cam.y) * Math.min(1, dt * 4); }
       if (epoca) { try { pintarEpoca(g, cv.width, cv.height, dt); } catch { epoca = null; } if ((mini_t += dt) > 0.15) { mini_t = 0; pintarMini(); } raf = requestAnimationFrame(bucle); return; }
+      cam.calma = ahora - toque > 700 && zObjetivo == null; // nadie toca: se puede gastar algo más en pintar terreno nuevo
+      const nv = motor.nivel ? motor.nivel(cam.z) : 0;
+      if (nivelV !== null && nv !== nivelV && !SIN_MOV) { fund = fund || { cv: document.createElement("canvas"), t: 0 }; if (fund.cv.width !== cv.width || fund.cv.height !== cv.height) { fund.cv.width = cv.width; fund.cv.height = cv.height; }
+        const fg = fund.cv.getContext("2d"); fg.globalCompositeOperation = "copy"; fg.drawImage(cv, 0, 0); fund.x = camV.x; fund.y = camV.y; fund.z = camV.z; fund.t = ahora; } // la imagen de antes del cambio, tal cual está en pantalla
+      nivelV = nv;
       motor.dibujar(g, cam, cv.width, cv.height);
       if (SEC) niebla(g, cv.width, cv.height, ahora / 1000);
+      if (fund && fund.t) { const k = 1 - (ahora - fund.t) / 260; if (k <= 0) fund.t = 0; else { const e = cam.z / fund.z, W = cv.width, H = cv.height; let dx = fund.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW;
+        g.save(); g.globalAlpha = k * k * (3 - 2 * k); g.imageSmoothingEnabled = true; g.drawImage(fund.cv, W / 2 + dx * cam.z - W / 2 * e, H / 2 + (fund.y - cam.y) * cam.z - H / 2 * e, W * e, H * e); g.restore(); } }
+      camV.x = cam.x; camV.y = cam.y; camV.z = cam.z;
       let p = fijado || (raton && motor.quien(raton[0], raton[1])); if (p && enSecreto(p.x, p.y)) p = null;
       if (p && p.enCama) { let dx = p.enCama.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; mostrarFicha(p, cv.width / 2 + dx * cam.z, cv.height / 2 + (p.enCama.y - 30 - cam.y) * cam.z); } /* 🛏️ duerme dentro: la ficha, sobre su casa */ else if (p && p._sx != null) mostrarFicha(p, p._sx, p._sy); else if (cosaF && !fijado) mostrarCosa(); else ficha.hidden = true;
       ponEntrar();
