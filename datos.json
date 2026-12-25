@@ -3,7 +3,7 @@
  "dia": 5,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 54,
+ "seguidores": 160,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -3186,8 +3186,8 @@
     2,
     0
    ],
-   "oficio": "guardia",
-   "rol": "Guardia"
+   "oficio": "obrero",
+   "rol": "Cerrajero"
   },
   {
    "nombre": "@psr._.64",
