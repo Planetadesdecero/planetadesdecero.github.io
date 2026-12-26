@@ -49,6 +49,84 @@
   // «🏛️ Funcionarios del Imperio · 🦸 Superhombres Imperiales» o «🌾 Campo y Mar»: lo que se lee en la ficha de un vecino
   const etiqueta = (h) => { const f = FAMILIAS[familiaDe(h && h.oficio)]; if (!f) return ""; const r = RAMAS_IMPERIO[ramaImperial(h)]; return f.icono + " " + f.nombre + (r ? " · " + r.icono + " " + r.nombre : ""); };
 
+  // ── 🎭 GRUPOS (idea del creador, 26-12-2026): el TRABAJO dice qué hace cada uno (FAMILIAS); el GRUPO, qué ES ──
+  // Cientos de vecinos trabajan en la obra aunque pidieran ser dragón, patata o «tu mejor amigo». Su oficio no cambia: el grupo se calcula
+  // de su papel cada vez que hace falta y no se guarda en el estado. Cada vecino está en un grupo y solo en uno.
+  // El orden de esta tabla es el orden en que se ven. «corto» es el nombre para el móvil y los filtros.
+  const GRUPOS = {
+    feliz: { nombre: "Gente feliz y buena gente", corto: "Feliz", icono: "😊", tono: 52, desc: "Quien solo pide ser feliz, buena persona o ser como es. Al Emperador le caen bien: no piden aumento." },
+    amistad: { nombre: "Amistades, amores y familia", corto: "Amistades", icono: "🤝", tono: 335, desc: "Tu mejor amigo, tu novia, tu mamá, el primo del alcalde… Aquí todo el mundo conoce a alguien." },
+    mejor: { nombre: "Lo mejor de lo mejor", corto: "Lo mejor", icono: "🏆", tono: 40, desc: "Lo mejor de la clase, del equipo o del universo. Todos a la vez. El Emperador aún está contando medallas." },
+    mando: { nombre: "Responsables y gente al mando", corto: "Al mando", icono: "📋", tono: 215, desc: "Responsables de la tarta, de la noche, de todo… y jefes, alcaldes y príncipes. Mandar, manda el Emperador." },
+    bicho: { nombre: "Bichos y criaturas", corto: "Bichos", icono: "🐾", tono: 110, desc: "Gatos, dragones, leones, patos y algún monstruo. Se ruega no dar de comer a nadie sin preguntar." },
+    ser: { nombre: "Dioses y seres imposibles", corto: "Dioses y seres", icono: "✨", tono: 265, desc: "Dioses, demonios, aliens, vampiros y otra gente que no cabe en un formulario." },
+    cosa: { nombre: "Cosas con vida", corto: "Cosas", icono: "🥔", tono: 28, desc: "Una patata, una silla de masajes, un robot, una casa entera. El Imperio no discrimina a los objetos." },
+    villano: { nombre: "Villanos e impostores", corto: "Villanos", icono: "😈", tono: 350, desc: "Lo dicen ellos mismos en su papel. Por lo demás, buenos vecinos: saludan y pagan el pan." },
+    misterio: { nombre: "Misterios del teclado", corto: "Misterios", icono: "🌀", tono: 185, desc: "Frases que nadie ha conseguido entender. Los sabios del Imperio siguen en ello." },
+    oficio: { nombre: "Gente de oficio", corto: "De oficio", icono: "🛠️", tono: 20, desc: "Quien pidió un trabajo de verdad: guardias, magos, pilotos, peluqueros… Cada cual, en su familia de trabajos." },
+    nada: { nombre: "Sin pedir nada todavía", corto: "Sin pedir", icono: "🌱", tono: 150, desc: "Entraron sin decir qué querían ser. Mientras lo piensan, levantan la ciudad." },
+  };
+  const llano = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/n\u0303/g, "ñ").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zñ0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  // sin lo que va delante y no dice qué es: «quiero ser un gran dragón» → «dragon» · «tal cual es un águila» → «aguila»
+  const ADORNO = /^(me (gustaria|encantaria)|me apunto|quiero|quisiera|tal cual|ser|soy|es|un|uno|una|unos|unas|el|la|los|las|super|mega|gran|grande|pequeñ[oa]|mini|verdader[oa]|autentic[oa]|nuev[oa]|viej[oa]|joven|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+) (?=\S)/;
+  const pelado = (t) => { let a; do { a = t; t = t.replace(ADORNO, ""); } while (t !== a); return t; };
+  const re = (l) => new RegExp("^(?:" + l.replace(/\s*\n\s*/g, "") + ")(?![a-zñ0-9])");
+  // Las criaturas, los seres y las cosas mandan incluso sobre un oficio propio («Dragón de la guerra», «Triceratops»). Siempre se mira el
+  // PRINCIPIO del papel, que es lo que la persona es: «León de fuego» es un león, «Casa de los dragones» una casa y «Médico de dragones», médico.
+  const VILLANO = re("villan[oa]s?|villanisim[oa]|impostor(?:a|es|as)?|infiltrad[oa]s?|(?:rey|reina|señora?|am[oa]|dueñ[oa]) de (?:la oscuridad|las sombras|sombras|(?:las )?tinieblas)|malvad[oa]s?|traidor(?:a|es)?|supervillan[oa]s?|doctora? catastrofe");
+  const SER = re(`semidi[oa]s\\w*|dios(?:a|as|es)?|deidad|todopoderos[oa]|(?:arc)?angel(?:es)?|angelit[oa]|serafin\\w*|querubin\\w*|(?:mi |tu )?(?:demoni|diabl)\\w*|lucifer|satanas|krampus|vampir\\w+|fantasma\\w*|espiritu|zombi\\w*|esqueleto|
+    momia|(?:la )?(?:muerte|parca)|genio de (?:la )?lampara|hada|elf[oa]|duende\\w*|gnom[oa]|goblin|trasgo|ogr[oa]|trol|troll|sirena|triton|gigante|giganta|titan(?:es)?|golem\\w*|mutantes?|ser mutante|alien(?:s|igena\\w*)?|extraterrestre|marcian[oa]|
+    santa claus|papa noel|reyes? magos?|de los reyes magos|inmortal|omnipresente|trueno|ser (?:supremo|de otro mundo|magico|imposible)|centauro|minotauro|cupido|hombre invisible`);
+  const BICHO = re(`(?:mi |tu )?(?:gat|perr|lob|zorr|conej|pat|cerd|chanch|puerc|puerqu|cochin|mon|os)(?:o|a|os|as|it[oa]s?|ill[oa]s?)|(?:mi |tu )?(?:leon(?:a|es|cit[oa])?|tigr(?:e|es|esa|illo)|orca|mapache)|(?:mi |tu )?(?:mascota|cachorr[oa]|lomito|michi\\w*|minin[oa]|felin[oa]|canguro|panda|koala|gorila|chimpance|orangutan|simio|
+    pez|pececi\\w+|tiburon|ballena|delfin|pulpo|calamar|medusa|anemon\\w+|cangrejo|langosta|foca|nutria|ganso|oca|gall(?:o|ina)s?|poll(?:o|ito)s?|aguila|halcon|condor|gavilan|buho|lechuza|cuervo|pajar[oa]s?|pajarit[oa]|ave|loro|paloma|colibri|flamenco|pinguino\\w*|
+    ovej\\w+|borreg[oa]|corder[oa]|carnero|cabr(?:a|as|it[oa])|chiv[oa]|vac(?:a|as|quita)|toro|buey|caball(?:o|os|ito)|yegua|corcel|poni|potr[oa]|burr[oa]|cebra|unicornio|pegaso|alicornio|raton\\w*|ratit[oa]|rata|hamster|capibara|carpincho|cobaya|ardilla|erizo|castor|topo|murcielago|
+    ajolote|rana|sapo|salamandra|tortuga|serpiente|culebra|cobra|cocodrilo|caiman|lagart\\w+|iguana|camaleon|dinosauri[oa]s?|dino|triceratops|velociraptor|t rex|tiranosaurio|mamut|elefante|jirafa|hipopotamo|rinoceronte|camello|llama|alpaca|ciervo|venado|gacela|alce|reno|jabali|
+    gusan[oa]|hormig\\w+|abej\\w+|avispa|mariposa|mariquita|arana|araña|spider|escarabajo|cucaracha|mosca|mosquito|grillo|caracol|babosa|escorpion|alacran|dragon(?:a|es|cit[oa])?|draconid[oa]|dragonborn|fenix|grifo|kraken|hidra|quimera|kaiju|godzilla|yeti|bestia|criatura|bicho|animal(?:es)?|
+    monst\\w+|mounst\\w+)(?! (?:ball|bol)\\b)|(?:hombres?|mujer(?:es)?|human[oa]|niñ[oa]|bebe|chic[oa]|persona|guerrer[oa]) (?:lob[oa]s?|dragon\\w*|gat[oa]|pez|pajaro|tigre|leon)|licantrop[oa]|(?:jef[ea]|lider|rey|reina|alfa) (?:de |del )?(?:l[oa]s )?(?:clan de )?(?:(?:hombres|mujeres) lob[oa]s?|mon[oa]s|simios|gorilas)`);
+  const COSA = re(`cosas?|estatua|imagen|robot\\w*|androide\\w*|ciborg|cyborg|(?:mi |tu )?(?:casa|casita|hotel|castillo|torre|puente|edificio|silla|sillon|butaca|mesa|cama|sofa|puerta|ventana|nevera|frigorifico|heladera|licuadora|lavadora|tostadora|microondas|horno|secadora|lampara|foco|bombill[oa]|farol\\w*|reloj|espejo|
+    television|tele|ordenador|computador(?:a)?|portatil|celular|telefono|cargador|bateria|pila|cable|motor|coche|carro|auto|moto|camion|tractor|tren|barco|avion|avioneta|helicoptero|cohete|bicicleta|patinete|nave|cuerda|cuna|ducto|tubo|tarro|bote|frasco|botella|vaso|taza|plato|cuchara|tenedor|sarten|
+    olla|caj(?:a|as|ita|itas)|bolsa|mochila|zapat\\w+|calceti\\w+|sombrero|escudo|espada|martillo|piedra|roca|ladrillo|arbol|flor|planta|cactus|seta|hongo|estrella(?! (?:del? )?(?:la )?(?:rock|pop|cine|futbol|tele|tv|musica|television|equipo))|planeta|luna|sol|nube|tornado|huracan|volcan|holograma|virus|medicamento|pastilla|documento|archivo|bloc de notas|libro|cuaderno|lapiz|boligrafo|
+    video|tipo de videos?|texto|grafico|retrato|foto|fotografia|cuadro|chat|mensaje|chiste|meme|rompecabezas|puzle|balon|pelota|juguete|peluche|muñec[oa]|dado|rancho|cuenta bancaria|jueguito|patata\\w*|tomate|zanahoria|cebolla|aguacate|platano|banana|manzana|naranja|fresa|sandia|pepino|pepinillo|
+    queque|pastel|tarta|galleta|croqueta|empanada|taco|burrito|durum|kebab|pizza|hamburguesa|pan|barra de pan|bocadillo|sandwich|tortilla|arepa|queso|huevo|mazapan|chocolate|helado|donut|dona|churro|sopa|mate|cafe|leche|agua|zumo|jugo|refresco)|papas? (?:frita|rellena|asada|cocida|bravas?)s?`);
+  const FELIZ = re("(?:(?:persona|gente|muy|mas|tan|ser|siempre|solo) )*(?:felices|feliz|felicidad|agradecid[oa]|content[oa]|alegre)");
+  const LAZO = "amig\\w+|amistad\\w*|bro|compa|compi|compañer[oa]s?|novi[oa]s?|noviecit[oa]|pareja|espos[oa]|marid[oa]|prometid[oa]|crush|amante|amor(?:es|cito)?|ex|alma gemela|herman\\w+|prim[oa]s?|ti[oa]|padres?|madres?|papa|mama|papi|mami|papito|mamita|padrastro|madrastra|hij[oa]s?|abuel\\w+|niet[oa]|sobrin[oa]|suegr[oa]|cuñad[oa]|yerno|nuera|padrin[oa]|madrina|gemel[oa]|familia|aliad[oa]|seguidora?";
+  const AMIGO = re("(?:mejor(?:es)?|buen[oa]?s?|tu|mi|su|de la|como|gran|un|el|la|mas que) (?:mejor(?:es)? |buen[oa]? |gran )?(?:" + LAZO + ")|" + LAZO);
+  const CARINO = /^(como (tu|vos)|tu (vida|viej[oa]|clan|guardian\w*|heroe|heroina|lugar seguro|bebe|niñ[oa]|nen[ea])|mi primer beso|mia|(hombre|mujer|persona|chic[oa]|alguien|futuro|unic[oa])\b.*\b(contigo|que me (quiera|ame|llame|ayude)|tu corazon))\b/;
+  const MEJOR = /^((el |la |los |las |lo |tu |mi |al )*(mejor(es)?|primer(o|os|a|as)?(?! (ministr[oa]|vez|division|beso)))|((el |la |al )?mas|un poco mas|tan|muy) (grande|fuerte|importante|poderos[oa]|ric[oa]|temid[oa]|list[oa]|inteligente|guap[oa]|lind[oa]|alt[oa]|rapid[oa]|famos[oa]|perfect[oa]|musculos[oa]|crack|pro|aura)|el que mas|(fuerte|ric[oa])$|poderos[oa]$|legendari[oa]|leyenda|invencible|campeon\w*|ganador\w*|crack|goat|top|numero uno|superior|millonari[oa]|multimillonari[oa]|su primera opcion|geni[oa](?! de)|(hombre|mujer|persona|chic[oa]|ser)( con)? mas(?! de))(?![a-zñ])/;
+  const MANDO = re("(?:muy )?responsables?|(?:tu |mi )?(?:jef[ea]s?|lider\\w*|capitan\\w*|director\\w*)|encargad[oa]|acargo|a cargo|alcald\\w+|dueñ[oa]|propietari[oa]|admi|admin\\w*|monarca|rey(?:es)?|reina|princip[ea]|princes[ao]|emperador|emperatriz|dictador\\w*|presidente|presidenta|vicepresident[ea]|gobernador\\w*|que gobierne|primer[oa]? ministr[oa]|ministr[oa]|duque|duquesa|conde|condesa|marques\\w*|coordinador\\w*|buen[oa]? coordinador\\w*|parte de la casa real");
+  const OFICIO_SUELTO = re("constructor\\w*|obrer[oa]|albañil|trabajador\\w*|tecnic[oa]|electricista|mecanic[oa]|arquitect[oa]|abogad[oa]|juez|jueza|medic[oa]|doctor\\w*|maestr[oa]|profe\\w*|estudiante|alumn[oa]|mag[oa]|bruj[oa]|soldado|guardia\\w*|policia|detective|espia|agente|militar|caballer[oa]|guerrer[oa]|berserker|samurai|ninja|verdugo|slayer|cura|diacon\\w*|sacerdot\\w*|monj[ea]|profeta|bufon\\w*|payas[oa]|mariachi\\w*|musico|musica|cantante|artista|actriz|mangaka|poeta|dj|streamer|youtuber|gamer|influencer|modelo|trader|chef|piloto|futbolista|atleta|heroe|heroina|superheroe|superheroina|de las fuerzas especiales|estrella|scout|especialista|expert[oa]|psicolog[oa]|astronauta|pirata|empresari[oa]|secretari[oa]|bibliotecari[oa]|veterinari[oa]|funcionari[oa]");
+  const POR_COMO_ACABA = /^(?!primer|sincer|groser|protagonista|feminista|machista|turista|optimista|pesimista|ajedrecista$|portador|amor|mejor|peor|dolor|señor|color|error|valor|menor|mayor|autor de|perdedor|soñador|dinero|verdader|solter|extranjer|entero|cualquiera|manera|bandera|madera|escalera|cartera|calavera|frontera|soltera|afuera|fuera|era |espera|quiera|primavera|solitari|necesari|escenari|aniversari|seductor|destructor|ventilador)[a-zñ]{2,}(er[oa]|ista|dora?|tora?|sora?|log[oa]|graf[oa]|nauta)$/;
+  const BUENO = re("aldean[oa]|vecin[oa]|buen(?:o|a|os|as)? (?:person\\w*|gente|hombre|mujer|chic[oa]|ejemplo|vecin[oa]|candidat[oa]|ser)|buen[oa] para|ejemplo|hombres?|mujer(?:es)?|human[oa]|personas?(?! puede)|gente|chic[oa]|niñ[oa]s?|señora?|bebe|macho|femboy|tomboy|gotic[oa]|emo|otaku|friki|peruan[oa]|mexican[oa]|colombian[oa]|argentin[oa]|español\\w*|chilen[oa]|venezolan[oa]|ecuatorian[oa]|bolivian[oa]|(?:muy |tan )?(?:normal|cursi|sincer[oa]|amable|tranquil[oa]|buen[oa]|libre|unic[oa]|graciosa?|gracioso|timid[oa]|especial)|alguien|util|feminista|optimista|solter[oa]|lo[kq]u?it[oa]|lok[oa]|loc[oa]");
+  function grupoDeTexto(rol) {
+    const t = llano(rol), c = pelado(t), w = c.replace(/^(tu|mi|buen|buena) /, "").split(" ")[0];
+    if (/^mejor(es)? amig|^(tu|mi|el|la) mejor(es)? amig/.test(t)) return "amistad";
+    if (VILLANO.test(c)) return "villano";
+    if (FELIZ.test(t)) return "feliz";
+    { const m = pelado(c.replace(/^mejor /, "")); if (m !== c) { if (SER.test(m)) return "ser"; if (BICHO.test(m)) return "bicho"; } } // «el mejor gato del mundo» es un gato, y así se le dibuja
+    if (MEJOR.test(t) || MEJOR.test(c)) return "mejor";
+    if (SER.test(c)) return "ser"; if (BICHO.test(c)) return "bicho"; if (COSA.test(c)) return "cosa";
+    if (MANDO.test(c)) return "mando";
+    if (AMIGO.test(t) || AMIGO.test(c) || CARINO.test(t) || CARINO.test(c)) return "amistad";
+    if (OFICIO_SUELTO.test(c) || OFICIO_SUELTO.test(c.replace(/^(tu|mi|buen|buena) /, "")) || POR_COMO_ACABA.test(w)) return "oficio";
+    if (BUENO.test(t) || BUENO.test(c)) return "feliz";
+    return "misterio";
+  }
+  // El grupo de un vecino ({ oficio, rol, pide }): siempre uno y solo uno. Quien pidió algo que aún no existe (h.pide) cuenta por lo que pidió.
+  // La web no recibe lo que pidió, solo su grupo ya calculado (h.grupo).
+  const YA_GRUPO = new Map();
+  function grupoDe(h) {
+    if (!h) return "nada"; const propio = h.oficio && h.oficio !== "obrero", rol = String(h.rol || (h.oficio ? "" : h.pide) || "").trim();
+    if (!rol) return propio ? "oficio" : h.grupo && Object.prototype.hasOwnProperty.call(GRUPOS, h.grupo) ? h.grupo : "nada";
+    const k = (propio ? "+" : "-") + rol; let g = YA_GRUPO.get(k); if (g) return g;
+    if (propio) { const c = pelado(llano(rol)); g = VILLANO.test(c) ? "villano" : SER.test(c) ? "ser" : BICHO.test(c) ? "bicho" : COSA.test(c) ? "cosa" : "oficio"; } else g = grupoDeTexto(rol);
+    if (YA_GRUPO.size > 20000) YA_GRUPO.clear(); YA_GRUPO.set(k, g); return g;
+  }
+  const etiquetaGrupo = (h) => { const G = GRUPOS[grupoDe(h)]; return G.icono + " " + G.nombre; };
+  // ¿Se le dice en qué familia trabaja? Al dragón que solo lleva el casco de la obra porque su papel no es un oficio, no. Sí a quien pidió
+  // un oficio propio, a quien pidió uno de obra («Constructor Maestro», «Cerrajero»), a quien tiene puesto y a quien no ha pedido nada.
+  const DE_OBRA = re("constructor\\w*|obrer[oa]|albañil|trabajador\\w*|tecnic[oa]|electricista|mecanic[oa]|arquitect[oa]|cerrajer[oa]|fontaner[oa]|carpinter[oa]|soldador\\w*|ingenier[oa]|herrer[oa]|miner[oa]");
+  const trabajoVisible = (h) => { if (!h) return false; if (h.trabajo) return true; if (h.oficio && h.oficio !== "obrero") return true; const g = grupoDe(h); return g === "nada" || (g === "oficio" && DE_OBRA.test(pelado(llano(h.rol || h.pide)))); };
+
   // ── 🔋 la fuerza de la defensa del 31 («Tu batería es tu fuerza», 26-12-2026) ──
   // LA cuenta, una sola vez, para el motor, el turno, la web y el directo: cada vecino es un defensor, y cada 100 % de batería sumado entre todos
   // vale como otro más. estado.baterias = { "usuario" o "yt:usuario": 0–100 }; solo cuentan las de quien vive aquí, una vez cada una.
@@ -71,5 +149,5 @@
     return { n, energia, torretas, apoyo, total, meta: I.meta, fuerza: Math.min(1, total / meta), gana: total >= meta, escudo: Math.min(1, energia / (meta / 5)) };
   };
 
-  raiz.PlanetaFamilias = { FAMILIAS, familiaDe, RAMAS_IMPERIO, ramaImperial, etiqueta, claveBat, energiaDe, fuerzaInv, TORRETA_VALE, torretasDe, torretasHechas };
+  raiz.PlanetaFamilias = { FAMILIAS, familiaDe, RAMAS_IMPERIO, ramaImperial, etiqueta, GRUPOS, grupoDe, etiquetaGrupo, trabajoVisible, claveBat, energiaDe, fuerzaInv, TORRETA_VALE, torretasDe, torretasHechas };
 })(typeof window !== "undefined" ? window : globalThis);
