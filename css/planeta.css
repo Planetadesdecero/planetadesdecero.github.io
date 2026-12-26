@@ -4,6 +4,7 @@
 .pl-hud { position: absolute; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 .pl-chip { padding: 6px 12px; border-radius: 99px; background: rgba(5, 3, 15, .72); color: #fff; font-weight: 700; font-size: 14px; border: 1px solid rgba(255, 255, 255, .15); backdrop-filter: blur(4px); }
 .pl-chip.pl-invasion { background: rgba(120, 16, 40, .88); border-color: #ff6a7a; }
+.pl-chip.pl-energia { background: rgba(16, 52, 96, .9); border-color: #6ab4ff; }
 .pl-chip.tenue { font-weight: 500; color: #cfc8ff; }
 .pl-ir { position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 280px); }
 .pl-zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 8px; }

@@ -3,7 +3,7 @@
  "dia": 6,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 354,
+ "seguidores": 360,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -33332,5 +33332,10 @@
   }
  },
  "nave": "2026-12-25T22:00:00.000Z",
- "lejos": "lejos-c77404d6302b.webp"
+ "lejos": "lejos-f58a9888a7cf.webp",
+ "portada": {
+  "n": "portada-f58a9888a7cf.webp",
+  "z": 2
+ },
+ "terreno": "terreno-c115663a8034.bin"
 }

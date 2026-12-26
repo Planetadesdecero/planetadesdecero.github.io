@@ -35,7 +35,7 @@
     salir();
     el.innerHTML = `<div class="pl-marco"><button type="button" class="mapa-ampliar" data-ampliar aria-label="Ampliar el mapa"></button>
       <canvas class="pl-lienzo" aria-label="El planeta"></canvas>
-      <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip" id="pl-hora" hidden></span><span class="pl-chip pl-invasion" id="pl-inv" hidden></span><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
+      <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip" id="pl-hora" hidden></span><span class="pl-chip pl-invasion" id="pl-inv" hidden></span><span class="pl-chip pl-energia" id="pl-ener" title="Tu batería es tu fuerza: cada 100 % sumado entre todos cuenta como un defensor más y carga el escudo del palacio" hidden></span><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
       <div class="pl-ir"><button class="boton peq" data-ir="palacio">👑 Palacio</button><button class="boton peq pl-ver-lista" aria-expanded="false">👥 Habitantes</button><button class="boton peq pl-ver-vecino" hidden>⭐ Vecino del día</button><button class="boton peq pl-ver-mapa" aria-expanded="false">🗺️ Mapa del Explorador</button><button class="boton peq pl-ver-soc" aria-expanded="false">🏛️ Sociedad</button><a class="boton peq" href="#mando">📋 Control</a><select class="campo pl-sel" aria-label="Ir a un lugar"><option value="">Ir a…</option></select></div>
       <div class="pl-zoom"><button class="boton peq" data-z="1" aria-label="Acercar">+</button><button class="boton peq" data-z="-1" aria-label="Alejar">−</button></div>
       <canvas class="pl-mini" width="240" height="113" aria-label="Minimapa"></canvas>
@@ -73,9 +73,11 @@
     // #planeta?prueba=300 → simula 300 seguidores (para ver cómo se llenará)
     const prueba = Number(new URLSearchParams(location.hash.split("?")[1] || "").get("prueba")) || 0;
     if (prueba) { datos = { ...datos, seguidores: prueba }; el.querySelector("#pl-pob").textContent = `${App.num(prueba)} vecinos (prueba)`; }
-    await Promise.race([PlanetaMotor.preparar(datos.semilla), new Promise((ok) => setTimeout(ok, 4000))]); if (yo !== cargar.n) return;
-    motor = PlanetaMotor.crear({ estado: datos, semilla: datos.semilla });
-    if (datos.lejos && !prueba && motor.fotoLejos) { const f = new Image(), M = motor; f.decoding = "async"; f.onload = () => M.fotoLejos(f); f.src = datos.lejos; } // 🖼️ el mapa de lejos, ya pintado por el servidor (si falla, se pinta aquí como siempre)
+    if (datos.portada && !prueba && !/[?&](ir|seguir|z)=/.test(location.hash)) portada(el, datos.portada);
+    await Promise.race([PlanetaMotor.preparar(datos.semilla, datos), new Promise((ok) => setTimeout(ok, 4000))]); if (yo !== cargar.n) return;
+    if (portada.lista) { await Promise.race([portada.lista, new Promise((ok) => setTimeout(ok, 1200))]); await new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0))); if (yo !== cargar.n) return; } // que se vea la portada antes de ponerse a construir
+    motor = PlanetaMotor.crear({ estado: datos, semilla: datos.semilla }); portada.lista = null; if (portada.im) motor.portada?.(portada.im, datos.portada.z);
+    if (datos.lejos && !prueba && motor.fotoLejos) { const f = new Image(), M = motor; f.decoding = "async"; f.onload = () => M.fotoLejos(f); f.src = datos.lejos; M.fotosLejos?.((a, b) => new Promise((ok, mal) => { const q = new Image(); q.decoding = "async"; q.onload = () => ok(q); q.onerror = mal; q.src = datos.lejos.replace(".webp", `-${a}-${b}.webp`); })); } // 🖼️ el mapa de lejos, ya pintado por el servidor (si falla, se pinta aquí como siempre)
     motor.ahorro?.(true); // 🔋 (aguante) con miles de vecinos, los que no se ven van a zancadas: el móvil no se ahoga
     const sel = el.querySelector(".pl-sel");
     for (const L of Object.values(motor.LUGARES)) if (!esSecreto(L.id)) sel.insertAdjacentHTML("beforeend", `<option value="${L.id}">${esc(L.nombre)}</option>`);
@@ -86,6 +88,10 @@
     if (!prueba && !q.get("seguir") && !q.get("ir")) verEpoca(q.get("epoca")); // #planeta?epoca=1 la repite
     const sg = q.get("seguir"); if (sg) { seguir = motor.gente.find((p) => p.nombre === sg) || null; if (seguir) { cam.x = seguir.x; cam.y = seguir.y; cam.z = Math.max(cam.z, 8); } }
   }
+
+  // 🖼️ (26-12-2026) LA PORTADA: mientras el móvil monta el planeta se ve ya el palacio de hoy, pintado por el servidor (planeta-foto.mjs) con la misma cámara con la
+  // que se abre. Cuando el motor está listo, dibuja encima y empieza a moverse. Son unos 100 KB y, si falla, se entra como siempre.
+  function portada(el, P) { portada.lista = new Promise((ok) => { const im = new Image(); im.onerror = ok; im.onload = () => { portada.im = im; try { const cv = el.querySelector(".pl-lienzo"), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); if (!motor) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); const g = cv.getContext("2d"), z = innerWidth < 760 ? 4.5 : 6, k = z / P.z; g.imageSmoothingEnabled = false; g.fillStyle = "#120c20"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, Math.round(cv.width / 2 - im.width * k / 2), Math.round(cv.height / 2 - im.height * k / 2), Math.round(im.width * k), Math.round(im.height * k)); } } catch {} ok(); }; im.src = P.n; }); }
 
   // 🚀 a las 23:00, la nave en directo: aterriza a los 12 s y bajan todos los nuevos en un minuto largo (datos.nave la pone planeta-web.mjs)
   const NAVE = { espera: 12, dura: 75 };
@@ -149,7 +155,7 @@
       const red = arroba(p), mismo = p.usuario && p.nombre.toLowerCase() === `@${p.usuario}`; // si su nombre ya es su @, no se repite: solo de qué red es
       ficha.innerHTML = `<div class="pl-quien"><b>${p.rango ? `${PlanetaMotor.RANGOS[p.rango][1]} ` : ""}${esc(p.nombre)}</b>${red ? `<small class="pl-arroba">${esc(mismo ? red.split(" · ")[1] : red)}</small>` : ""}<span class="pl-papel">${esc(p.especial ? p.rol : p.papel || p.oficio ? p.rol : p.trabajo ? motor.TRABAJO[p.trabajo.oficio].n : p.obrero ? "🧱 Constructor" : `Habitante ${noche ? "de la noche" : "del día"}`)}</span>${p.teclado ? `<small class="pl-teclado">Lo eligió su teclado ⌨️</small>` : ""}${chips ? `<div class="pl-chips">${chips}</div>` : ""}</div>`
         + `<div class="pl-hace"><strong>${esc(haciendo(p))}</strong>${V?.porque ? `<small>${esc(V.porque)}</small>` : ""}</div>`
-        + `<div class="pl-datos">${paseoTxt(p)}${familiaTxt(p).split(" · ").filter(Boolean).map(conIcono).join("")}${p.trabajo ? fila(motor.TURNOS[p.trabajo.turno].i, `Turno de ${motor.TURNOS[p.trabajo.turno].n.toLowerCase()}`) : ""}${donde ? fila("📍", esc(donde)) : ""}${V?.con ? fila("💬", esc(V.con)) : ""}${V ? fila("🧩", esc(V.caracter)) : ""}${V?.estado ? conIcono(V.estado) : ""}${V?.mascota ? fila("🐾", esc(V.mascota)) : ""}${V?.ventas ? fila("🪙", esc(V.ventas)) : ""}${p.amigo && !(p.pareja && p.apuntado) ? fila(p.pareja ? "💞" : "🤝", `${p.pareja ? "Pareja de" : "Amigo de"} ${esc(p.amigo.nombre)}`) : ""}${p.cumple ? fila("🎂", `Hoy hace ${p.cumple} días que llegó`) : ""}</div>`;
+        + `<div class="pl-datos">${paseoTxt(p)}${(() => { const q = motor.puestoBatalla?.(p); return q ? fila(q.i, `El 31, en la batalla: <b style="font-size:inherit">${esc(q.t)}</b>`) : ""; })()}${familiaTxt(p).split(" · ").filter(Boolean).map(conIcono).join("")}${p.trabajo ? fila(motor.TURNOS[p.trabajo.turno].i, `Turno de ${motor.TURNOS[p.trabajo.turno].n.toLowerCase()}`) : ""}${donde ? fila("📍", esc(donde)) : ""}${V?.con ? fila("💬", esc(V.con)) : ""}${V ? fila("🧩", esc(V.caracter)) : ""}${V?.estado ? conIcono(V.estado) : ""}${V?.mascota ? fila("🐾", esc(V.mascota)) : ""}${V?.ventas ? fila("🪙", esc(V.ventas)) : ""}${p.amigo && !(p.pareja && p.apuntado) ? fila(p.pareja ? "💞" : "🤝", `${p.pareja ? "Pareja de" : "Amigo de"} ${esc(p.amigo.nombre)}`) : ""}${p.cumple ? fila("🎂", `Hoy hace ${p.cumple} días que llegó`) : ""}</div>`;
       ficha.hidden = false;
       const r = cv.getBoundingClientRect(), fw = ficha.offsetWidth;
       ficha.style.left = `${Math.min(r.width - fw - 8, Math.max(8, mx / dpr - fw / 2))}px`;
@@ -333,10 +339,12 @@
     const HORA_TXT = { dormir: "💤 Duermen", despertar: "☕ Desayunan", trabajo: "🔨 Trabajan", comida: "🍲 Comen juntos", fiesta: "🎉 Fiesta en la plaza" };
     let chipHora = el.querySelector("#pl-hora"), ponerHora = () => { if (!motor?.franja) return; const pg = motor.progresoObra(), ob = motor.enObras?.length && pg < 1 ? ` · 🏗️ ${Math.round(pg * 100)} %` : ""; chipHora.textContent = (motor.eclipse?.() > 0 ? "🌑 ¡Eclipse! · " : motor.clima?.().tipo === "lluvia" ? "🌧️ Llueve · " : motor.clima?.().tipo === "bruma" ? "🌫️ Bruma · " : motor.clima?.().tipo === "nieve" ? "❄️ Nieva · " : motor.clima?.().tipo === "aurora" ? "🌌 Aurora · " : "") + HORA_TXT[motor.franja()] + ob; chipHora.hidden = false; ponerInvasion(); };
     // 👽 la invasión: cuánto queda, cuántos somos y cuántos hacen falta (motor.invasion())
-    const chipInv = el.querySelector("#pl-inv"), ponerInvasion = () => { const V = motor?.invasion?.();
+    const chipInv = el.querySelector("#pl-inv"), chipEner = el.querySelector("#pl-ener"), ponerInvasion = () => { const V = motor?.invasion?.();
+      // 🔋 el marcador de energía: cuánto suman todas las baterías y cómo va el escudo del palacio, hasta que acaba la batalla (los vecinos se cuentan aparte)
+      { const ver = V && V.energia > 0 && ["cuenta", "vispera", "batalla"].includes(V.fase); chipEner.hidden = !ver; if (ver) { const E = motor.escudoEnergia?.(); chipEner.textContent = `🔋 +${App.num(V.energia)} de energía · ${E?.roto ? "escudo agotado" : `escudo al ${Math.round((V.fase === "batalla" && E ? E.carga : V.escudo) * 100)} %`}`; } }
       // 🏅 el recuerdo: cuando ya está todo reparado (día 1 a las 21:00) y durante una semana, la batalla sigue apuntada arriba
       { const I0 = datos?.invasion, tb = I0 ? Date.parse(I0.batalla) : NaN, rec = !V && Number.isFinite(tb) && Date.now() > tb + 24 * 60e3 && Date.now() < tb + 8 * 864e5; chipInv.hidden = !V && !rec;
-        if (!V) { if (rec) { const n = I0.vecinos ?? (datos.habitantes || []).filter((h) => h && h.nombre).length, f = new Date(tb); chipInv.textContent = `🏅 ${f.getDate()}-${f.getMonth() + 1}: ${n >= I0.meta ? "ganamos la batalla" : "aguantamos la invasión"} con ${App.num(n)} vecinos`; } return; } }
+        if (!V) { if (rec) { const { n, gana } = window.PlanetaFamilias.fuerzaInv(datos), f = new Date(tb); chipInv.textContent = `🏅 ${f.getDate()}-${f.getMonth() + 1}: ${gana ? "ganamos la batalla" : "aguantamos la invasión"} con ${App.num(n)} vecinos`; } return; } }
       const m = Math.max(0, Math.ceil((V.ataca ?? V.falta ?? 0) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24, queda = d ? `${d} d ${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
       chipInv.textContent = { cuenta: `👽 Ataque en ${queda} · ${V.n}/${V.meta}`, vispera: `🚨 Atacan en ${queda} · somos ${V.n}`, batalla: `⚔️ ${motor.escena?.()?.nombre || "¡Nos atacan!"}`, reparar: `🔨 Reconstruyendo la ciudad · ${Math.round(V.u * 100)} %`, victoria: `🎉 ¡Aguantamos! ${V.n} vecinos contra los aliens` }[V.fase]; };
     ponerHora(); const relojHora = setInterval(ponerHora, 30000); const quitarAntes = montar.quitar; montar.quitar = () => { clearInterval(relojHora); quitarAntes?.(); };

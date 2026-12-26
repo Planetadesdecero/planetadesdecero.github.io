@@ -49,5 +49,23 @@
   // «🏛️ Funcionarios del Imperio · 🦸 Superhombres Imperiales» o «🌾 Campo y Mar»: lo que se lee en la ficha de un vecino
   const etiqueta = (h) => { const f = FAMILIAS[familiaDe(h && h.oficio)]; if (!f) return ""; const r = RAMAS_IMPERIO[ramaImperial(h)]; return f.icono + " " + f.nombre + (r ? " · " + r.icono + " " + r.nombre : ""); };
 
-  raiz.PlanetaFamilias = { FAMILIAS, familiaDe, RAMAS_IMPERIO, ramaImperial, etiqueta };
+  // ── 🔋 la fuerza de la defensa del 31 («Tu batería es tu fuerza», 26-12-2026) ──
+  // LA cuenta, una sola vez, para el motor, el turno, la web y el directo: cada vecino es un defensor, y cada 100 % de batería sumado entre todos
+  // vale como otro más. estado.baterias = { "usuario" o "yt:usuario": 0–100 }; solo cuentan las de quien vive aquí, una vez cada una.
+  // A las 21:00 del 31 el turno congela invasion.vecinos e invasion.energia: desde entonces no cambia aunque llegue gente.
+  //   n: personas («Somos N de 10.000») · energia: los defensores de más («+699 de energía») · total: los dos · fuerza: 0–1 · gana: se llega a la meta
+  //   escudo: 0–1, lo cargado que está el escudo del palacio. Lleno con una quinta parte de la meta (2.000 de energía para 10.000)
+  const claveBat = (h) => (h.red === "youtube" ? "yt:" : "") + String(h.usuario || "").toLowerCase();
+  const energiaDe = (estado) => {
+    const B = estado && estado.baterias; if (!B || typeof B !== "object") return 0;
+    const ya = new Set(); let s = 0;
+    for (const h of estado.habitantes || []) { if (!h || !h.nombre || !h.usuario) continue; const k = claveBat(h), v = Object.prototype.hasOwnProperty.call(B, k) ? Number(B[k]) : NaN; if (!Number.isFinite(v) || ya.has(k)) continue; ya.add(k); s += Math.max(0, Math.min(100, Math.round(v))); }
+    return Math.floor(s / 100);
+  };
+  const fuerzaInv = (estado) => {
+    const I = (estado && estado.invasion) || {}, meta = Number(I.meta) || 1, n = I.vecinos ?? ((estado && estado.habitantes) || []).filter((h) => h && h.nombre).length, energia = I.energia ?? energiaDe(estado), total = n + energia;
+    return { n, energia, total, meta: I.meta, fuerza: Math.min(1, total / meta), gana: total >= meta, escudo: Math.min(1, energia / (meta / 5)) };
+  };
+
+  raiz.PlanetaFamilias = { FAMILIAS, familiaDe, RAMAS_IMPERIO, ramaImperial, etiqueta, claveBat, energiaDe, fuerzaInv };
 })(typeof window !== "undefined" ? window : globalThis);
