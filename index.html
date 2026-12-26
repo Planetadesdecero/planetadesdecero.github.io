@@ -45,6 +45,7 @@
 
   /* ── el planeta, a pantalla entera ── */
   #app { position: fixed; inset: 0; }
+  #app.con-portada .pl-marco { background: none; }
   .pl-marco { height: 100% !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; }
   .mapa-ampliar, #pl-dia, #pl-pob, .pl-ir a[href="#mando"] { display: none !important; } /* el día y los vecinos ya están arriba; «Control» es del panel */
   .vacio { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 20px; color: var(--lila); }
@@ -162,6 +163,12 @@
     ui: { vacio: ({ titulo, texto }) => `<div class="vacio"><h2>${titulo}</h2><p>${texto}</p><p><button class="px oro" onclick="location.reload()">Probar otra vez</button></p></div>` },
     seccion: (s) => { const el = document.getElementById("app"); s.pintar(el, { nueva: true }); },
   };
+  // 🖼️ La portada (planeta-foto.mjs) se ve en cuanto llegan los datos, sin esperar a que baje el motor (600 KB: con mala cobertura, varios segundos a oscuras).
+  // Mismo sitio y tamaño que en planeta.js, portada(): cuando el lienzo está listo, la tapa.
+  App.api().then((d) => { const P = d && d.portada; if (!P || /[?&](ir|seguir|z|prueba)=/.test(location.hash)) return; const im = new Image();
+    im.onload = () => { const k = (innerWidth < 760 ? 4.5 : 6) / P.z / Math.min(2, devicePixelRatio || 1), el = document.getElementById("app");
+      el.style.background = `#120c20 url("${P.n}") center / ${im.width * k}px ${im.height * k}px no-repeat`; el.style.imageRendering = "pixelated"; el.classList.add("con-portada"); };
+    im.src = P.n; }).catch(() => {});
   App.api().catch(() => {}); // (optimización) los datos se piden ya, mientras se descarga y se lee el motor (antes, después): llegan antes de hacer falta
 </script>
 <script src="js/planeta-familias.js"></script>
