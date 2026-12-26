@@ -53237,6 +53237,17 @@
  "episodio": {
   "instagram": "https://www.instagram.com/reel/DhbYDOUCN9M/"
  },
+ "votacion": {
+  "dia": 7,
+  "opciones": [
+   "🗿 Gólem de piedra",
+   "🔆 Cañón de luz"
+  ],
+  "pregunta": "Para la batalla: ¿gólem de piedra o cañón de luz?",
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/DhbYDOUCN9M/"
+  }
+ },
  "nave": "2026-12-26T22:00:00.000Z",
  "lejos": "lejos-9d2f38872eb6.webp",
  "portada": {
