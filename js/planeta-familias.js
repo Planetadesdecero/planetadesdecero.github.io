@@ -54,7 +54,8 @@
   // vale como otro más. estado.baterias = { "usuario" o "yt:usuario": 0–100 }; solo cuentan las de quien vive aquí, una vez cada una.
   // A las 21:00 del 31 el turno congela invasion.vecinos e invasion.energia: desde entonces no cambia aunque llegue gente.
   //   n: personas («Somos N de 10.000») · energia: los defensores de más («+699 de energía») · total: los dos · fuerza: 0–1 · gana: se llega a la meta
-  //   escudo: 0–1, lo cargado que está el escudo del palacio. Lleno con una quinta parte de la meta (2.000 de energía para 10.000)
+  // Las torretas terminadas ayudan un poco: cada una vale por TORRETA_VALE defensores (seis son 150; la gente sigue siendo lo que decide).
+  //   torretas: cuántas hay en pie · apoyo: por cuántos defensores valen · escudo: 0–1, lo cargado que está el escudo del palacio. Lleno con una quinta parte de la meta (2.000 de energía para 10.000)
   const claveBat = (h) => (h.red === "youtube" ? "yt:" : "") + String(h.usuario || "").toLowerCase();
   const energiaDe = (estado) => {
     const B = estado && estado.baterias; if (!B || typeof B !== "object") return 0;
@@ -62,10 +63,13 @@
     for (const h of estado.habitantes || []) { if (!h || !h.nombre || !h.usuario) continue; const k = claveBat(h), v = Object.prototype.hasOwnProperty.call(B, k) ? Number(B[k]) : NaN; if (!Number.isFinite(v) || ya.has(k)) continue; ya.add(k); s += Math.max(0, Math.min(100, Math.round(v))); }
     return Math.floor(s / 100);
   };
-  const fuerzaInv = (estado) => {
-    const I = (estado && estado.invasion) || {}, meta = Number(I.meta) || 1, n = I.vecinos ?? ((estado && estado.habitantes) || []).filter((h) => h && h.nombre).length, energia = I.energia ?? energiaDe(estado), total = n + energia;
-    return { n, energia, total, meta: I.meta, fuerza: Math.min(1, total / meta), gana: total >= meta, escudo: Math.min(1, energia / (meta / 5)) };
+  // 🔫 estado.torretas = [{ i: su sitio (0–5), usuario, nombre, dia, desde, hasta }]: en obra entre «desde» y «hasta», y luego en pie para siempre. Es opcional: sin ella, todo como antes.
+  const TORRETA_VALE = 25, torretasDe = (estado) => (estado && Array.isArray(estado.torretas) ? estado.torretas.filter((t) => t && Number.isInteger(t.i) && t.i >= 0 && t.i < 6 && Number.isFinite(Date.parse(t.hasta))) : []);
+  const torretasHechas = (estado, ahora = Date.now()) => torretasDe(estado).filter((t) => ahora >= Date.parse(t.hasta));
+  const fuerzaInv = (estado, ahora = Date.now()) => {
+    const I = (estado && estado.invasion) || {}, meta = Number(I.meta) || 1, n = I.vecinos ?? ((estado && estado.habitantes) || []).filter((h) => h && h.nombre).length, energia = I.energia ?? energiaDe(estado), torretas = torretasHechas(estado, ahora).length, apoyo = torretas * TORRETA_VALE, total = n + energia + apoyo;
+    return { n, energia, torretas, apoyo, total, meta: I.meta, fuerza: Math.min(1, total / meta), gana: total >= meta, escudo: Math.min(1, energia / (meta / 5)) };
   };
 
-  raiz.PlanetaFamilias = { FAMILIAS, familiaDe, RAMAS_IMPERIO, ramaImperial, etiqueta, claveBat, energiaDe, fuerzaInv };
+  raiz.PlanetaFamilias = { FAMILIAS, familiaDe, RAMAS_IMPERIO, ramaImperial, etiqueta, claveBat, energiaDe, fuerzaInv, TORRETA_VALE, torretasDe, torretasHechas };
 })(typeof window !== "undefined" ? window : globalThis);
