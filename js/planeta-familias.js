@@ -142,11 +142,12 @@
     return Math.floor(s / 100);
   };
   // 🔫 estado.torretas = [{ i: su sitio (0–5), usuario, nombre, dia, desde, hasta }]: en obra entre «desde» y «hasta», y luego en pie para siempre. Es opcional: sin ella, todo como antes.
+  // 🐶 estado.refuerzos = { desde, gusta, siguen, puntos, campeones } (28-12-2026, el vídeo de Croqueta): cada me gusta de ESE vídeo suma 1 y cada seguidor nuevo desde que salió, 3. Lo cuenta el turno (refuerzosDe en planeta.mjs)
   const TORRETA_VALE = 25, torretasDe = (estado) => (estado && Array.isArray(estado.torretas) ? estado.torretas.filter((t) => t && Number.isInteger(t.i) && t.i >= 0 && t.i < 6 && Number.isFinite(Date.parse(t.hasta))) : []);
   const torretasHechas = (estado, ahora = Date.now()) => torretasDe(estado).filter((t) => ahora >= Date.parse(t.hasta));
   const fuerzaInv = (estado, ahora = Date.now()) => {
-    const I = (estado && estado.invasion) || {}, meta = Number(I.meta) || 1, n = I.vecinos ?? ((estado && estado.habitantes) || []).filter((h) => h && h.nombre).length, energia = I.energia ?? energiaDe(estado), torretas = torretasHechas(estado, ahora).length, apoyo = torretas * TORRETA_VALE, total = n + energia + apoyo;
-    return { n, energia, torretas, apoyo, total, meta: I.meta, fuerza: Math.min(1, total / meta), gana: total >= meta, escudo: Math.min(1, energia / (meta / 5)) };
+    const I = (estado && estado.invasion) || {}, meta = Number(I.meta) || 1, n = I.vecinos ?? ((estado && estado.habitantes) || []).filter((h) => h && h.nombre).length, energia = I.energia ?? energiaDe(estado), torretas = torretasHechas(estado, ahora).length, apoyo = torretas * TORRETA_VALE, refuerzos = Math.max(0, Math.floor(Number(I.refuerzos ?? (estado && estado.refuerzos && estado.refuerzos.puntos)) || 0)), total = n + energia + apoyo + refuerzos;
+    return { n, energia, torretas, apoyo, refuerzos, total, meta: I.meta, fuerza: Math.min(1, total / meta), gana: total >= meta, escudo: Math.min(1, energia / (meta / 5)) };
   };
 
   raiz.PlanetaFamilias = { FAMILIAS, familiaDe, RAMAS_IMPERIO, ramaImperial, etiqueta, GRUPOS, grupoDe, etiquetaGrupo, trabajoVisible, claveBat, energiaDe, fuerzaInv, TORRETA_VALE, torretasDe, torretasHechas };

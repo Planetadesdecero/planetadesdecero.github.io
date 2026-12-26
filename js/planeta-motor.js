@@ -3733,7 +3733,7 @@
   const SPR_P = {};
   function spritePerro(raza, pose, f) {
     const k = raza + pose + f; if (SPR_P[k]) return SPR_P[k]; const AN = 36, AL = 30, G = Array.from({ length: AL }, () => new Array(AN).fill(null)), PS = raza === "pastor";
-    const C = PS ? { b: "#fbf7ee", s: "#d9d2c8", o: "#a9a09a", l: "#2c2a33", l2: "#4d4a58", l3: "#18161e", c: "#b07a48", c2: "#d6a26c", n: "#2a2026" } : { b: "#fffaf0", s: "#e6dac6", o: "#bfae98", c: "#c98a4c", c2: "#e2ac70", n: "#1c161c" };
+    const C = PS ? { b: "#fbf7ee", s: "#d9d2c8", o: "#a9a09a", l: "#2c2a33", l2: "#4d4a58", l3: "#18161e", c: "#b07a48", c2: "#d6a26c", n: "#2a2026" } : raza === "croqueta" ? { b: "#e2a452", s: "#c4823a", o: "#8a5526", c: "#7a4220", c2: "#9c5c30", n: "#1c161c" } : { b: "#fffaf0", s: "#e6dac6", o: "#bfae98", c: "#c98a4c", c2: "#e2ac70", n: "#1c161c" };
     const P = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < AN && y < AL) G[y][x] = c; }, Q = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) P(x + i, y + j, c); };
     const bola = (cx, cy, rx, ry, a = C.b, b2 = C.s, d = C.o) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const u = (x - cx) / rx, v = (y - cy) / ry; if (u * u + v * v > 1.02) continue; const l = -u * 0.35 - v * 0.9 + (hash3(x, y, 881, PS ? 1 : 2) - 0.5) * 0.35; P(x, y, l > -0.15 ? a : l > -0.62 ? b2 : d); } };
     const pata = (x, y, h, atras) => { Q(x, y, 3, h, atras ? C.s : C.b); Q(x + 2, y, 1, h, atras ? C.o : C.s); Q(x, y + h - 1, 4, 1, atras ? C.o : C.b); };
@@ -4503,7 +4503,7 @@
     // En los vídeos solo se ve si traen estado.invasion.video = [{ fase, a, b, u0, u1 }] (segundos del vídeo).
     // 🔋 (26-12-2026) La fuerza ya no son solo los vecinos: también suman las baterías. La cuenta está en planeta-familias.js (fuerzaInv), la misma para el turno, la web y el directo.
     let cacheInv = { t: -1, v: null }, cacheFz = { t: 0, v: null };
-    const fuerzaI = () => { const I = estado.invasion, k = (estado.habitantes || []).length + "|" + I.vecinos + "|" + I.energia + "|" + I.meta, ms = Date.now(); if (cacheFz.v && cacheFz.k === k && cacheFz.b === estado.baterias && ms - cacheFz.t < 5000 && ms >= cacheFz.t) return cacheFz.v; cacheFz = { t: ms, k, b: estado.baterias, v: FAMILIAS_.fuerzaInv(estado) }; return cacheFz.v; };
+    const fuerzaI = () => { const I = estado.invasion, k = (estado.habitantes || []).length + "|" + I.vecinos + "|" + I.energia + "|" + I.refuerzos + "|" + (estado.refuerzos?.puntos || 0) + "|" + I.meta, ms = Date.now(); if (cacheFz.v && cacheFz.k === k && cacheFz.b === estado.baterias && ms - cacheFz.t < 5000 && ms >= cacheFz.t) return cacheFz.v; cacheFz = { t: ms, k, b: estado.baterias, v: FAMILIAS_.fuerzaInv(estado) }; return cacheFz.v; };
     function invasion() {
       const I = estado.invasion; if (!I) return null;
       if (hora == null) { const ms0 = Date.now(); if (ms0 - cacheInv.t < 250 && ms0 >= cacheInv.t) return cacheInv.v; } // (pulido, 24-12-2026) primero la respuesta guardada: antes contaba a todos los vecinos en cada llamada, y se llama decenas de veces por fotograma
@@ -5620,10 +5620,20 @@
     // 🔋 Cada uno en su sitio (lo prometía el vídeo): con 90 % o más, en primera fila; con 20 % o menos, sujetan la puerta con el cargador en la mano; con 0 %, los llevan
     // en carretilla a enchufarse. Los ejércitos, la caballería y los papeles únicos siguen en lo suyo. Lo reparte apoyoInv() al sonar la alarma.
     const PRIMERA = 90, PUERTA = 20, enFormacion = (p) => Boolean(p.duende) || ["imperial", "mercenario", "cazador", "guardia", "policia", "mago", "superheroe", "domador"].includes(p.oficio);
-    const conPuesto = (p) => p.bat != null && p.apuntado && !p.especial && !["nigromante", "presidente", "heredero"].includes(p.oficio) && p !== REPARTE && p !== SANTA && p !== APRENDIZ && p !== TRAIDOR;
+    const conPuesto = (p) => (p.bat != null || p.campeon) && p.apuntado && !p.especial && !["nigromante", "presidente", "heredero"].includes(p.oficio) && p !== REPARTE && p !== SANTA && p !== APRENDIZ && p !== TRAIDOR;
+    // 🐶 Croqueta (28-12-2026): el perrito que espera a los aliens. Desde que sale su vídeo está sentado al sur de la plaza; esa noche, en primera fila, con los cinco «me apunto» más queridos a su lado
+    const CROQ = estado.refuerzos && Date.now() >= Date.parse(estado.refuerzos.desde) ? { raza: "croqueta", i: 2, nombre: "Croqueta", pose: "sienta", fase: 0.6, dir: 1, x: 0, y: 0, base: null } : null;
+    if (CROQ) for (const c of estado.refuerzos.campeones || []) { const p = gente.find((q) => q.apuntado && q.usuario && String(q.usuario).toLowerCase() === String(c.usuario).toLowerCase() && (q.red === "youtube") === (c.red === "youtube")); if (p) p.campeon = true; }
+    function pasoCroqueta() { if (!CROQ) return; const P0 = LUGARES.palacio; if (!CROQ.base) { for (let r = 0; r < 260 && !CROQ.base; r += 6) for (const s of [1, -1]) { const x = envolver(P0.x + s * (34 + r * 0.5), PW), y = P0.y + 124 + (r % 60); if ([[0, 0], [-7, 0], [7, 0], [0, -5], [0, 5]].every(([a, b]) => andable(envolver(x + a, PW), y + b)) && !gente.some((q) => q.casa && Math.hypot(distX(q.casa[0], x, PW), q.casa[1] - y) < 14)) { CROQ.base = [x, y]; break; } } CROQ.base ||= [P0.x + 34, P0.y + 124]; }
+      const [x, y] = APOYO?.croq || CROQ.base; CROQ.x = x; CROQ.y = y; DIN.push({ x, y, a: 6, b: 3.5, q: CROQ }); }
+    // los estandartes: el nombre de Croqueta y de sus cinco, cada uno en su mástil y a distinta altura, para que se lean todos entre el gentío
+    function estandartes(ctx, pant, zp, W, H) { if (!CROQ || !APOYO || !APOYO.croq || zp < 2 || SIN) return; const L = [{ x: CROQ.x, y: CROQ.y, n: "🐶 Croqueta", oro: true }, ...gente.filter((p) => p.campeon && !p.oculto && !p.caido && p.inv2 && p.inv2.k === "primera").map((p) => ({ x: p.x, y: p.y, n: p.nombre }))].map((o) => { const [x, y] = pant(o.x, o.y); return { ...o, X: x, Y: y }; }).filter((o) => o.X > -80 && o.X < W + 80 && o.Y > 0 && o.Y < H + 60 * zp); if (!L.length) return;
+      const fs = Math.round(Math.max(13, Math.min(26, 9 + zp * 2.4)) * LETRA), al = fs + 10; ctx.save(); ctx.font = `800 ${fs}px Ubuntu, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const orden = L.slice(1).sort((a, b) => a.X - b.X), base = Math.min(...L.map((o) => o.Y)) - 24 * zp;
+      const N = [...orden.map((o, i) => [o, i]), [L[0], orden.length]]; for (const [o, i] of N) { const t = base - i * al; ctx.fillStyle = "#120c20"; ctx.fillRect(Math.round(o.X - 2.5), t, 5, o.Y - 15 * zp - t); ctx.fillStyle = o.oro ? "#ffd23f" : "#cfc4a4"; ctx.fillRect(Math.round(o.X - 1), t, 2, o.Y - 15 * zp - t); }
+      for (const [o, i] of N) { const t = base - i * al, w = Math.max(ctx.measureText(o.n).width + 18, 30), x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, o.X)); ctx.fillStyle = "#120c20"; ctx.fillRect(Math.round(x - w / 2 - 3), Math.round(t - al / 2 - 1), Math.round(w + 6), al + 1); ctx.fillStyle = o.oro ? "#ffd23f" : "#b01f35"; ctx.fillRect(Math.round(x - w / 2), Math.round(t - al / 2 + 2), Math.round(w), al - 5); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(Math.round(x - w / 2), Math.round(t - al / 2 + 2), Math.round(w), 2); ctx.fillStyle = o.oro ? "#120c20" : "#ffffff"; ctx.fillText(o.n, x, t); } ctx.restore(); }
     function puestoBatalla(p) { // para la ficha → null | { i, t }. Hasta que acaba la batalla
       const V = invasion(); if (!V || !["cuenta", "vispera", "batalla"].includes(V.fase)) return null; if (TORR.some((q) => q.quien && q.quien === p)) return { i: "🎯", t: "Dispara con su torreta" }; if (!conPuesto(p)) return null;
-      if (p.bat >= PRIMERA) return { i: "⚔️", t: "Primera fila" }; if (enFormacion(p)) return { i: "🛡️", t: "Con su ejército" };
+      if (p.campeon) return { i: "🐶", t: "Primera fila, junto a Croqueta" }; if (p.bat >= PRIMERA) return { i: "⚔️", t: "Primera fila" }; if (enFormacion(p)) return { i: "🛡️", t: "Con su ejército" };
       return p.bat === 0 ? { i: "🛒", t: "En carretilla, a enchufarse" } : p.bat <= PUERTA ? { i: "🚪", t: "Sujeta la puerta" } : { i: "🪖", t: "En la defensa, donde haga falta" }; }
     // 👽 «Si vienen los aliens voy a…» (reto del 27-12-2026): estado.planes31 = { "usuario" o "yt:usuario": "a dormir con mi perro" }. Solo se lee en su ficha: aún no lo hace en la batalla.
     { const S = estado.planes31 && typeof estado.planes31 === "object" ? estado.planes31 : null; if (S) for (const p of gente) { const v = p.apuntado && p.usuario && S[(p.red === "youtube" ? "yt:" : "") + String(p.usuario).toLowerCase()]; if (typeof v === "string" && v) p.plan31 = v.slice(0, 48).replace(/(?<![\p{L}])(mis?|conmigo)(?![\p{L}])/gu, (x) => ({ mi: "su", mis: "sus", conmigo: "consigo" })[x]); } } // lo cuenta la ficha: «va a comer con su perro»
@@ -5801,7 +5811,7 @@
       }
     }
     const TAM_PERRO = 0.29;
-    function pintaPerro(ctx, p, x, y, z, t) { const f = p.pose === "corre" ? Math.floor(p.fase * 11) % 4 : p.pose === "anda" ? Math.floor(p.fase * 8) % 4 : p.pose === "duerme" ? (Math.sin(t * 1.5 + p.i) > 0 ? 1 : 0) : Math.floor(t * (p.mimo || p.hace === "juega" ? 7 : 2.2) + p.i) % 2, S = spritePerro(p.raza, p.pose, f), q = z * TAM_PERRO * (vela("gigante") === "perros" ? 4.2 : 1), w = S.width * q, h = S.height * q;
+    function pintaPerro(ctx, p, x, y, z, t) { const f = p.pose === "corre" ? Math.floor(p.fase * 11) % 4 : p.pose === "anda" ? Math.floor(p.fase * 8) % 4 : p.pose === "duerme" ? (Math.sin(t * 1.5 + p.i) > 0 ? 1 : 0) : Math.floor(t * (p.mimo || p.hace === "juega" ? 7 : 2.2) + p.i) % 2, S = spritePerro(p.raza, p.pose, f), q = z * TAM_PERRO * (vela("gigante") === "perros" ? 4.2 : p.raza === "croqueta" ? (APOYO ? 2.1 : 1.35) : 1), w = S.width * q, h = S.height * q;
       ctx.fillStyle = "rgba(10,6,24,.32)"; ctx.fillRect(x - 3.7 * z, y - 0.5 * z, 7.4 * z, 1.3 * z); ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (p.dir < 0) ctx.scale(-1, 1); ctx.imageSmoothingEnabled = false; ctx.drawImage(S, Math.round(-w * 0.47), Math.round(-h + q), Math.round(w), Math.round(h)); ctx.restore();
       if (p.hace === "saluda" && p.mimo > reloj) { const u = (t * 0.9) % 1; ctx.globalAlpha = 1 - u; ctx.fillStyle = "#ff6a8a"; for (const [a, b, c, d] of [[0, 0, 1, 1], [2, 0, 1, 1], [0, 1, 3, 1], [1, 2, 1, 1]]) ctx.fillRect(x + (a - 1) * z, y - (11 + u * 6 - b) * z, c * z + 0.5, d * z + 0.5); ctx.globalAlpha = 1; } }
     // ── 🚶 PASEOS (25-12-2026) ── el Emperador sale dos veces al día y alguien pasea a Chico y a Ares tres veces ──
@@ -6597,7 +6607,7 @@
       pasoFauna(dt); if (GRANDES.length) pasoGrandes(); if (OBRAS_E.length) pasoObrasE();
       for (let i = DICHOS.length - 1; i >= 0; i--) { const [t, q, txt] = DICHOS[i]; if (reloj >= t) { if (!(DICHOS[i][3] && q.vHasta > reloj)) { q.dice = txt; q.hasta = reloj + 2.7; } DICHOS.splice(i, 1); } } // (el cuarto dato marca una frase suelta: si entretanto ha empezado una conversación, no la pisa)
       if ((segEq += dt) > (ceremonia() ? 0.05 : 1)) { segEq = 0; equipa(); }
-      DTP = dt; const CAE = caidos(); mueveMercaderes(dt);
+      DTP = dt; const CAE = caidos(); mueveMercaderes(dt); pasoCroqueta();
       pasoPaseos(dt); // 🚶 el Emperador y los perros, de paseo
       const BI = batallaInv(); if (BI) repartoInv(); else if (REPARTO) finInv(); // 🎬 la noche de la invasión cada uno tiene su papel
       if (!BI && APOYO) finApoyo(); if (APOYO) for (const o of APOYO.din) DIN.push(o); // ⚔️ los trastos de la batalla estorban como cualquier puesto
@@ -7433,7 +7443,7 @@
       if (REPARTO) return REPARTO; const P0 = LUGARES.palacio, R = { guerrero: [], guardia: [], mago: [], heroe: [], duende: [] }, caen = new Map(NIGRO ? PlanetaCaidos(estado.habitantes || [], Number(estado.dia) || 1, 31, semilla, true, invasion()?.fuerza >= 1).map((c, i) => [c.nombre, i]) : []); let n = 0;
       for (const p of gente) { if (!p.apuntado || p === NIGRO || p === PRESI || p === REPARTE || p.caido || caen.has(p.nombre) || Math.hypot(distX(p.x, P0.x, PW), p.y - P0.y) > 900) continue;
         const g = p.duende ? "duende" : ["imperial", "mercenario", "cazador"].includes(p.oficio) ? "guerrero" : ["guardia", "policia"].includes(p.oficio) ? "guardia" : p.oficio === "mago" ? "mago" : p.oficio === "superheroe" ? "heroe" : null;
-        if (!g || R[g].length >= TOPE_I[g]) continue; p.inv = { g, i: R[g].length, n: n++ }; R[g].push(p); }
+        if (!g || p.campeon || R[g].length >= TOPE_I[g]) continue; p.inv = { g, i: R[g].length, n: n++ }; R[g].push(p); }
       R.caen = caen; formacionInv(R); return (REPARTO = R);
     }
     function sitioInv(dx, dy, ocupados = null, paso = 1) { // el hueco libre más cercano a un punto (respecto al palacio): ni dentro de nada ni encima de otro
@@ -7593,7 +7603,7 @@
         if (p.oficio === "heredero") { p.inv2 = { k: "barril", i: mas("barril"), s: S.barril, t: 0 }; if (p.inv2.i === 0) { A.heredero = p; A.din.find((q) => q.prop === BRL).q = p; } else p.inv2 = { k: "momento", i: mas("momento"), lejos, t: 0 }; continue; }
         if (p.oficio === "domador" && !(p.asp && p.asp.animal) && da(p, "jinete")) { A.jinetes.push(p); continue; }
         { const q = TORR.find((o) => o.quien === p && hechaT(o)), s = q && huecoT(q, 0); if (s && recorrido(p.x, p.y, s[0], s[1])) { p.inv2 = { k: "artillero", i: mas("artillero"), s, t: 0, viene: lejos, T: q }; continue; } if (q) { p.inv2 = { k: "momento", i: mas("momento"), lejos, t: 0, radio: true }; continue; } } // 🔫 quien montó una torreta la maneja esa noche
-        if (conPuesto(p) && (p.bat >= PRIMERA || (p.bat <= PUERTA && !enFormacion(p)))) { (p.bat >= PRIMERA ? A.primera : p.bat === 0 ? A.cero : A.puerta).push([p, lejos]); continue; } // 🔋 su batería manda: más abajo, cuando ya está puesto todo lo demás
+        if (conPuesto(p) && (p.campeon || p.bat >= PRIMERA || (p.bat <= PUERTA && !enFormacion(p)))) { (p.campeon || p.bat >= PRIMERA ? A.primera : p.bat === 0 ? A.cero : A.puerta).push([p, lejos]); continue; } // 🔋 su batería manda: más abajo, cuando ya está puesto todo lo demás
         if (lejos) { const k = OFI_A[p.oficio]; if (k && (n[k] || 0) < TOPE_A[k] && Math.hypot(distX(p.x, P0.x, PW), p.y - P0.y) < 3400 && recorrido(p.x, p.y, S.manda[0], S.manda[1]) && da(p, k)) { p.inv2.viene = true; continue; } p.inv2 = { k: "momento", i: mas("momento"), lejos: true, t: 0 }; continue; }
         if (OFI_A[p.oficio] && da(p, OFI_A[p.oficio])) continue; libres.push(p); }
       libres.forEach((p, j) => { for (const k of [["agua", "camilla", "barricada", "piedras"], ["barricada", "piedras", "agua", "camilla"], ["piedras", "agua", "barricada", "camilla"]][j % 3]) if (da(p, k)) return; p.inv2 = { k: "momento", i: mas("momento"), lejos: false, t: 0 }; });
@@ -7624,9 +7634,12 @@
         hueco.set(kH(x, y), 1); return [x, y]; };
       const arcos = (cx, cy, r0, r1, a0, a1, tope, estricto, L) => { for (let r = r0; r <= r1 && L.length < tope; r += 8) { const n = Math.max(6, Math.floor((a1 - a0) * r / 10)); for (let i = 0; i <= n && L.length < tope; i++) { const q = i % 2 ? (n + i + 1) / 2 : (n - i) / 2, a = a0 + (a1 - a0) * Math.max(0, Math.min(n, q)) / n, s = cabe(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.66, estricto); if (s) L.push(s); } } return L; }; // del centro hacia los lados
       const toma = (p, L) => { if (!L.length || !llegaBat(p, A.s.manda)) return null; for (let k = 0; k < Math.min(4, L.length); k++) { if (llegaBat(p, L[k])) return L.splice(k, 1)[0]; L[k].no = (L[k].no || 0) + 1; if (L[k].no > 5) L.splice(k--, 1); } return null; }; // el primer sitio libre al que llega andando (y uno al que no llega nadie, fuera)
-      { const F = A.primera, S = [], tope = Math.min(F.length, TOPE_BAT.fila); arcos(0, 34, 128, 250, -0.1, 3.24, tope, true, S); if (S.length < tope) arcos(0, 34, 104, 250, -0.1, 3.24, tope, false, S);
+      { const F = A.primera.sort((a, b) => (b[0].campeon ? 1 : 0) - (a[0].campeon ? 1 : 0)), S = [], tope = Math.min(F.length + (CROQ ? 1 : 0), TOPE_BAT.fila); arcos(0, 34, 128, 250, -0.1, 3.24, tope, true, S); if (S.length < tope) arcos(0, 34, 104, 250, -0.1, 3.24, tope, false, S);
         const E = H.entradas.map((e) => arcos(haciaX(e[0], P0.x, PW), e[1] - P0.y, 14, 74, 0, 6.28, Math.min(TOPE_BAT.entrada, Math.ceil(Math.max(0, F.length - S.length) / H.entradas.length)), false, [])), E2 = []; for (let k = 0; E.some((l) => l[k]); k++) for (const l of E) if (l[k]) E2.push(l[k]);
-        const T2 = [...S, ...E2]; F.forEach(([p, lejos]) => { const s = toma(p, T2); if (s) { pon2(p, lejos, "primera", s, { fuera: T2.length < E2.length }); A.fila.push(p); } else pon2(p, false, "barrio", null); }); }
+        const T2 = [...S, ...E2];
+        if (CROQ) { // 🐶 Croqueta y los suyos: el corro de huecos libres más apretado que haya delante, y él en medio
+          let mejor = null; for (let y = 96; y <= 236; y += 7) for (let x = -90; x <= 90; x += 9) { const H6 = []; for (const [a, b] of [[0, 0], [-10, 0], [10, 0], [-20, 0], [20, 0], [-30, 0], [30, 0], [-10, 8], [10, 8], [0, 9], [-20, 8], [20, 8]]) { const antes = new Set(hueco.keys()), q = cabe(x + a, y + b, false); if (q) { H6.push(q); if (!antes.has(kH(x + a + P0.x, y + b + P0.y))) hueco.delete(kH(q[0], q[1])); } else if (!a && !b) break; } if (H6.length < 6) continue; const v = H6.length * 6 - Math.abs(x) * 0.12 - Math.abs(y - 128) * 0.15; if (!mejor || v > mejor.v) mejor = { v, H6 }; }
+          if (mejor) { const [o, ...L] = mejor.H6; A.croq = o; hueco.set(kH(o[0], o[1]), 1); T2.splice(0, T2.length, ...L.slice(0, 7).filter((q) => { hueco.set(kH(q[0], q[1]), 1); return true; }), ...T2.filter((q) => !mejor.H6.some((r) => Math.abs(distX(r[0], q[0], PW)) < 9 && Math.abs(r[1] - q[1]) < 7))); } } F.forEach(([p, lejos]) => { const s = toma(p, T2); if (s) { pon2(p, lejos, "primera", s, { fuera: T2.length < E2.length }); A.fila.push(p); } else pon2(p, false, "barrio", null); }); }
       { const F = A.puerta, S = []; const C = []; for (let y = 6; y <= 27; y += 6) for (let x = -116; x <= 116; x += 8) if (Math.abs(x) > 25 || y > 30) C.push([x + (y % 12 ? 0 : 4), y, Math.abs(x) + Math.abs(y - 16) * 1.5]); C.sort((a, b) => a[2] - b[2]); for (const [x, y] of C) { const s = S.length < Math.min(F.length, TOPE_BAT.puerta) ? cabeP(x, y, oc, hueco, kH, enSolido) : null; if (s) S.push(s); } // pegados a la fachada, a los dos lados de la puerta
         F.forEach(([p, lejos]) => { const s = toma(p, S); if (s) { pon2(p, lejos, "puerta", s); A.sujetan.push(p); } else pon2(p, false, "supuerta", null); }); }
       { const F = A.cero; F.forEach(([p, lejos], i) => { const j = i < TOPE_BAT.carros ? libres.findIndex((q) => q.inv2 && q.inv2.k === "momento" && !q.inv2.lejos && !q.oculto) : -1; if (j < 0) { pon2(p, false, "supuerta", null); return; } const q = libres[j]; // quien empuja: un vecino de los que solo iban a mirar
@@ -8656,6 +8669,7 @@
       if (z >= 0.15) pintaObras(ctx, pant, W, H, z, zp);
       if (zp >= ZP_CERCA) cementerio(ctx, pant, W, H, z, false); // el suelo, debajo de la gente
       if (zp >= ZP_CERCA && EMP && !EMP.oculto) for (const p of PERROS) { const [x, y] = pant(p.x, p.y); if (x > -20 * z && x < W + 20 * z && y > -4 * z && y < H + 24 * z) cosas.push([y, 8, p, x]); }
+      if (CROQ && CROQ.base && zp >= ZP_CERCA) { const [x, y] = pant(CROQ.x, CROQ.y); if (x > -20 * z && x < W + 20 * z && y > -4 * z && y < H + 24 * z) cosas.push([y, 8, CROQ, x]); }
       if (zp >= ZP_CERCA && (PS.em || PS.pe)) for (const e of cosasPaseo()) { const [x, y] = pant(e.x, e.y); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 10, e, x]); } // 🚶 la escolta, las correas, el trono vacío…
       if (zp >= ZP_CERCA) for (const [a, b] of fogatas()) { const [x, y] = pant(a, b); if (x > -40 * z && x < W + 40 * z && y > -10 * z && y < H + 40 * z) cosas.push([y, 9, franja() === "fiesta", x]); }
       if (zp >= ZP_CERCA) for (const e of EXTRAS) { const [x, y] = pant(e.x, e.y); if (x > -60 * z && x < W + 60 * z && y > -20 * z && y < H + 90 * z) cosas.push([e.encima ? y + 1e5 : y, 10, e, x]); } // 🎒 cada turista, en su sitio entre lo demás (lo que vuela, encima)
@@ -8804,7 +8818,7 @@
         }
         ctx.globalAlpha = 1;
       }
-      }; pintaNombresD();
+      }; pintaNombresD(); estandartes(ctx, pant, zp, W, H);
       const pintaVecinoD = () => {
       // el vecino del día (lo elige el turno de cada noche): estrella dorada encima y su cartel
       if (VECINO && VECINO._sx != null && zp >= ZP_CERCA) {
@@ -9020,6 +9034,7 @@
       wx = envolver(wx, PW); const P0 = LUGARES.palacio, en = (cx, cy, a, b, c, d) => { const dx = haciaX(wx, cx, PW), dy = wy - cy; return dx >= a && dx <= c && dy >= b && dy <= d; };
       { const Q = fichaP(en); if (Q) return Q; } // 🚶
       { const Q = cosaMar(en); if (Q) return Q; } // ⛵
+      if (CROQ && CROQ.base && en(CROQ.x, CROQ.y, -7, -13, 7, 2)) { const R = estado.refuerzos; return { x: CROQ.x, y: CROQ.y - 14, titulo: "🐶 Croqueta", linea: `Espera a los aliens · +${R.puntos || 0} de refuerzos`, texto: "No tiene armadura, ni espada, ni plan. Cada me gusta de su vídeo suma 1 a la defensa y cada seguidor nuevo, 3." }; }
       if (EMP && !EMP.oculto) for (const p of PERROS) if (en(p.x, p.y, -7, -13, 7, 2)) return { x: p.x, y: p.y - 14, titulo: `🐕 ${p.nombre || (p.i ? "Border collie" : "Sabueso")}`, linea: `${p.i ? "Border collie" : "Sabueso"} del Emperador · ` + ({ guarda: "vigila el trono", juega: "está jugando", saluda: "pide mimos", duerme: "duerme", tumbado: "descansa un rato", alerta: "¡en guardia!", sigue: "va con el Emperador", vuelve: "vuelve a su puesto" }[p.hace] || ""), texto: p.i ? "Orejas de punta, melena blanca y un ojo en cada invitado. Nadie entra al palacio sin que lo huela." : "Orejas larguísimas y cara de no haber roto un plato. Manda más que el Emperador." };
       if (hora == null) { const H2 = hallazgosHasta(), mx = P0.x + MUSEO_DX, my = P0.y + 16, hoy = Number(estado.dia) || 1;
         for (const [v, { i }] of fuera4(H2).entries()) { const [ax, ay] = VITRINA(v), vx = mx + ax, vy = my + ay; if (!en(vx, vy, -10, -34, 10, 3)) continue; const R = rutaDe(claveDia(new Date(Date.now() - (i + 1) * 864e5)));

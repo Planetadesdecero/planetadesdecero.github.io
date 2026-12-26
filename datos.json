@@ -3,7 +3,7 @@
  "dia": 7,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 398,
+ "seguidores": 401,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -53235,13 +53235,13 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/DhYzULWidlb/"
+  "instagram": "https://www.instagram.com/reel/DhbYDOUCN9M/"
  },
  "nave": "2026-12-26T22:00:00.000Z",
- "lejos": "lejos-fec2a1fa7e5b.webp",
+ "lejos": "lejos-9d2f38872eb6.webp",
  "portada": {
-  "n": "portada-fec2a1fa7e5b.webp",
+  "n": "portada-9d2f38872eb6.webp",
   "z": 2
  },
- "terreno": "terreno-ec68a6b25185.bin"
+ "terreno": "terreno-4299224c0aca.bin"
 }
