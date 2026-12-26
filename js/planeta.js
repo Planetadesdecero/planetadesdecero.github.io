@@ -120,13 +120,15 @@
     const dpr = Math.min(2, devicePixelRatio || 1);
     const medir = () => { const r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); };
     medir(); addEventListener("resize", medir);
-    const ZMIN = 0.35, ZMAX = 16, limitar = () => { cam.z = Math.max(ZMIN, Math.min(ZMAX, cam.z)); cam.y = Math.max(0, Math.min(motor.PH, cam.y)); };
+    // 🧭 el mapa ya no da la vuelta: por los lados se acaba en motor.borde. aSitio(x) = esa x, dentro de los bordes
+    const BX = motor.borde || { x0: 0, x1: motor.PW }, aSitio = (x) => BX.x0 + ((((x - BX.x0) % motor.PW) + motor.PW) % motor.PW), zMin = () => Math.max(0.35, cv.width / (BX.x1 - BX.x0)), ZMAX = 16;
+    const limitar = () => { cam.z = Math.max(zMin(), Math.min(ZMAX, cam.z)); cam.y = Math.max(0, Math.min(motor.PH, cam.y)); const m = cv.width / 2 / cam.z; cam.x = Math.max(BX.x0 + m, Math.min(BX.x1 - m, cam.x)); };
 
     // minimapa: el mapa entero en pequeño + el rectángulo de la vista
     const pintarMini = () => {
-      mg.imageSmoothingEnabled = true; mg.drawImage(motor.minimapa, 0, 0, mini.width, mini.height);
-      const k = mini.width / motor.PW, w = cv.width / cam.z * k, h = cv.height / cam.z * k, x = ((cam.x % motor.PW) + motor.PW) % motor.PW * k - w / 2, y = cam.y * k - h / 2;
-      mg.strokeStyle = "#ffd23f"; mg.lineWidth = 1.5; mg.strokeRect(x, y, w, h); if (x < 0) mg.strokeRect(x + mini.width, y, w, h); if (x + w > mini.width) mg.strokeRect(x - mini.width, y, w, h);
+      mg.imageSmoothingEnabled = true; const corre = (((BX.x0 % motor.PW) + motor.PW) % motor.PW) / motor.PW * mini.width; mg.drawImage(motor.minimapa, -corre, 0, mini.width, mini.height); if (corre) mg.drawImage(motor.minimapa, mini.width - corre, 0, mini.width, mini.height);
+      const k = mini.width / motor.PW, w = cv.width / cam.z * k, h = cv.height / cam.z * k, x = (cam.x - BX.x0) * k - w / 2, y = cam.y * k - h / 2;
+      mg.strokeStyle = "#ffd23f"; mg.lineWidth = 1.5; mg.strokeRect(x, y, w, h);
     };
 
     // 🚶 de paseo: quien pasea a los perros lleva su horario y por dónde van; el Emperador, adónde va
@@ -203,7 +205,7 @@
       if (e.target.closest(".pl-lista")) return; // dentro de la lista de habitantes o del mapa del Explorador, la rueda hace scroll
       e.preventDefault();
       const d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1);
-      zObjetivo = Math.max(ZMIN, Math.min(ZMAX, (zObjetivo || cam.z) * Math.exp(-Math.max(-300, Math.min(300, d)) * 0.0022)));
+      zObjetivo = Math.max(zMin(), Math.min(ZMAX, (zObjetivo || cam.z) * Math.exp(-Math.max(-300, Math.min(300, d)) * 0.0022)));
       const r = cv.getBoundingClientRect(); ancla = [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr];
     }, { passive: false });
     const zoomSuave = (dt) => {
@@ -214,10 +216,10 @@
       if (!seguir) { cam.x = wx - (ax - cv.width / 2) / cam.z; cam.y = wy - (ay - cv.height / 2) / cam.z; }
       limitar();
     };
-    mini.addEventListener("click", (e) => { const r = mini.getBoundingClientRect(); cam.x = (e.clientX - r.left) / r.width * motor.PW; cam.y = (e.clientY - r.top) / r.height * motor.PH; seguir = null; limitar(); });
+    mini.addEventListener("click", (e) => { const r = mini.getBoundingClientRect(); cam.x = BX.x0 + (e.clientX - r.left) / r.width * motor.PW; cam.y = (e.clientY - r.top) / r.height * motor.PH; seguir = null; limitar(); });
     // (optimización) los botones + y − también acercan y alejan poco a poco, hacia el centro (antes saltaban de golpe un 40 %)
-    el.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { zObjetivo = Math.max(ZMIN, Math.min(ZMAX, (zObjetivo || cam.z) * (Number(b.dataset.z) > 0 ? 1.4 : 1 / 1.4))); ancla = [cv.width / 2, cv.height / 2]; }));
-    const ir = (id) => { const L = motor.LUGARES[id]; if (!L) return; cam.x = L.x; cam.y = L.y; seguir = null; fijado = null; };
+    el.querySelectorAll("[data-z]").forEach((b) => b.addEventListener("click", () => { zObjetivo = Math.max(zMin(), Math.min(ZMAX, (zObjetivo || cam.z) * (Number(b.dataset.z) > 0 ? 1.4 : 1 / 1.4))); ancla = [cv.width / 2, cv.height / 2]; }));
+    const ir = (id) => { const L = motor.LUGARES[id]; if (!L) return; zObjetivo = null; cam.z = Math.max(cam.z, 2.2); /* de lejos, un pueblo pegado al borde no quedaría en el centro */ cam.x = aSitio(L.x); cam.y = L.y; seguir = null; fijado = null; };
     el.querySelectorAll("[data-ir]").forEach((b) => b.addEventListener("click", () => ir(b.dataset.ir)));
     el.querySelector(".pl-sel").addEventListener("change", (e) => { ir(e.target.value); e.target.value = ""; });
 
@@ -289,7 +291,7 @@
     };
     verMapa.addEventListener("click", () => abrirMapa(mapa.hidden));
     el.querySelector(".pl-cerrar-mapa").addEventListener("click", () => abrirMapa(false));
-    viajes.addEventListener("click", (e) => { const b = e.target.closest(".pl-fila"); if (!b) return; seguir = fijado = null; zObjetivo = null; cam.x = Number(b.dataset.x); cam.y = Number(b.dataset.y); cam.z = Math.max(cam.z, 5); limitar(); if (innerWidth < 760) abrirMapa(false); });
+    viajes.addEventListener("click", (e) => { const b = e.target.closest(".pl-fila"); if (!b) return; seguir = fijado = null; zObjetivo = null; cam.x = aSitio(Number(b.dataset.x)); cam.y = Number(b.dataset.y); cam.z = Math.max(cam.z, 5); limitar(); if (innerWidth < 760) abrirMapa(false); });
     verLista.addEventListener("click", () => { if (!lista.hidden) abrirMapa(false); });
     let mapa_t = 0;
 
@@ -356,9 +358,9 @@
       if (ahora - ultimo < 30 && ahora - toque > 700 && zObjetivo == null) { if (motor.fondo && !epoca) motor.fondo(8); raf = requestAnimationFrame(bucle); return; }
       const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
       motor.paso(dt); zoomSuave(dt);
-      if (seguir) { let dx = seguir.x - cam.x; if (dx > motor.PW / 2) dx -= motor.PW; if (dx < -motor.PW / 2) dx += motor.PW; cam.x += dx * Math.min(1, dt * 4); cam.y += (seguir.y - (fijado && techoF() > 8 && cv.width / dpr < 760 ? 52 * dpr / cam.z : 0) - cam.y) * Math.min(1, dt * 4); }
+      if (seguir) { const dx = aSitio(seguir.x) - cam.x; cam.x += dx * Math.min(1, dt * 4); cam.y += (seguir.y - (fijado && techoF() > 8 && cv.width / dpr < 760 ? 52 * dpr / cam.z : 0) - cam.y) * Math.min(1, dt * 4); }
       if (epoca) { try { pintarEpoca(g, cv.width, cv.height, dt); } catch { epoca = null; } if ((mini_t += dt) > 0.15) { mini_t = 0; pintarMini(); } raf = requestAnimationFrame(bucle); return; }
-      cam.calma = ahora - toque > 700 && zObjetivo == null; // nadie toca: se puede gastar algo más en pintar terreno nuevo
+      limitar(); cam.calma = ahora - toque > 700 && zObjetivo == null; // nadie toca: se puede gastar algo más en pintar terreno nuevo
       const nv = motor.nivel ? motor.nivel(cam.z) : 0;
       if (nivelV !== null && nv !== nivelV && !SIN_MOV) { fund = fund || { cv: document.createElement("canvas"), t: 0 }; if (fund.cv.width !== cv.width || fund.cv.height !== cv.height) { fund.cv.width = cv.width; fund.cv.height = cv.height; }
         const fg = fund.cv.getContext("2d"); fg.globalCompositeOperation = "copy"; fg.drawImage(cv, 0, 0); fund.x = camV.x; fund.y = camV.y; fund.z = camV.z; fund.t = ahora; } // la imagen de antes del cambio, tal cual está en pantalla
