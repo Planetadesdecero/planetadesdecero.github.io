@@ -53125,6 +53125,9 @@
   "unainunezm": 100,
   "guadalupede988": 76
  },
+ "isla_super": {
+  "desde": "2026-12-27T00:00:00+01:00"
+ },
  "torretas": [
   {
    "i": 0,
@@ -53249,10 +53252,10 @@
   }
  },
  "nave": "2026-12-26T22:00:00.000Z",
- "lejos": "lejos-93f1d5f95e99.webp",
+ "lejos": "lejos-587607ca90ff.webp",
  "portada": {
-  "n": "portada-93f1d5f95e99.webp",
+  "n": "portada-587607ca90ff.webp",
   "z": 2
  },
- "terreno": "terreno-5803a12ee103.bin"
+ "terreno": "terreno-dcab207d3e9d.bin"
 }
