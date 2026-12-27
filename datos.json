@@ -3,7 +3,7 @@
  "dia": 8,
  "semilla": 20261220,
  "nombre_planeta": null,
- "seguidores": 465,
+ "seguidores": 486,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -59644,8 +59644,17 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/DhbYDOUCN9M/",
-  "youtube": "https://www.youtube.com/shorts/HAtR3fZD34Q"
+  "instagram": "https://www.instagram.com/reel/Dhd84UviMTP/"
+ },
+ "votacion": {
+  "dia": 8,
+  "opciones": [
+   "Yupilandia",
+   "Necromanción"
+  ],
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/Dhd84UviMTP/"
+  }
  },
  "nave": "2026-12-27T22:00:00.000Z",
  "lejos": "lejos-2669ebb72454.webp",
