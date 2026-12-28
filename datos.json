@@ -3,7 +3,7 @@
  "dia": 9,
  "semilla": 20261220,
  "nombre_planeta": "Necromanción",
- "seguidores": 600,
+ "seguidores": 604,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -84381,8 +84381,18 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/Dhd84UviMTP/",
-  "youtube": "https://www.youtube.com/shorts/BYE81enP9ZU"
+  "instagram": "https://www.instagram.com/reel/DhghrF3iiR6/"
+ },
+ "votacion": {
+  "dia": 9,
+  "opciones": [
+   "🐙 Llamar al kraken",
+   "🐋 Ballena voladora"
+  ],
+  "pregunta": "Un aliado gigante: ¿kraken en el mar o ballena voladora?",
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/DhghrF3iiR6/"
+  }
  },
  "nave": "2026-12-28T22:00:00.000Z",
  "lejos": "lejos-f2f1a473dddb.webp",
