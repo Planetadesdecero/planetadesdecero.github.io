@@ -3,7 +3,7 @@
  "dia": 10,
  "semilla": 20261220,
  "nombre_planeta": "Necromanción",
- "seguidores": 650,
+ "seguidores": 652,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -89214,8 +89214,18 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/DhghrF3iiR6/",
-  "youtube": "https://www.youtube.com/shorts/o-68pJXstVg"
+  "instagram": "https://www.instagram.com/reel/DhjGiXEDGl4/"
+ },
+ "votacion": {
+  "dia": 10,
+  "opciones": [
+   "🗝️ Esconder el Tesoro",
+   "🤝 Repartirlo"
+  ],
+  "pregunta": "Antes del ataque: ¿escondemos el Tesoro o lo repartimos?",
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/DhjGiXEDGl4/"
+  }
  },
  "nave": "2026-12-29T22:00:00.000Z",
  "lejos": "lejos-ec3e0efaa001.webp",
