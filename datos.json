@@ -3,7 +3,7 @@
  "dia": 11,
  "semilla": 20261220,
  "nombre_planeta": "Necromanción",
- "seguidores": 671,
+ "seguidores": 677,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -91020,8 +91020,18 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/DhjGiXEDGl4/",
-  "youtube": "https://www.youtube.com/shorts/vSgkMjSA_mM"
+  "instagram": "https://www.instagram.com/reel/DhlrScNilnJ/"
+ },
+ "votacion": {
+  "dia": 11,
+  "opciones": [
+   "🌙 Una luna nueva",
+   "🌞 Un sol de noche"
+  ],
+  "pregunta": "¿Una luna nueva o un sol de noche?",
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/DhlrScNilnJ/"
+  }
  },
  "nave": "2026-12-30T22:00:00.000Z",
  "lejos": "lejos-8761a78cd173.webp",
