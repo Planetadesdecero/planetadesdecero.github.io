@@ -35,7 +35,7 @@
     salir();
     el.innerHTML = `<div class="pl-marco"><button type="button" class="mapa-ampliar" data-ampliar aria-label="Ampliar el mapa"></button>
       <canvas class="pl-lienzo" aria-label="El planeta"></canvas>
-      <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip" id="pl-hora" hidden></span><span class="pl-chip pl-invasion" id="pl-inv" hidden></span><span class="pl-chip pl-energia" id="pl-ener" title="Tu batería es tu fuerza: cada 100 % sumado entre todos cuenta como un defensor más y carga el escudo del palacio" hidden></span><span class="pl-chip pl-torretas" id="pl-torr" title="Las montan los ingenieros y herreros del planeta, una por noche. La noche del 31, disparan" hidden></span><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
+      <div class="pl-hud"><span class="pl-chip" id="pl-dia">Día —</span><span class="pl-chip" id="pl-pob">Población —</span><span class="pl-chip" id="pl-hora" hidden></span><span class="pl-chip pl-invasion" id="pl-inv" hidden></span><span class="pl-chip pl-energia" id="pl-ener" title="Tu batería es tu fuerza: cada 100 % sumado entre todos cuenta como un defensor más y carga el escudo del palacio" hidden></span><span class="pl-chip pl-torretas" id="pl-torr" title="Las montan los ingenieros y herreros del planeta, una por noche. La noche del 31, disparan" hidden></span><button type="button" class="pl-chip pl-ejercitos" id="pl-ejer" aria-expanded="false" hidden></button><span class="pl-chip tenue" id="pl-nom">Planeta sin nombre</span></div>
       <div class="pl-ir"><button class="boton peq" data-ir="palacio">👑 Palacio</button><button class="boton peq pl-ver-lista" aria-expanded="false">👥 Habitantes</button><button class="boton peq pl-ver-vecino" hidden>⭐ Vecino del día</button><button class="boton peq pl-ver-mapa" aria-expanded="false">🗺️ Mapa del Explorador</button><button class="boton peq pl-ver-soc" aria-expanded="false">🏛️ Sociedad</button><a class="boton peq" href="#mando">📋 Control</a><select class="campo pl-sel" aria-label="Ir a un lugar"><option value="">Ir a…</option></select></div>
       <div class="pl-zoom"><button class="boton peq" data-z="1" aria-label="Acercar">+</button><button class="boton peq" data-z="-1" aria-label="Alejar">−</button></div>
       <canvas class="pl-mini" width="240" height="113" aria-label="Minimapa"></canvas>
@@ -50,6 +50,11 @@
         <div class="pl-lista-cab"><b>🏛️ Sociedad</b><button class="boton peq pl-cerrar-soc" aria-label="Cerrar">✕</button></div>
         <div class="pl-soc-tabs" role="tablist"><button role="tab" data-t="oficios" aria-selected="true">Oficios</button><button role="tab" data-t="turnos">Turnos</button><button role="tab" data-t="rangos">Rangos</button><button role="tab" data-t="amores">💞</button></div>
         <div class="pl-filas pl-soc-cuerpo"></div>
+      </aside>
+      <aside class="pl-lista pl-ejercs" hidden aria-label="Ejércitos">
+        <div class="pl-lista-cab"><b>⚔️ Ejércitos</b><button class="boton peq pl-cerrar-ejer" aria-label="Cerrar">✕</button></div>
+        <input class="campo pl-buscar-ejer" type="search" placeholder="Busca tu @ o tu ejército…" aria-label="Buscar ejército">
+        <div class="pl-filas pl-ejer-filas"></div>
       </aside>
       <aside class="pl-lista pl-mapa" hidden aria-label="Mapa del Explorador">
         <div class="pl-lista-cab"><b>🗺️ Mapa del Explorador</b><button class="boton peq pl-cerrar-mapa" aria-label="Cerrar">✕</button></div>
@@ -338,16 +343,25 @@
     cuerpo.addEventListener("click", (e) => { const b = e.target.closest(".pl-fila"); if (!b) return; const p = motor.gente.find((x) => x.id === b.dataset.id); if (!p) return; seguir = fijado = p; zObjetivo = null; cam.z = Math.max(cam.z, 6); limitar(); if (innerWidth < 760) abrirSoc(false); });
     verLista.addEventListener("click", () => { if (!lista.hidden) abrirSoc(false); });
     verMapa.addEventListener("click", () => { if (!mapa.hidden) abrirSoc(false); });
+    // ⚔️ todos los ejércitos, por orden de llegada, con su criatura y quien lo trajo; con buscador si son muchos
+    { const caja = el.querySelector(".pl-ejercs"), chip = el.querySelector("#pl-ejer"), busca = el.querySelector(".pl-buscar-ejer"), filas = el.querySelector(".pl-ejer-filas"), dibujos = {}, llano = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const dibujo = (x) => { const k = window.PlanetaMotor.tropaDe(x.nombre); return (dibujos[k] ||= window.PlanetaMotor.spriteTropa(k, 0, 0).cv.toDataURL()); };
+      const pintarEjer = () => { const L = window.PlanetaFamilias.ejercitosEn(datos), q = llano(busca.value).replace(/^@/, "").trim(); busca.hidden = L.length <= 12; const V = L.map((x, i) => [x, i + 1]).filter(([x]) => !q || llano(x.nombre).includes(q) || (!x.sin_arroba && llano(x.usuario).includes(q)));
+        filas.innerHTML = `<p class="pl-soc-nota">Cada uno suma 10 de fuerza y sale en la batalla del 31.</p>` + (V.map(([x, i]) => `<div class="pl-ejer-fila"><img src="${dibujo(x)}" alt=""><div><b>${esc(x.nombre)}</b>${x.usuario && !x.sin_arroba ? `<small>@${esc(String(x.usuario).replace(/^@/, ""))}</small>` : ""}</div><span>${i}</span></div>`).join("") || `<p class="pl-soc-nota">Ninguno con ese nombre.</p>`); };
+      const abrirEjer = (si) => { caja.hidden = !si; chip.setAttribute("aria-expanded", String(si)); if (si) { abrirLista(false); abrirMapa(false); abrirSoc(false); pintarEjer(); } };
+      chip.addEventListener("click", () => abrirEjer(caja.hidden)); el.querySelector(".pl-cerrar-ejer").addEventListener("click", () => abrirEjer(false)); busca.addEventListener("input", pintarEjer); for (const b of [verLista, verMapa, verSoc]) b.addEventListener("click", () => abrirEjer(false)); }
 
     let mini_t = 0;
     // qué está haciendo el planeta a esta hora (el motor sigue la hora de verdad)
     const HORA_TXT = { dormir: "💤 Duermen", despertar: "☕ Desayunan", trabajo: "🔨 Trabajan", comida: "🍲 Comen juntos", fiesta: "🎉 Fiesta en la plaza" };
     let chipHora = el.querySelector("#pl-hora"), ponerHora = () => { if (!motor?.franja) return; const pg = motor.progresoObra(), ob = motor.enObras?.length && pg < 1 ? ` · 🏗️ ${Math.round(pg * 100)} %` : ""; chipHora.textContent = (motor.eclipse?.() > 0 ? "🌑 ¡Eclipse! · " : motor.clima?.().tipo === "lluvia" ? "🌧️ Llueve · " : motor.clima?.().tipo === "bruma" ? "🌫️ Bruma · " : motor.clima?.().tipo === "nieve" ? "❄️ Nieva · " : motor.clima?.().tipo === "aurora" ? "🌌 Aurora · " : "") + HORA_TXT[motor.franja()] + ob; chipHora.hidden = false; ponerInvasion(); };
     // 👽 la invasión: cuánto queda, cuántos somos y cuántos hacen falta (motor.invasion())
-    const chipInv = el.querySelector("#pl-inv"), chipEner = el.querySelector("#pl-ener"), chipTorr = el.querySelector("#pl-torr"), ponerInvasion = () => { const V = motor?.invasion?.();
+    const chipInv = el.querySelector("#pl-inv"), chipEner = el.querySelector("#pl-ener"), chipTorr = el.querySelector("#pl-torr"), chipEjer = el.querySelector("#pl-ejer"), ponerInvasion = () => { const V = motor?.invasion?.();
       { const T = motor?.torretas?.() || [], n = T.filter((q) => q.hecha).length, o = T.find((q) => !q.hecha && q.pg > 0), ver = T.length && V && ["cuenta", "vispera", "batalla"].includes(V.fase); chipTorr.hidden = !ver; if (ver) chipTorr.textContent = `🔫 ${n} ${n === 1 ? "torreta" : "torretas"}${o ? ` · otra al ${Math.round(o.pg * 100)} %` : ""}`; }
       // 🔋 el marcador de energía: cuánto suman todas las baterías y cómo va el escudo del palacio, hasta que acaba la batalla (los vecinos se cuentan aparte)
       { const ver = V && V.energia > 0 && ["cuenta", "vispera", "batalla"].includes(V.fase); chipEner.hidden = !ver; if (ver) { const E = motor.escudoEnergia?.(); chipEner.textContent = `🔋 +${App.num(V.energia)} de energía · ${E?.roto ? "escudo agotado" : `escudo al ${Math.round((V.fase === "batalla" && E ? E.carga : V.escudo) * 100)} %`}`; } }
+      // ⚔️ los ejércitos que ha traído la gente: +10 cada uno. Al tocarla, la lista entera con su @
+      { const ver = V && V.ejercitos > 0 && ["cuenta", "vispera", "batalla"].includes(V.fase); chipEjer.hidden = !ver; if (ver) { chipEjer.textContent = `⚔️ ${App.num(V.cuantosEjercitos)} ${V.cuantosEjercitos === 1 ? "ejército" : "ejércitos"}: +${App.num(V.ejercitos)}`; chipEjer.title = "Ver todos los ejércitos y quién los trajo"; } }
       // 🏅 el recuerdo: cuando ya está todo reparado (día 1 a las 21:00) y durante una semana, la batalla sigue apuntada arriba
       { const I0 = datos?.invasion, tb = I0 ? Date.parse(I0.batalla) : NaN, rec = !V && Number.isFinite(tb) && Date.now() > tb + 24 * 60e3 && Date.now() < tb + 8 * 864e5; chipInv.hidden = !V && !rec;
         if (!V) { if (rec) { const { n, gana } = window.PlanetaFamilias.fuerzaInv(datos), f = new Date(tb); chipInv.textContent = `🏅 ${f.getDate()}-${f.getMonth() + 1}: ${gana ? "ganamos la batalla" : "aguantamos la invasión"} con ${App.num(n)} vecinos`; } return; } }

@@ -145,10 +145,21 @@
   // 🐶 estado.refuerzos = { desde, gusta, siguen, puntos, campeones } (28-12-2026, el vídeo de Croqueta): cada me gusta de ESE vídeo suma 1 y cada seguidor nuevo desde que salió, 3. Lo cuenta el turno (refuerzosDe en planeta.mjs)
   const TORRETA_VALE = 25, torretasDe = (estado) => (estado && Array.isArray(estado.torretas) ? estado.torretas.filter((t) => t && Number.isInteger(t.i) && t.i >= 0 && t.i < 6 && Number.isFinite(Date.parse(t.hasta))) : []);
   const torretasHechas = (estado, ahora = Date.now()) => torretasDe(estado).filter((t) => ahora >= Date.parse(t.hasta));
+  // ⚔️ estado.ejercitos = { lista: [{ usuario, red?, nombre, fecha, sin_arroba? }] } (30-12-2026, «Trae tu ejército»): cada uno suma 10. Lo cuenta el turno (ejercitosDe en planeta.mjs). Opcional: sin ninguno, todo como antes.
+  const EJERCITO_VALE = 10, ejercitosEn = (estado) => (estado && estado.ejercitos && Array.isArray(estado.ejercitos.lista) ? estado.ejercitos.lista.filter((x) => x && x.nombre) : []);
+  // 📜 el pase de revista del directo: del cuarto de hora de antes de la batalla hasta el sello final (minuto 22,2) pasan TODOS por el cartel, por orden de llegada y sin repetir hasta dar la vuelta. De uno
+  // en uno si da tiempo a leerlos (7 s cada uno); si no, de tres en tres (o de seis en seis), y tan deprisa como haga falta para que la primera vuelta entera quepa. Todo sale de la hora: si la página se
+  // vuelve a abrir, sigue por donde iba. → null | { quienes: [los del cartel], desde (1 = el primero), n, por, dura, paso }
+  const REVISTA_ANTES = 15 * 60, REVISTA_FIN = 22.2 * 60;
+  const revistaEn = (estado, ahora = Date.now()) => {
+    const L = ejercitosEn(estado), s = (ahora - Date.parse(estado && estado.invasion && estado.invasion.batalla)) / 1000 + REVISTA_ANTES, T = REVISTA_ANTES + REVISTA_FIN, n = L.length; if (!n || !(s >= 0 && s < T)) return null;
+    const por = [1, 3, 6].find((q) => Math.ceil(n / q) * (q === 1 ? 7 : 3.4) <= T - 20) || 6, grupos = Math.ceil(n / por), dura = Math.min(por === 1 ? 7 : 8, (T - 20) / grupos), paso = Math.floor(s / dura), g = paso % grupos;
+    return { quienes: L.slice(g * por, g * por + por), desde: g * por + 1, n, por, dura, paso };
+  };
   const fuerzaInv = (estado, ahora = Date.now()) => {
-    const I = (estado && estado.invasion) || {}, meta = Number(I.meta) || 1, n = I.vecinos ?? ((estado && estado.habitantes) || []).filter((h) => h && h.nombre).length, energia = I.energia ?? energiaDe(estado), torretas = torretasHechas(estado, ahora).length, apoyo = torretas * TORRETA_VALE, refuerzos = Math.max(0, Math.floor(Number(I.refuerzos ?? (estado && estado.refuerzos && estado.refuerzos.puntos)) || 0)), total = n + energia + apoyo + refuerzos;
-    return { n, energia, torretas, apoyo, refuerzos, total, meta: I.meta, fuerza: Math.min(1, total / meta), gana: total >= meta, escudo: Math.min(1, energia / (meta / 5)) };
+    const I = (estado && estado.invasion) || {}, meta = Number(I.meta) || 1, n = I.vecinos ?? ((estado && estado.habitantes) || []).filter((h) => h && h.nombre).length, energia = I.energia ?? energiaDe(estado), torretas = torretasHechas(estado, ahora).length, apoyo = torretas * TORRETA_VALE, refuerzos = Math.max(0, Math.floor(Number(I.refuerzos ?? (estado && estado.refuerzos && estado.refuerzos.puntos)) || 0)), ejercitos = Math.max(0, Math.floor(Number(I.ejercitos ?? ejercitosEn(estado).length * EJERCITO_VALE) || 0)), total = n + energia + apoyo + refuerzos + ejercitos;
+    return { n, energia, torretas, apoyo, refuerzos, ...(ejercitos ? { ejercitos, cuantosEjercitos: Math.round(ejercitos / EJERCITO_VALE) } : {}), total, meta: I.meta, fuerza: Math.min(1, total / meta), gana: total >= meta, escudo: Math.min(1, energia / (meta / 5)) };
   };
 
-  raiz.PlanetaFamilias = { FAMILIAS, familiaDe, RAMAS_IMPERIO, ramaImperial, etiqueta, GRUPOS, grupoDe, etiquetaGrupo, trabajoVisible, claveBat, energiaDe, fuerzaInv, TORRETA_VALE, torretasDe, torretasHechas };
+  raiz.PlanetaFamilias = { FAMILIAS, familiaDe, RAMAS_IMPERIO, ramaImperial, etiqueta, GRUPOS, grupoDe, etiquetaGrupo, trabajoVisible, claveBat, energiaDe, fuerzaInv, EJERCITO_VALE, ejercitosEn, revistaEn, TORRETA_VALE, torretasDe, torretasHechas };
 })(typeof window !== "undefined" ? window : globalThis);
