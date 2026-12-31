@@ -97760,6 +97760,11 @@
   }
  ],
  "paseador": "ximenahernández-q7h",
+ "evento_vivo": {
+  "defensa": "muralla",
+  "proteger": "cuartel",
+  "remate": "contraataque"
+ },
  "plano": 2,
  "plano_desde": "2026-12-24",
  "aspecto": {
