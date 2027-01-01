@@ -97944,8 +97944,18 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/DhlrScNilnJ/",
-  "youtube": "https://www.youtube.com/shorts/AE-KqV3VopI"
+  "instagram": "https://www.instagram.com/reel/Dhorl2HDjQE/"
+ },
+ "votacion": {
+  "dia": 12,
+  "opciones": [
+   "🩹 Curarlo",
+   "⛓️ Encerrarlo"
+  ],
+  "pregunta": "Un alien herido: ¿lo curamos o lo encerramos?",
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/Dhorl2HDjQE/"
+  }
  },
  "nave": "2026-12-31T22:00:00.000Z",
  "lejos": "lejos-05d47408db86.webp",
