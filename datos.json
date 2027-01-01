@@ -3,7 +3,7 @@
  "dia": 13,
  "semilla": 20261220,
  "nombre_planeta": "Necromanción",
- "seguidores": 693,
+ "seguidores": 692,
  "habitantes": [
   {
    "nombre": "@archivonoxhavel",
@@ -98590,8 +98590,18 @@
   }
  },
  "episodio": {
-  "instagram": "https://www.instagram.com/reel/Dhorl2HDjQE/",
-  "youtube": "https://www.youtube.com/shorts/-eBpDFglJ5w"
+  "instagram": "https://www.instagram.com/reel/Dhq00seitD6/"
+ },
+ "votacion": {
+  "dia": 13,
+  "opciones": [
+   "🎡 Noria gigante",
+   "🎢 Montaña rusa"
+  ],
+  "pregunta": "¿Noria gigante o montaña rusa?",
+  "enlaces": {
+   "instagram": "https://www.instagram.com/reel/Dhq00seitD6/"
+  }
  },
  "nave": "2027-01-01T22:00:00.000Z",
  "lejos": "lejos-049c8ad9f135.webp",
